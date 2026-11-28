@@ -1,13 +1,770 @@
 ---
-// Phase 2B section stub — Network Participation (Pillar, Sentinel, Delegator, Staker)
+import { LINKS, PROTOCOL_CONSTANTS } from '../../data/links';
+import pillarGlyph from '../../assets/brand/glyphs/pillar.svg?raw';
+import sentinelGlyph from '../../assets/brand/glyphs/sentinel.svg?raw';
+import azGlyph from '../../assets/brand/glyphs/az.svg?raw';
+
+interface ParticipationRole {
+  id: 'pillar' | 'sentinel' | 'delegate' | 'stake';
+  name: string;
+  tagline: string;
+  requirement: string;
+  requirementSub: string;
+  rewardLabel: string;
+  rewardTone: 'znn' | 'qsr' | 'dual';
+  liquidity: string;
+  lockupBadge: string;
+  summary: string;
+  responsibilities: string[];
+  mechanics: { label: string; value: string; mono?: boolean }[];
+  embeddedContract: string;
+  embeddedName: string;
+  accent: 'znn' | 'qsr';
+  ctaPrimary: { label: string; href: string; external?: boolean };
+  ctaSecondary: { label: string; href: string; external?: boolean };
+  governanceNote?: string;
+}
+
+const delegateGlyph = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+
+const stakeGlyph = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>`;
+
+const ROLE_GLYPHS: Record<ParticipationRole['id'], string> = {
+  pillar: pillarGlyph,
+  sentinel: sentinelGlyph,
+  delegate: delegateGlyph,
+  stake: stakeGlyph,
+};
+
+const ROLES: ParticipationRole[] = [
+  {
+    id: 'pillar',
+    name: 'Pillar',
+    tagline: 'Momentum producer & governance validator',
+    requirement: '15,000 ZNN',
+    requirementSub: '+ dynamic QSR spawn cost',
+    rewardLabel: 'ZNN Momentum + Delegate',
+    rewardTone: 'znn',
+    liquidity: 'Collateral revocable',
+    lockupBadge: 'Full node · 24/7 uptime',
+    summary:
+      'Produces Momentum blocks on a ~10-second cadence, anchors asynchronous account-chain state into consensus, and votes on Accelerator-Z grants and protocol sporks.',
+    responsibilities: [
+      'Produce and sign Meta-DAG Momentum blocks via a dedicated go-zenon (znnd) node.',
+      'Cast binding on-chain votes on Accelerator-Z builder funding proposals and protocol upgrades.',
+      'Configure transparent Momentum and Delegation reward sharing ratios for delegators.',
+    ],
+    mechanics: [
+      { label: 'ZNN Collateral', value: '15,000 ZNN (revocable)', mono: true },
+      { label: 'QSR Spawn Cost', value: 'Dynamic (150,000+ QSR)', mono: true },
+      { label: 'Reward Stream', value: 'ZNN Momentum + Delegate shares' },
+      { label: 'Settlement Cadence', value: 'Daily at 12:00 UTC', mono: true },
+    ],
+    embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.pillar,
+    embeddedName: 'Embedded Pillar Contract',
+    accent: 'znn',
+    ctaPrimary: { label: 'Deploy Pillar in Syrius', href: '#syrius' },
+    ctaSecondary: {
+      label: 'View Active Pillars',
+      href: LINKS.zenonHubPillars,
+      external: true,
+    },
+    governanceNote:
+      'Active Pillars govern the protocol-native Accelerator-Z treasury directly on-chain — zero foundation gatekeepers.',
+  },
+  {
+    id: 'sentinel',
+    name: 'Sentinel',
+    tagline: 'Auxiliary network security & relay node',
+    requirement: '5,000 ZNN + 50,000 QSR',
+    requirementSub: 'Fully revocable dual-asset collateral',
+    rewardLabel: 'ZNN + QSR Dual Rewards',
+    rewardTone: 'dual',
+    liquidity: 'Collateral revocable',
+    lockupBadge: 'Auxiliary full node',
+    summary:
+      'Strengthens peer resilience and auxiliary network security today while serving as the foundation for emerging archival, incentivized snapshot, and Bitcoin relay services.',
+    responsibilities: [
+      'Run an auxiliary full node reinforcing peer discovery, replication, and consensus health.',
+      'Position infrastructure for evolving incentivized snapshot and Bitcoin SPV/header relay roles.',
+      'Earn from both the daily ZNN and QSR protocol emission pools simultaneously.',
+    ],
+    mechanics: [
+      { label: 'ZNN Collateral', value: '5,000 ZNN (revocable)', mono: true },
+      { label: 'QSR Collateral', value: '50,000 QSR (revocable)', mono: true },
+      { label: 'Reward Stream', value: 'ZNN + QSR daily emissions' },
+      { label: 'Settlement Cadence', value: 'Daily at 12:00 UTC', mono: true },
+    ],
+    embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.sentinel,
+    embeddedName: 'Embedded Sentinel Contract',
+    accent: 'qsr',
+    ctaPrimary: { label: 'Register in Syrius', href: '#syrius' },
+    ctaSecondary: {
+      label: 'Build & Run znnd',
+      href: LINKS.goZenonBuild,
+      external: true,
+    },
+  },
+  {
+    id: 'delegate',
+    name: 'Delegate',
+    tagline: 'Liquid voting weight with zero lockup',
+    requirement: '≥ 1 ZNN',
+    requirementSub: 'Fully liquid — zero lockup',
+    rewardLabel: 'ZNN Daily',
+    rewardTone: 'znn',
+    liquidity: '100% Liquid',
+    lockupBadge: 'Zero lockup · Full custody',
+    summary:
+      'Delegate voting weight from your address to an active Pillar directly inside Syrius while keeping complete self-custody and instant liquidity at all times.',
+    responsibilities: [
+      'Assign your address weight to a reliable Pillar without moving funds out of your wallet.',
+      'Spend, receive, or switch Pillars at any time with zero unbonding delay or slashing risk.',
+      'Share in your chosen Pillar’s Momentum and Delegation ZNN emissions each UTC epoch.',
+    ],
+    mechanics: [
+      { label: 'Minimum Balance', value: '≥ 1 ZNN', mono: true },
+      { label: 'Lockup Period', value: 'None — instant liquidity' },
+      { label: 'Reward Stream', value: 'ZNN via Pillar share ratio' },
+      { label: 'Settlement Cadence', value: 'Daily at 12:00 UTC', mono: true },
+    ],
+    embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.pillar,
+    embeddedName: 'Embedded Pillar Contract',
+    accent: 'znn',
+    ctaPrimary: { label: 'Delegate in Syrius', href: '#syrius' },
+    ctaSecondary: {
+      label: 'Compare Pillars',
+      href: LINKS.zenonHubPillars,
+      external: true,
+    },
+  },
+  {
+    id: 'stake',
+    name: 'Stake',
+    tagline: 'Time-lock ZNN to mint QSR fuel',
+    requirement: '≥ 1 ZNN',
+    requirementSub: '1–12 month lockup duration',
+    rewardLabel: 'QSR Fuel Minting',
+    rewardTone: 'qsr',
+    liquidity: '1–12 mo lockup',
+    lockupBadge: 'Longer lock = higher weight',
+    summary:
+      'Time-lock ZNN directly in the embedded Stake contract to mint QSR — the reversible resource fused into Plasma for feeless transactions and sustained throughput.',
+    responsibilities: [
+      'Choose a fixed maturity from 1 to 12 months; longer durations earn higher QSR weight.',
+      'Collect minted QSR rewards continuously and fuse them into Plasma for feeless sends.',
+      'Reclaim 100% of your ZNN principal cleanly as soon as the selected lock duration expires.',
+    ],
+    mechanics: [
+      { label: 'Minimum Stake', value: '≥ 1 ZNN', mono: true },
+      { label: 'Lockup Duration', value: '1–12 months (fixed)', mono: true },
+      { label: 'Reward Stream', value: 'QSR protocol emissions' },
+      { label: 'Settlement Cadence', value: 'Daily at 12:00 UTC', mono: true },
+    ],
+    embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.stake,
+    embeddedName: 'Embedded Stake Contract',
+    accent: 'qsr',
+    ctaPrimary: { label: 'Stake in Syrius', href: '#syrius' },
+    ctaSecondary: {
+      label: 'Estimate QSR Output',
+      href: LINKS.zenonToolsCalculator,
+      external: true,
+    },
+  },
+];
+
+function truncateAddress(addr: string): string {
+  return `${addr.slice(0, 12)}…${addr.slice(-6)}`;
+}
 ---
 
-<section id="participation" class="border-t border-[var(--border-subtle)] py-16 sm:py-24">
+<section
+  id="participation"
+  class="border-t border-[var(--border-subtle)] py-16 sm:py-24"
+  aria-labelledby="participation-heading"
+>
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <p class="text-ledger mb-3">Consensus &amp; Rewards</p>
-    <h2 class="heading-section">Network Participation Roles</h2>
-    <p class="text-lead mt-3 max-w-2xl">
-      Interactive Pillar, Sentinel, Delegator, and Staker participation roles placeholder.
-    </p>
+    <!-- Section Header -->
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+      <div class="max-w-2xl">
+        <p class="text-ledger mb-3">NETWORK PARTICIPATION · CONSENSUS &amp; REWARDS</p>
+        <h2 id="participation-heading" class="heading-section">
+          Secure the network. Earn protocol emissions.
+        </h2>
+        <p class="text-lead mt-3">
+          Four permissionless roles align consensus production, auxiliary relay security, liquid
+          voting weight, and QSR fuel minting — all directly from Syrius with self-custody.
+        </p>
+      </div>
+
+      <!-- Direct Utility CTAs -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a
+          href={LINKS.zenonToolsCalculator}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary btn-secondary-sm"
+        >
+          <span>Live Yield Calculator</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 7h10v10"></path>
+            <path d="M7 17 17 7"></path>
+          </svg>
+        </a>
+        <a
+          href={LINKS.rolesGuide}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary btn-secondary-sm"
+        >
+          <span>Roles Guide</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 7h10v10"></path>
+            <path d="M7 17 17 7"></path>
+          </svg>
+        </a>
+        <a href="#syrius" class="btn-primary btn-primary-sm">
+          <span>Participate in Syrius</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Protocol Emission Strip + Live UTC 12:00 Epoch Countdown -->
+    <div class="strip-card mt-8">
+      <div class="strip-card-item flex flex-col justify-between gap-1.5">
+        <span class="text-ledger">Daily ZNN Emission</span>
+        <div class="flex items-baseline gap-2">
+          <span class="font-metric text-xl font-semibold text-[var(--fg-primary)]">
+            {PROTOCOL_CONSTANTS.dailyEmissionZnn.toLocaleString('en-US')}
+          </span>
+          <span class="font-mono text-xs font-semibold text-[var(--znn-ink)]">ZNN / 24h</span>
+        </div>
+        <span class="text-xs text-[var(--fg-muted)]">
+          Distributed across Pillars, Delegators &amp; Sentinels
+        </span>
+      </div>
+
+      <div class="strip-card-item flex flex-col justify-between gap-1.5">
+        <span class="text-ledger">Daily QSR Emission</span>
+        <div class="flex items-baseline gap-2">
+          <span class="font-metric text-xl font-semibold text-[var(--fg-primary)]">
+            {PROTOCOL_CONSTANTS.dailyEmissionQsr.toLocaleString('en-US')}
+          </span>
+          <span class="font-mono text-xs font-semibold text-[var(--qsr-ink)]">QSR / 24h</span>
+        </div>
+        <span class="text-xs text-[var(--fg-muted)]">
+          Distributed across ZNN Stakers &amp; Sentinels
+        </span>
+      </div>
+
+      <div class="strip-card-item flex flex-col justify-between gap-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-ledger">Next Reward Epoch</span>
+          <span class="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] text-[var(--fg-secondary)]">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            12:00 UTC
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2.5">
+          <span
+            id="participation-utc-countdown"
+            class="font-metric text-xl font-semibold text-[var(--fg-primary)]"
+            aria-live="off"
+          >
+            --:--:--
+          </span>
+          <span class="font-mono text-xs text-[var(--fg-muted)]">UTC remaining</span>
+        </div>
+        <div
+          class="mt-0.5 h-1.5 w-full overflow-hidden rounded-[var(--radius-xs)] bg-[var(--bg-elevated)]"
+          aria-hidden="true"
+        >
+          <div
+            id="participation-utc-progress"
+            class="h-full rounded-[var(--radius-xs)] bg-[var(--zenon-green)] transition-[width] duration-700"
+            style="width: 50%;"
+          >
+          </div>
+        </div>
+      </div>
+
+      <div class="strip-card-item flex flex-col justify-between gap-1.5">
+        <span class="text-ledger">Dynamic Yield Model</span>
+        <div class="flex items-baseline gap-2">
+          <span class="font-metric text-xl font-semibold text-[var(--fg-primary)]">
+            Live Pool Share
+          </span>
+        </div>
+        <span class="text-xs text-[var(--fg-muted)]">
+          Varies by active weight ·{' '}
+          <a
+            href={LINKS.zenonToolsCalculator}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--qsr-ink)] hover:underline"
+          >
+            zenon.tools/calculator →
+          </a>
+        </span>
+      </div>
+    </div>
+
+    <!-- Interactive 4-Role Bento Selector -->
+    <div
+      class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"
+      role="tablist"
+      aria-label="Network participation roles"
+      data-participation-tablist
+    >
+      {ROLES.map((role, index) => {
+        const isDefault = index === 0;
+        const iconColor =
+          role.accent === 'znn' ? 'text-[var(--znn-ink)]' : 'text-[var(--qsr-ink)]';
+        return (
+          <button
+            type="button"
+            role="tab"
+            id={`role-tab-${role.id}`}
+            aria-selected={isDefault ? 'true' : 'false'}
+            aria-controls={`role-panel-${role.id}`}
+            tabindex={isDefault ? 0 : -1}
+            data-role-tab={role.id}
+            class:list={[
+              'role-selector-card surface-card surface-card-interactive group relative flex flex-col justify-between p-5 text-left cursor-pointer',
+              isDefault && 'is-selected',
+            ]}
+          >
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <span
+                  class:list={[
+                    'icon-well [&_svg]:h-5 [&_svg]:w-5 transition-colors',
+                    iconColor,
+                  ]}
+                  aria-hidden="true"
+                >
+                  <Fragment set:html={ROLE_GLYPHS[role.id]} />
+                </span>
+                <span
+                  class:list={[
+                    'chip',
+                    role.rewardTone === 'znn' && 'chip-znn',
+                    role.rewardTone === 'qsr' && 'chip-qsr',
+                    role.rewardTone === 'dual' && 'chip-znn',
+                  ]}
+                >
+                  {role.rewardTone === 'znn' && 'Earns ZNN'}
+                  {role.rewardTone === 'qsr' && 'Earns QSR'}
+                  {role.rewardTone === 'dual' && 'ZNN + QSR'}
+                </span>
+              </div>
+
+              <div class="mt-4">
+                <h3 class="text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
+                  {role.name}
+                </h3>
+                <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                  {role.tagline}
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-5 pt-3.5 border-t border-[var(--border-subtle)] space-y-1.5">
+              <div class="font-metric text-sm font-semibold text-[var(--fg-primary)]">
+                {role.requirement}
+              </div>
+              <div class="flex items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+                <span>{role.liquidity}</span>
+                <span class="font-mono text-[0.6875rem] text-[var(--fg-secondary)] group-hover:text-[var(--fg-primary)] transition-colors">
+                  Inspect →
+                </span>
+              </div>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+
+    <!-- Interactive Role Detail Panels + Comparison Snapshot -->
+    <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <!-- Left 7 cols: Active Role Deep-Dive -->
+      <div class="lg:col-span-7">
+        {ROLES.map((role, index) => {
+          const isDefault = index === 0;
+          const iconColor =
+            role.accent === 'znn' ? 'text-[var(--znn-ink)]' : 'text-[var(--qsr-ink)]';
+          return (
+            <div
+              role="tabpanel"
+              id={`role-panel-${role.id}`}
+              aria-labelledby={`role-tab-${role.id}`}
+              data-role-panel={role.id}
+              hidden={!isDefault}
+              class="surface-card h-full p-6 sm:p-7 flex flex-col justify-between gap-6"
+            >
+              <div>
+                <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]">
+                  <div class="flex items-center gap-3.5">
+                    <span
+                      class:list={['icon-well [&_svg]:h-5 [&_svg]:w-5', iconColor]}
+                      aria-hidden="true"
+                    >
+                      <Fragment set:html={ROLE_GLYPHS[role.id]} />
+                    </span>
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="heading-card">{role.name}</h3>
+                        <span class="chip">{role.lockupBadge}</span>
+                      </div>
+                      <p class="mt-0.5 text-sm text-[var(--fg-secondary)]">{role.tagline}</p>
+                    </div>
+                  </div>
+                  <div class="text-left sm:text-right">
+                    <div class="text-ledger">Requirement</div>
+                    <div class="font-metric text-base font-semibold text-[var(--fg-primary)] mt-0.5">
+                      {role.requirement}
+                    </div>
+                    <div class="text-xs text-[var(--fg-muted)]">{role.requirementSub}</div>
+                  </div>
+                </div>
+
+                <p class="mt-5 text-sm sm:text-[0.9375rem] leading-relaxed text-[var(--fg-secondary)]">
+                  {role.summary}
+                </p>
+
+                <!-- Key Responsibilities -->
+                <ul class="mt-5 space-y-2.5">
+                  {role.responsibilities.map((item) => (
+                    <li class="flex items-start gap-2.5 text-sm text-[var(--fg-secondary)]">
+                      <span
+                        class:list={[
+                          'mt-1.5 h-1.5 w-1.5 rounded-full shrink-0',
+                          role.accent === 'znn'
+                            ? 'bg-[var(--zenon-green)]'
+                            : 'bg-[var(--zenon-blue)]',
+                        ]}
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <!-- Mechanics Grid -->
+                <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {role.mechanics.map((m) => (
+                    <div class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
+                      <div class="text-ledger">{m.label}</div>
+                      <div
+                        class:list={[
+                          'mt-1 text-sm font-medium text-[var(--fg-primary)]',
+                          m.mono && 'font-metric',
+                        ]}
+                      >
+                        {m.value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {role.governanceNote && (
+                  <div class="mt-5 flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5">
+                    <span
+                      class="icon-well !h-8 !w-8 text-[var(--znn-ink)] [&_svg]:h-4 [&_svg]:w-4"
+                      aria-hidden="true"
+                    >
+                      <Fragment set:html={azGlyph} />
+                    </span>
+                    <div class="text-xs leading-relaxed text-[var(--fg-secondary)]">
+                      <span class="font-semibold text-[var(--fg-primary)]">
+                        Accelerator-Z Governance:
+                      </span>{' '}
+                      {role.governanceNote}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <!-- Footer Row: Embedded Contract + Actions -->
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
+                <div class="min-w-0">
+                  <div class="text-ledger">{role.embeddedName}</div>
+                  <code
+                    class="mt-0.5 block text-xs text-[var(--fg-secondary)] truncate"
+                    title={role.embeddedContract}
+                  >
+                    {truncateAddress(role.embeddedContract)}
+                  </code>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <a
+                    href={role.ctaSecondary.href}
+                    target={role.ctaSecondary.external ? '_blank' : undefined}
+                    rel={role.ctaSecondary.external ? 'noopener noreferrer' : undefined}
+                    class="btn-secondary btn-secondary-sm"
+                  >
+                    {role.ctaSecondary.label}
+                  </a>
+                  <a
+                    href={role.ctaPrimary.href}
+                    target={role.ctaPrimary.external ? '_blank' : undefined}
+                    rel={role.ctaPrimary.external ? 'noopener noreferrer' : undefined}
+                    class="btn-primary btn-primary-sm"
+                  >
+                    {role.ctaPrimary.label}
+                  </a>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <!-- Right 5 cols: At-a-Glance Comparison Table + Accelerator-Z Callout -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <div class="surface-card overflow-hidden flex-1 flex flex-col">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
+            <span class="text-ledger">Role Comparison Matrix</span>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">No slashing</span>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Role</th>
+                  <th>Minimum</th>
+                  <th>Lockup</th>
+                  <th>Rewards</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ROLES.map((role, index) => (
+                  <tr
+                    data-role-row={role.id}
+                    class:list={[
+                      'cursor-pointer transition-colors',
+                      index === 0 && 'is-active-row',
+                    ]}
+                  >
+                    <td class="font-medium text-[var(--fg-primary)]">{role.name}</td>
+                    <td class="font-metric text-xs whitespace-nowrap">{role.requirement}</td>
+                    <td class="text-xs text-[var(--fg-secondary)] whitespace-nowrap">
+                      {role.liquidity}
+                    </td>
+                    <td class="whitespace-nowrap">
+                      {role.rewardTone === 'znn' && (
+                        <span class="font-mono text-xs font-semibold text-[var(--znn-ink)]">
+                          ZNN
+                        </span>
+                      )}
+                      {role.rewardTone === 'qsr' && (
+                        <span class="font-mono text-xs font-semibold text-[var(--qsr-ink)]">
+                          QSR
+                        </span>
+                      )}
+                      {role.rewardTone === 'dual' && (
+                        <span class="font-mono text-xs font-semibold">
+                          <span class="text-[var(--znn-ink)]">ZNN</span>
+                          <span class="text-[var(--fg-muted)]"> + </span>
+                          <span class="text-[var(--qsr-ink)]">QSR</span>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Accelerator-Z Governance Strip -->
+        <div class="surface-card p-5">
+          <div class="flex items-start gap-3.5">
+            <span
+              class="icon-well text-[var(--znn-ink)] [&_svg]:h-5 [&_svg]:w-5"
+              aria-hidden="true"
+            >
+              <Fragment set:html={azGlyph} />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-ledger">On-Chain Protocol Treasury</span>
+                <span class="chip chip-znn">Pillar-Governed</span>
+              </div>
+              <h3 class="mt-1.5 text-base font-semibold text-[var(--fg-primary)]">
+                Accelerator-Z Builder Funding
+              </h3>
+              <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                Protocol emissions also fund open-source research, infrastructure, and ecosystem
+                builds directly in ZNN &amp; QSR through transparent Pillar voting.
+              </p>
+              <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium">
+                <a
+                  href={LINKS.fundingProcess}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-[var(--znn-ink)] hover:underline"
+                >
+                  Funding process →
+                </a>
+                <a
+                  href={LINKS.zenonHubAz}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-[var(--qsr-ink)] hover:underline"
+                >
+                  Browse AZ proposals →
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
+
+<style>
+  .role-selector-card.is-selected {
+    border-color: var(--border-accent);
+    background: var(--bg-elevated);
+    box-shadow:
+      var(--shadow-md),
+      inset 0 1px 0 0 rgba(0, 213, 87, 0.16);
+  }
+
+  tr.is-active-row td {
+    background: var(--bg-elevated);
+  }
+</style>
+
+<script>
+  (function initParticipationSection() {
+    const section = document.getElementById('participation');
+    if (!section) return;
+
+    const tabs = Array.from(
+      section.querySelectorAll<HTMLButtonElement>('[data-role-tab]')
+    );
+    const panels = Array.from(
+      section.querySelectorAll<HTMLElement>('[data-role-panel]')
+    );
+    const rows = Array.from(
+      section.querySelectorAll<HTMLTableRowElement>('[data-role-row]')
+    );
+
+    function activateRole(roleId: string, focusTab = false) {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.roleTab === roleId;
+        tab.setAttribute('aria-selected', String(active));
+        tab.setAttribute('tabindex', active ? '0' : '-1');
+        tab.classList.toggle('is-selected', active);
+        if (active && focusTab) tab.focus();
+      });
+
+      panels.forEach((panel) => {
+        const active = panel.dataset.rolePanel === roleId;
+        panel.hidden = !active;
+      });
+
+      rows.forEach((row) => {
+        row.classList.toggle('is-active-row', row.dataset.roleRow === roleId);
+      });
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        const id = tab.dataset.roleTab;
+        if (id) activateRole(id);
+      });
+
+      tab.addEventListener('keydown', (e: KeyboardEvent) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          nextIdx = (idx + 1) % tabs.length;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = tabs.length - 1;
+        }
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          const targetId = tabs[nextIdx]?.dataset.roleTab;
+          if (targetId) activateRole(targetId, true);
+        }
+      });
+    });
+
+    rows.forEach((row) => {
+      row.addEventListener('click', () => {
+        const id = row.dataset.roleRow;
+        if (id) activateRole(id);
+      });
+    });
+
+    // Live UTC 12:00 reward epoch countdown (pure UTC math — immune to local timezone offset)
+    const countdownEl = document.getElementById('participation-utc-countdown');
+    const progressEl = document.getElementById('participation-utc-progress');
+    const DAY_MS = 86_400_000;
+
+    function pad2(n: number): string {
+      return n < 10 ? `0${n}` : String(n);
+    }
+
+    function updateUtcCountdown() {
+      if (!countdownEl) return;
+      const now = new Date();
+      const nowMs = now.getTime();
+      const todayUtcNoon = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        12,
+        0,
+        0,
+        0
+      );
+      const nextEpochMs = nowMs < todayUtcNoon ? todayUtcNoon : todayUtcNoon + DAY_MS;
+      const remainingMs = Math.max(0, nextEpochMs - nowMs);
+      const totalSeconds = Math.floor(remainingMs / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      countdownEl.textContent = `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
+
+      if (progressEl) {
+        const elapsedPct = Math.min(
+          100,
+          Math.max(0, ((DAY_MS - remainingMs) / DAY_MS) * 100)
+        );
+        progressEl.style.width = `${elapsedPct.toFixed(2)}%`;
+      }
+    }
+
+    updateUtcCountdown();
+    window.setInterval(updateUtcCountdown, 1000);
+  })();
+</script>
