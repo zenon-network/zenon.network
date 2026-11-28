@@ -300,7 +300,7 @@ export const ROADMAP_TRACKS: readonly RoadmapTrack[] = [
         title: 'Incentivized Sentinel Archival & Relay Network',
         status: 'Active R&D',
         summary:
-          'Sentinels publish cryptographic identities to serve audited fast-sync snapshots, content-addressed DA capsules, and Bitcoin PoW header relay while holding zero custody keys.',
+          'Sentinels publish cryptographic identities to serve verifiable fast-sync snapshots, content-addressed DA capsules, and Bitcoin PoW header relay while holding zero custody keys.',
         highlights: ['Zero Custody Keys', 'Snapshot & DA Serving', 'BTC Header Relay'],
         links: [
           { label: 'Sentinel PoC', href: 'https://sentinel.zenon.foo/poc/' },
