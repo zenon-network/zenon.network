@@ -23,16 +23,16 @@ import type {
 } from './types';
 
 const LAB_PILLARS = [
-  { name: 'DeeZNNutz.com', address: 'z1qr9dd6qmzwr8sazns24lna8zz5e8208nqq2hcx' },
-  { name: 'HyperCore.one', address: 'z1qphc1node00000000000000000000000hc1001' },
-  { name: 'ZenonHub', address: 'z1qpzenonhub0000000000000000000000zhub02' },
-  { name: 'Syrius', address: 'z1qpsyrius000000000000000000000000syr003' },
-  { name: 'MoonBaze', address: 'z1qpmoonbaze0000000000000000000000moon04' },
-  { name: 'Kaine', address: 'z1qpkaine0000000000000000000000000kain05' },
-  { name: 'Atsocy', address: 'z1qpatsocy000000000000000000000000atso06' },
-];
+  { name: 'Pillar A', address: 'z1qsim0pillara0000000000000000000000pila' },
+  { name: 'Pillar B', address: 'z1qsim0pillarb0000000000000000000000pilb' },
+  { name: 'Pillar C', address: 'z1qsim0pillarc0000000000000000000000pilc' },
+  { name: 'Pillar D', address: 'z1qsim0pillard0000000000000000000000pild' },
+] as const;
 
 const HEX_CHARS = '0123456789abcdef';
+const LAB_INITIAL_MOMENTUMS = 8;
+const LIVE_MOMENTUM_STEP_X = 132;
+const MAX_PERSISTENT_ARCS = 14;
 
 function randomHash(seedPrefix = ''): string {
   let out = seedPrefix;
@@ -55,12 +55,13 @@ export class DualLedgerEngine {
   public simTime = 0;
 
   // Scroll & cadence physics
-  public readonly momentumSpeed = 28; // px/s
-  public labMomentumInterval = 3.8; // lively lab cadence
+  public readonly momentumSpeed = 34; // px/s -> 3.8s * 34 = 129.2px step between Lab cards
+  public labMomentumInterval = 3.8; // accelerated simulation cadence (Mainnet ~10s)
   public liveMomentumInterval = PROTOCOL_CONSTANTS.momentumCadenceSeconds; // real 10s cadence
   public momentumScrollPos = 0;
   public momentumClock = 0;
-  public frontierHeight = 14_743_556;
+  public frontierHeight = LAB_INITIAL_MOMENTUMS;
+  public recentMainnetBlockCount = 0;
 
   public lanes: LaneState[] = [];
   public momentums: MomentumNode[] = [];
@@ -71,8 +72,10 @@ export class DualLedgerEngine {
 
   private pillarCursor = 0;
   private blockSeq = 1;
+  private logVersion = 0;
   private ambientTimer = 1.1;
   private powQueueCount = 0;
+  private lastUiSignature = '';
   private scheduledReceives: Array<{
     dueAt: number;
     sendBlock: AccountBlockNode;
@@ -84,10 +87,8 @@ export class DualLedgerEngine {
 
   public onAnnounce?: (text: string) => void;
   public onSnapshot?: (snap: EngineSnapshot) => void;
-  private lastSnapshotEmit = 0;
 
-  constructor(initialHeight = 14_743_556) {
-    this.frontierHeight = initialHeight;
+  constructor() {
     this.initLabState();
   }
 
@@ -99,7 +100,10 @@ export class DualLedgerEngine {
     this.mode = 'lab';
     this.simTime = 0;
     this.momentumScrollPos = 0;
-    this.momentumClock = 1.4;
+    this.momentumClock = 1.2;
+    this.frontierHeight = LAB_INITIAL_MOMENTUMS;
+    this.recentMainnetBlockCount = 0;
+    this.pillarCursor = LAB_INITIAL_MOMENTUMS;
     this.arcs = [];
     this.sparks = [];
     this.pendingSlotBlockIds = [];
@@ -107,6 +111,7 @@ export class DualLedgerEngine {
     this.powQueueCount = 0;
     this.ambientTimer = 1.25;
     this.activityLog = [];
+    this.logVersion += 1;
 
     const initialQsr = 10;
     const initialPlasma = initialQsr * PROTOCOL_CONSTANTS.plasmaPerQsr;
@@ -190,38 +195,36 @@ export class DualLedgerEngine {
       },
     ];
 
-    // Seed clean historical Momentums + paired Account Blocks so the canvas is rich immediately
+    // Seed clean sim-local Momentums (#1..#8) with generic producers (Pillar A..D)
     this.momentums = [];
-    const baseHeight = this.frontierHeight;
     const nowSec = Math.floor(Date.now() / 1000);
     const stepX = this.labMomentumInterval * this.momentumSpeed;
 
-    for (let k = 8; k >= 1; k--) {
-      const mHeight = baseHeight - k;
-      const pillar = LAB_PILLARS[(baseHeight - k) % LAB_PILLARS.length];
+    for (let h = 1; h <= LAB_INITIAL_MOMENTUMS; h++) {
+      const offsetFromHead = LAB_INITIAL_MOMENTUMS - h;
+      const pillar = LAB_PILLARS[(h - 1) % LAB_PILLARS.length];
       const mHash = randomHash();
       const mom: MomentumNode = {
-        id: `mom-${mHeight}`,
-        height: mHeight,
+        id: `sim-mom-${h}`,
+        height: h,
         hash: mHash,
         shortHash: truncateHash(mHash),
-        previousHash: randomHash(),
+        previousHash: this.momentums.at(-1)?.hash ?? randomHash(),
         changesHash: randomHash(),
         producerAddress: pillar.address,
         producerName: pillar.name,
-        timestamp: nowSec - k * 10,
-        latencySec: 10.0,
+        timestamp: nowSec - Math.round(offsetFromHead * this.labMomentumInterval),
+        latencySec: this.labMomentumInterval,
         anchoredBlockIds: [],
         anchoredCount: 0,
-        worldX: -k * stepX,
+        worldX: -offsetFromHead * stepX,
         bornAt: -10,
-        spvHeaderBytes: 184,
         isRealMainnet: false,
       };
       this.momentums.push(mom);
     }
 
-    // Populate initial confirmed Send/Receive/Contract blocks across lanes linked to historical momentums
+    // Seed initial confirmed Send/Receive/Contract blocks + steady async arcs
     const seedPairs: Array<{
       from: string;
       to: string;
@@ -232,10 +235,10 @@ export class DualLedgerEngine {
       isContract?: boolean;
     }> = [
       { from: 'alice', to: 'bob', amount: '12.5 ZNN', symbol: 'ZNN', momIdx: 3, offset: -360 },
-      { from: 'charlie', to: 'embedded', amount: '50 QSR', symbol: 'QSR', momIdx: 4, offset: -290, isContract: true },
-      { from: 'bob', to: 'alice', amount: '8.0 ZNN', symbol: 'ZNN', momIdx: 5, offset: -210 },
-      { from: 'alice', to: 'embedded', amount: '10 QSR', symbol: 'QSR', momIdx: 6, offset: -145, isContract: true },
-      { from: 'charlie', to: 'bob', amount: '40.0 ZNN', symbol: 'ZNN', momIdx: 7, offset: -75 },
+      { from: 'charlie', to: 'embedded', amount: '50 QSR', symbol: 'QSR', momIdx: 4, offset: -288, isContract: true },
+      { from: 'bob', to: 'alice', amount: '8.0 ZNN', symbol: 'ZNN', momIdx: 5, offset: -214 },
+      { from: 'alice', to: 'embedded', amount: '10 QSR', symbol: 'QSR', momIdx: 6, offset: -144, isContract: true },
+      { from: 'charlie', to: 'bob', amount: '40.0 ZNN', symbol: 'ZNN', momIdx: 7, offset: -72 },
     ];
 
     for (const sp of seedPairs) {
@@ -254,13 +257,13 @@ export class DualLedgerEngine {
         hash: sendHash,
         shortHash: truncateHash(sendHash),
         kind: sp.isContract ? 'contract' : 'send',
-        blockType: sp.isContract ? 2 : 2,
+        blockType: 2,
         laneId: fromLane.id,
         address: fromLane.address,
         addressLabel: fromLane.label,
         toAddress: toLane.address,
         toLabel: toLane.label,
-        height: 412 + fromLane.blocks.length,
+        height: 1 + fromLane.blocks.length,
         amountLabel: sp.amount,
         tokenSymbol: sp.symbol,
         plasmaUsed: sp.isContract ? 52_500 : PROTOCOL_CONSTANTS.baseTxPlasma,
@@ -270,7 +273,7 @@ export class DualLedgerEngine {
         momentumHeight: mom.height,
         momentumHash: mom.hash,
         momentumId: mom.id,
-        confirmations: Math.max(1, baseHeight - mom.height),
+        confirmations: Math.max(1, this.frontierHeight - mom.height + 1),
         status: 'confirmed',
         worldX: sp.offset,
         bornAt: -10,
@@ -291,7 +294,7 @@ export class DualLedgerEngine {
         addressLabel: toLane.label,
         toAddress: fromLane.address,
         toLabel: fromLane.label,
-        height: 280 + toLane.blocks.length,
+        height: 1 + toLane.blocks.length,
         amountLabel: sp.amount,
         tokenSymbol: sp.symbol,
         plasmaUsed: sp.isContract ? 0 : PROTOCOL_CONSTANTS.baseTxPlasma,
@@ -302,7 +305,7 @@ export class DualLedgerEngine {
         momentumHeight: mom.height,
         momentumHash: mom.hash,
         momentumId: mom.id,
-        confirmations: Math.max(1, baseHeight - mom.height),
+        confirmations: Math.max(1, this.frontierHeight - mom.height + 1),
         status: 'confirmed',
         worldX: sp.offset + 28,
         bornAt: -10,
@@ -316,15 +319,29 @@ export class DualLedgerEngine {
       toLane.blocks.push(recvBlock);
       mom.anchoredBlockIds.push(sendId, recvId);
       mom.anchoredCount = mom.anchoredBlockIds.length;
+
+      // Persistent delivered async arc so Send→Receive pairs are immediately legible at rest
+      this.arcs.push({
+        id: `arc-${this.blockSeq++}`,
+        sendBlockId: sendId,
+        receiveBlockId: recvId,
+        fromLaneId: fromLane.id,
+        toLaneId: toLane.id,
+        sendWorldX: sendBlock.worldX,
+        bornAt: -10,
+        duration: 0.75,
+        delivered: true,
+        kind: sp.isContract ? 'contract' : 'transfer',
+        amountLabel: sp.amount,
+      });
     }
 
-    // Seed initial live activity log
     const latestMom = this.momentums[this.momentums.length - 1];
     if (latestMom) {
       this.pushLog({
         kind: 'momentum',
-        title: `Momentum #${latestMom.height.toLocaleString('en-US')}`,
-        detail: `${latestMom.producerName} · ${latestMom.anchoredCount} anchored · SPV verified`,
+        title: `Sim Momentum #${latestMom.height}`,
+        detail: `${latestMom.producerName} · ${latestMom.anchoredCount} anchored · Sim`,
         targetKind: 'momentum',
         targetId: latestMom.id,
       });
@@ -355,6 +372,7 @@ export class DualLedgerEngine {
     this.scheduledReceives = [];
     this.powQueueCount = 0;
     this.activityLog = [];
+    this.logVersion += 1;
     this.frontierHeight = data.frontierHeight;
 
     // Build 4 live semantic lanes from recent mainnet addresses + embedded contracts
@@ -392,8 +410,8 @@ export class DualLedgerEngine {
       const isNamed = !fullLabel.startsWith('z1q');
       return {
         id,
-        label: isNamed ? fullLabel : `${truncateAddress(addr)}`,
-        shortLabel: isNamed ? fullLabel.replace(' Contract', '').slice(0, 10) : addr.slice(0, 7),
+        label: isNamed ? fullLabel : truncateAddress(addr),
+        shortLabel: isNamed ? fullLabel.replace(' Contract', '').slice(0, 11) : addr.slice(0, 8),
         address: addr,
         role,
         slotIndex,
@@ -412,18 +430,18 @@ export class DualLedgerEngine {
     };
 
     this.lanes = [
-      makeLiveLane('live-0', u0, 'user', 0, 22),
-      makeLiveLane('live-1', primaryEmbedded, 'contract', 1, 20),
-      makeLiveLane('live-2', u1, 'user', 2, 24),
-      makeLiveLane('live-3', secondaryEmbedded, 'contract', 3, 19),
+      makeLiveLane('live-0', u0, 'user', 0, 18),
+      makeLiveLane('live-1', primaryEmbedded, 'contract', 1, 16),
+      makeLiveLane('live-2', u1, 'user', 2, 20),
+      makeLiveLane('live-3', secondaryEmbedded, 'contract', 3, 15),
     ];
 
-    // Hydrate recent Momentums onto the Momentum rail
+    // Hydrate recent Momentums onto the Momentum rail:
+    // newest Momentum sits cleanly at worldX = 0 (directly at momAnchorX, clear of LIVE ~10S ghost box)
     this.momentums = [];
-    const stepX = 112; // clean spacing on live rail
     const moms = data.momentums.slice(-10);
     moms.forEach((item, idx) => {
-      const offsetFromRight = moms.length - idx;
+      const offsetFromHead = moms.length - 1 - idx;
       const prev = idx > 0 ? moms[idx - 1] : null;
       const latencySec = prev ? Math.max(1, item.momentum.timestamp - prev.momentum.timestamp) : 10;
       const producerName = resolveAddressLabel(item.momentum.producer, pillarMap);
@@ -440,16 +458,16 @@ export class DualLedgerEngine {
         latencySec,
         anchoredBlockIds: [],
         anchoredCount: item.blocks?.length ?? item.momentum.content?.length ?? 0,
-        worldX: -offsetFromRight * stepX,
+        worldX: -offsetFromHead * LIVE_MOMENTUM_STEP_X,
         bornAt: -10,
-        spvHeaderBytes: 184,
         isRealMainnet: true,
       };
       this.momentums.push(momNode);
     });
 
-    // Hydrate recent real mainnet AccountBlocks into the upper lanes so live mode is immediately informative!
+    // Hydrate recent real mainnet AccountBlocks into the upper lanes
     const recent = data.recentBlocks.slice(-10);
+    this.recentMainnetBlockCount = recent.length;
     const hashToId = new Map<string, string>();
 
     recent.forEach((entry, idx) => {
@@ -499,18 +517,38 @@ export class DualLedgerEngine {
       lane.blocks.push(node);
       if (matchedMom) {
         matchedMom.anchoredBlockIds.push(id);
-        matchedMom.anchoredCount = Math.max(matchedMom.anchoredCount, matchedMom.anchoredBlockIds.length);
+        matchedMom.anchoredCount = Math.max(
+          matchedMom.anchoredCount,
+          matchedMom.anchoredBlockIds.length
+        );
       }
     });
 
-    // Link paired real mainnet blocks if both Send and Receive exist in hydrated slice
+    // Link paired real mainnet blocks & keep visible async arcs between them
     for (const lane of this.lanes) {
       for (const b of lane.blocks) {
         if (b.fromBlockHash && hashToId.has(b.fromBlockHash)) {
           const parentId = hashToId.get(b.fromBlockHash)!;
           b.pairedBlockId = parentId;
           const parent = this.findAccountBlock(parentId);
-          if (parent) parent.pairedBlockId = b.id;
+          if (parent) {
+            parent.pairedBlockId = b.id;
+            if (parent.laneId !== b.laneId) {
+              this.arcs.push({
+                id: `arc-${this.blockSeq++}`,
+                sendBlockId: parent.id,
+                receiveBlockId: b.id,
+                fromLaneId: parent.laneId,
+                toLaneId: b.laneId,
+                sendWorldX: parent.worldX,
+                bornAt: -10,
+                duration: 0.75,
+                delivered: true,
+                kind: b.kind === 'contract' ? 'contract' : 'transfer',
+                amountLabel: b.amountLabel,
+              });
+            }
+          }
         }
       }
     }
@@ -520,7 +558,7 @@ export class DualLedgerEngine {
       this.pushLog({
         kind: 'momentum',
         title: `Mainnet #${headMom.height.toLocaleString('en-US')}`,
-        detail: `${headMom.producerName} · Live stream hydrated (${recent.length} recent blocks)`,
+        detail: `${headMom.producerName} · ${recent.length} recent txs hydrated via RPC`,
         targetKind: 'momentum',
         targetId: headMom.id,
       });
@@ -560,8 +598,12 @@ export class DualLedgerEngine {
       }
     }
 
-    // Spawn any real mainnet AccountBlocks included in this Momentum!
+    // Spawn any real mainnet AccountBlocks included in this Momentum
     const blocks = detailed.blocks || [];
+    if (blocks.length > 0) {
+      this.recentMainnetBlockCount += blocks.length;
+    }
+
     blocks.forEach((raw, idx) => {
       const lane = this.pickLiveLaneForAddress(raw.address, pillarMap);
       const lastX = lane.blocks.at(-1)?.worldX ?? lane.scrollPos - 90;
@@ -604,6 +646,33 @@ export class DualLedgerEngine {
       if (lane.blocks.length > 26) lane.blocks.shift();
       anchoredIds.push(id);
 
+      // Pair with an existing Send block if present in lanes
+      if (node.fromBlockHash) {
+        for (const candidateLane of this.lanes) {
+          const parent = candidateLane.blocks.find((b) => b.hash === node.fromBlockHash);
+          if (parent) {
+            node.pairedBlockId = parent.id;
+            parent.pairedBlockId = node.id;
+            if (parent.laneId !== node.laneId) {
+              this.arcs.push({
+                id: `arc-${this.blockSeq++}`,
+                sendBlockId: parent.id,
+                receiveBlockId: node.id,
+                fromLaneId: parent.laneId,
+                toLaneId: node.laneId,
+                sendWorldX: parent.worldX,
+                bornAt: this.simTime,
+                duration: 0.75,
+                delivered: true,
+                kind: node.kind === 'contract' ? 'contract' : 'transfer',
+                amountLabel: node.amountLabel,
+              });
+            }
+            break;
+          }
+        }
+      }
+
       this.sparks.push({
         id: `spark-${this.blockSeq++}`,
         blockId: id,
@@ -625,11 +694,11 @@ export class DualLedgerEngine {
       });
     });
 
-    const minSpacing = 112;
-    const prevX = prev ? prev.worldX : this.momentumScrollPos - minSpacing;
-    const momX = Math.max(this.momentumScrollPos, prevX + minSpacing);
+    const prevX = prev ? prev.worldX : this.momentumScrollPos - LIVE_MOMENTUM_STEP_X;
+    const momX = Math.max(this.momentumScrollPos, prevX + LIVE_MOMENTUM_STEP_X);
     this.momentumScrollPos = momX;
 
+    const anchoredCount = blocks.length || detailed.momentum.content?.length || 0;
     const momNode: MomentumNode = {
       id: momId,
       height: detailed.momentum.height,
@@ -642,10 +711,9 @@ export class DualLedgerEngine {
       timestamp: detailed.momentum.timestamp,
       latencySec,
       anchoredBlockIds: anchoredIds,
-      anchoredCount: blocks.length || detailed.momentum.content?.length || 0,
+      anchoredCount,
       worldX: momX,
       bornAt: this.simTime,
-      spvHeaderBytes: 184,
       isRealMainnet: true,
     };
 
@@ -655,14 +723,15 @@ export class DualLedgerEngine {
     this.pushLog({
       kind: 'momentum',
       title: `Momentum #${momNode.height.toLocaleString('en-US')}`,
-      detail: `${producerName} · ${momNode.anchoredCount} block${momNode.anchoredCount === 1 ? '' : 's'} · ${latencySec}s`,
+      detail:
+        anchoredCount > 0
+          ? `${producerName} · ${anchoredCount} block${anchoredCount === 1 ? '' : 's'} anchored · ${latencySec}s`
+          : `${producerName} · Consensus heartbeat (0 txs) · ${latencySec}s`,
       targetKind: 'momentum',
       targetId: momNode.id,
     });
 
-    this.onAnnounce?.(
-      `Live mainnet Momentum ${momNode.height} sealed by ${producerName} with ${momNode.anchoredCount} account blocks.`
-    );
+    // Note: Do NOT trigger aria-live announcements on periodic 10s ticks!
     this.emitSnapshot(true);
   }
 
@@ -677,13 +746,12 @@ export class DualLedgerEngine {
     const candidates = this.lanes.filter((l) => l.role === (embedded ? 'contract' : 'user'));
     const chosen =
       candidates.sort((a, b) => a.blocks.length - b.blocks.length)[0] || this.lanes[0];
-    // Dynamically update label if lane has fewer blocks so live addresses feel fresh
     const label = resolveAddressLabel(address, pillarMap);
     chosen.address = address;
     chosen.label = label;
     chosen.shortLabel = !label.startsWith('z1q')
-      ? label.replace(' Contract', '').slice(0, 10)
-      : address.slice(0, 7);
+      ? label.replace(' Contract', '').slice(0, 11)
+      : address.slice(0, 8);
     return chosen;
   }
 
@@ -778,7 +846,7 @@ export class DualLedgerEngine {
       title: `${label} → ${alice.plasmaMax.toLocaleString('en-US')} Plasma`,
       detail:
         targetQsr === 0
-          ? 'PoW anti-spam active (31.5M diff · $0 fee)'
+          ? 'PoW fallback active (31.5M diff · $0 fee)'
           : `Reversible lock · ${Math.floor(alice.plasmaMax / PROTOCOL_CONSTANTS.baseTxPlasma)} instant txs/window`,
       targetKind: 'account',
       targetId: contractBlock.id,
@@ -786,7 +854,7 @@ export class DualLedgerEngine {
 
     this.onAnnounce?.(
       targetQsr === 0
-        ? 'Alice unfused QSR. Switched to client-side PoW anti-spam mode with zero gas fees.'
+        ? 'Alice unfused QSR. Switched to client-side PoW fallback with zero gas fees.'
         : `Alice fused ${targetQsr} QSR generating ${alice.plasmaMax.toLocaleString('en-US')} Plasma.`
     );
     this.emitSnapshot(true);
@@ -849,7 +917,10 @@ export class DualLedgerEngine {
     }
 
     if (fromLane.plasmaCurrent >= PROTOCOL_CONSTANTS.baseTxPlasma) {
-      fromLane.plasmaCurrent = Math.max(0, fromLane.plasmaCurrent - PROTOCOL_CONSTANTS.baseTxPlasma);
+      fromLane.plasmaCurrent = Math.max(
+        0,
+        fromLane.plasmaCurrent - PROTOCOL_CONSTANTS.baseTxPlasma
+      );
     }
 
     const sendBlock = this.spawnLabBlock({
@@ -872,7 +943,14 @@ export class DualLedgerEngine {
         isContract: false,
       });
     } else {
-      this.scheduleReceive(sendBlock, toLane.id, `${amt} ZNN`, 'ZNN', false, 0.72 + Math.random() * 0.4);
+      this.scheduleReceive(
+        sendBlock,
+        toLane.id,
+        `${amt} ZNN`,
+        'ZNN',
+        false,
+        0.72 + Math.random() * 0.4
+      );
     }
 
     this.onAnnounce?.(
@@ -896,7 +974,8 @@ export class DualLedgerEngine {
       const fromLane = this.getLane(from);
       const toLane = this.getLane(to);
       if (!fromLane || !toLane) return;
-      const isPow = fromLane.id === 'alice' && fromLane.plasmaCurrent < PROTOCOL_CONSTANTS.baseTxPlasma;
+      const isPow =
+        fromLane.id === 'alice' && fromLane.plasmaCurrent < PROTOCOL_CONSTANTS.baseTxPlasma;
       if (!isPow && fromLane.plasmaCurrent >= PROTOCOL_CONSTANTS.baseTxPlasma) {
         fromLane.plasmaCurrent = Math.max(
           0,
@@ -917,20 +996,20 @@ export class DualLedgerEngine {
       this.scheduleReceive(sendBlock, toLane.id, `${amt} ZNN`, 'ZNN', false, 0.5 + idx * 0.16);
     });
 
-    this.onAnnounce?.('Parallel burst of 5 feeless transactions dispatched across independent account chains.');
+    this.onAnnounce?.(
+      'Parallel burst of 5 feeless transactions dispatched across independent account chains.'
+    );
     this.emitSnapshot(true);
   }
 
   public stepMomentum(): void {
     if (this.mode !== 'lab') return;
-    // Complete any scheduled receives first so the stepped Momentum captures full Send+Receive pairs
     const pendingReceives = this.scheduledReceives.splice(0);
     for (const r of pendingReceives) {
       this.materializeReceive(r);
     }
-    // If no pending blocks exist, trigger one crisp feeless tx pair so stepping is always rewarding
     if (this.pendingSlotBlockIds.length === 0) {
-      const s = this.triggerUserSend('alice', 'bob', 18.5);
+      const s = this.triggerUserSend('alice', 'bob', 18.5, true);
       if (s) {
         const due = this.scheduledReceives.splice(0);
         for (const r of due) this.materializeReceive(r);
@@ -944,10 +1023,10 @@ export class DualLedgerEngine {
         lane.plasmaCurrent = Math.min(lane.plasmaMax, lane.plasmaCurrent + 12_000);
       }
     }
-    // Mark sparks arrived and seal Momentum
     for (const sp of this.sparks) sp.arrived = true;
     this.sparks = [];
     this.sealLabMomentum();
+    this.onAnnounce?.(`Stepped simulation forward to Sim Momentum #${this.frontierHeight}.`);
     this.emitSnapshot(true);
   }
 
@@ -966,7 +1045,7 @@ export class DualLedgerEngine {
     extraOffset?: number;
   }): AccountBlockNode {
     const lastX = opts.lane.blocks.at(-1)?.worldX ?? opts.lane.scrollPos - 64;
-    const minGap = 48;
+    const minGap = 50;
     const worldX = Math.max(opts.lane.scrollPos + (opts.extraOffset ?? 0), lastX + minGap);
     if (worldX > opts.lane.scrollPos) {
       opts.lane.scrollPos = worldX;
@@ -974,7 +1053,7 @@ export class DualLedgerEngine {
 
     const hash = randomHash();
     const id = `ab-${this.blockSeq++}`;
-    const lastHeight = opts.lane.blocks.at(-1)?.height ?? 400;
+    const lastHeight = opts.lane.blocks.at(-1)?.height ?? 0;
 
     const node: AccountBlockNode = {
       id,
@@ -1007,7 +1086,6 @@ export class DualLedgerEngine {
     opts.lane.blocks.push(node);
     if (opts.lane.blocks.length > 34) opts.lane.blocks.shift();
 
-    // Launch anchoring spark toward pending Momentum slot
     const slotIdx = (this.pendingSlotBlockIds.length + this.sparks.length) % 18;
     this.sparks.push({
       id: `spark-${this.blockSeq++}`,
@@ -1092,7 +1170,6 @@ export class DualLedgerEngine {
 
     item.sendBlock.pairedBlockId = recvBlock.id;
 
-    // Attach receiveBlockId to matching arc
     const arc = this.arcs.find((a) => a.sendBlockId === item.sendBlock.id);
     if (arc) {
       arc.receiveBlockId = recvBlock.id;
@@ -1105,9 +1182,8 @@ export class DualLedgerEngine {
     this.frontierHeight += 1;
     const pillar = LAB_PILLARS[this.pillarCursor++ % LAB_PILLARS.length];
     const hash = randomHash();
-    const momId = `mom-${this.frontierHeight}`;
+    const momId = `sim-mom-${this.frontierHeight}`;
 
-    // Transition previously anchored blocks to confirmed
     for (const lane of this.lanes) {
       for (const b of lane.blocks) {
         if (b.status === 'anchored' || b.status === 'confirmed') {
@@ -1120,7 +1196,6 @@ export class DualLedgerEngine {
       }
     }
 
-    // Anchor all pending blocks whose sparks arrived (plus any still pending in-flight)
     const anchoredIds = Array.from(new Set(this.pendingSlotBlockIds));
     for (const lane of this.lanes) {
       for (const b of lane.blocks) {
@@ -1143,8 +1218,9 @@ export class DualLedgerEngine {
 
     this.pendingSlotBlockIds = [];
 
-    const prevX = this.momentums.at(-1)?.worldX ?? this.momentumScrollPos - 106;
-    const worldX = Math.max(this.momentumScrollPos, prevX + 106);
+    const stepX = this.labMomentumInterval * this.momentumSpeed;
+    const prevX = this.momentums.at(-1)?.worldX ?? this.momentumScrollPos - stepX;
+    const worldX = Math.max(this.momentumScrollPos, prevX + stepX);
     this.momentumScrollPos = worldX;
 
     const mom: MomentumNode = {
@@ -1157,12 +1233,11 @@ export class DualLedgerEngine {
       producerAddress: pillar.address,
       producerName: pillar.name,
       timestamp: Math.floor(Date.now() / 1000),
-      latencySec: 10.0,
+      latencySec: this.labMomentumInterval,
       anchoredBlockIds: anchoredIds,
       anchoredCount: anchoredIds.length,
       worldX,
       bornAt: this.simTime,
-      spvHeaderBytes: 184,
       isRealMainnet: false,
     };
 
@@ -1171,11 +1246,34 @@ export class DualLedgerEngine {
 
     this.pushLog({
       kind: 'momentum',
-      title: `Momentum #${mom.height.toLocaleString('en-US')}`,
-      detail: `${mom.producerName} · ${mom.anchoredCount} anchored · ✓ SPV`,
+      title: `Sim Momentum #${mom.height}`,
+      detail:
+        mom.anchoredCount > 0
+          ? `${mom.producerName} · ${mom.anchoredCount} anchored · Sim`
+          : `${mom.producerName} · Heartbeat (0 txs) · Sim`,
       targetKind: 'momentum',
       targetId: mom.id,
     });
+  }
+
+  private pruneStaleArcs(): void {
+    if (this.arcs.length === 0) return;
+    const liveIds = new Set<string>();
+    for (const lane of this.lanes) {
+      for (const b of lane.blocks) {
+        liveIds.add(b.id);
+      }
+    }
+    this.arcs = this.arcs.filter((arc) => {
+      if (!liveIds.has(arc.sendBlockId)) return false;
+      if (arc.delivered && arc.receiveBlockId && !liveIds.has(arc.receiveBlockId)) {
+        return false;
+      }
+      return true;
+    });
+    if (this.arcs.length > MAX_PERSISTENT_ARCS) {
+      this.arcs = this.arcs.slice(-MAX_PERSISTENT_ARCS);
+    }
   }
 
   public tick(rawDt: number): void {
@@ -1189,8 +1287,13 @@ export class DualLedgerEngine {
       this.momentumScrollPos += this.momentumSpeed * dt;
       this.momentumClock += dt;
     } else {
-      // Live mainnet: gentle drift proportional to 10s cadence
-      this.momentumScrollPos += (112 / this.liveMomentumInterval) * dt;
+      // Live mainnet: gentle bounded drift proportional to 10s cadence so cards glide cleanly
+      const headMom = this.momentums.at(-1);
+      const maxDrift = headMom ? headMom.worldX + LIVE_MOMENTUM_STEP_X * 0.72 : this.momentumScrollPos;
+      this.momentumScrollPos = Math.min(
+        maxDrift,
+        this.momentumScrollPos + (LIVE_MOMENTUM_STEP_X / this.liveMomentumInterval) * dt
+      );
       this.momentumClock = Math.min(this.liveMomentumInterval, this.momentumClock + dt);
     }
 
@@ -1209,7 +1312,7 @@ export class DualLedgerEngine {
       }
       lane.scrollPos += lane.velocity * dt;
 
-      // Regenerate Plasma smoothly on fused lanes (~full recovery across 1 momentum window)
+      // Regenerate Plasma smoothly on fused lanes
       if (lane.plasmaMax > 0 && lane.plasmaCurrent < lane.plasmaMax) {
         const regenPerSec = Math.max(4_500, lane.plasmaMax / 5.5);
         lane.plasmaCurrent = Math.min(lane.plasmaMax, lane.plasmaCurrent + regenPerSec * dt);
@@ -1270,8 +1373,8 @@ export class DualLedgerEngine {
       return true;
     });
 
-    // Clean up old async arcs after they fade gently
-    this.arcs = this.arcs.filter((arc) => this.simTime - arc.bornAt < arc.duration + 1.6);
+    // Keep persistent Send→Receive arcs as long as their blocks are alive on canvas
+    this.pruneStaleArcs();
 
     // Lab mode ambient async network activity + Momentum seal cadence
     if (this.mode === 'lab') {
@@ -1285,10 +1388,8 @@ export class DualLedgerEngine {
       }
     }
 
-    // Throttled UI state snapshots (~6 Hz) so Preact UI updates smoothly with negligible overhead
-    if (this.simTime - this.lastSnapshotEmit >= 0.16) {
-      this.emitSnapshot(false);
-    }
+    // Sync Preact UI ONLY when discrete UI state changes (block spawn/seal, Plasma integer step, or 1Hz countdown)
+    this.emitSnapshot(false);
   }
 
   private spawnAmbientLabTx(): void {
@@ -1303,7 +1404,9 @@ export class DualLedgerEngine {
     const toLane = this.getLane(toId);
     if (!fromLane || !toLane) return;
 
-    const amt = isContract ? `${10 + Math.floor(Math.random() * 4) * 10} QSR` : `${+(3 + Math.random() * 35).toFixed(1)} ZNN`;
+    const amt = isContract
+      ? `${10 + Math.floor(Math.random() * 4) * 10} QSR`
+      : `${+(3 + Math.random() * 35).toFixed(1)} ZNN`;
     const sym = isContract ? 'QSR' : 'ZNN';
     const sendBlock = this.spawnLabBlock({
       lane: fromLane,
@@ -1328,6 +1431,36 @@ export class DualLedgerEngine {
     if (this.activityLog.length > 10) {
       this.activityLog.length = 10;
     }
+    this.logVersion += 1;
+  }
+
+  private computeUiSignature(): string {
+    const alice = this.getLane('alice');
+    let totalBlocks = 0;
+    for (const l of this.lanes) totalBlocks += l.blocks.length;
+    const plasmaK = Math.round((alice?.plasmaCurrent ?? 0) / 1000);
+    const plasmaPct =
+      alice && alice.plasmaMax > 0
+        ? Math.round((alice.plasmaCurrent / alice.plasmaMax) * 100)
+        : 0;
+    const countdownWhole = Math.ceil(Math.max(0, this.momentumInterval - this.momentumClock));
+    const pending = this.pendingSlotBlockIds.length + this.sparks.length;
+
+    return [
+      this.mode,
+      this.paused ? 1 : 0,
+      this.speed,
+      alice?.fusedQsr ?? 0,
+      plasmaK,
+      plasmaPct,
+      alice?.powActive ? 1 : 0,
+      this.frontierHeight,
+      countdownWhole,
+      pending,
+      totalBlocks,
+      this.recentMainnetBlockCount,
+      this.logVersion,
+    ].join('|');
   }
 
   public getSnapshot(): EngineSnapshot {
@@ -1344,17 +1477,19 @@ export class DualLedgerEngine {
       alicePlasmaMax: Math.round(alice?.plasmaMax ?? 0),
       alicePowActive: alice?.powActive ?? false,
       frontierHeight: this.frontierHeight,
-      countdownSec: Math.max(0, this.momentumInterval - this.momentumClock),
+      countdownSec: Math.ceil(Math.max(0, this.momentumInterval - this.momentumClock)),
       momentumIntervalSec: this.momentumInterval,
       pendingCount: this.pendingSlotBlockIds.length + this.sparks.length,
       totalBlocksVisualized: totalBlocks,
+      recentMainnetBlockCount: this.recentMainnetBlockCount,
       activityLog: [...this.activityLog],
     };
   }
 
   public emitSnapshot(force: boolean): void {
-    if (force || this.simTime - this.lastSnapshotEmit >= 0.16) {
-      this.lastSnapshotEmit = this.simTime;
+    const sig = this.computeUiSignature();
+    if (force || sig !== this.lastUiSignature) {
+      this.lastUiSignature = sig;
       this.onSnapshot?.(this.getSnapshot());
     }
   }

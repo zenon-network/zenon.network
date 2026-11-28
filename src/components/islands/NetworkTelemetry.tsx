@@ -1,204 +1,97 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Activity, ArrowUpRight, Radio, Zap } from 'lucide-preact';
-import { RPC_ENDPOINTS } from '../../data/links';
-
-interface TelemetryState {
-  momentumHeight: number;
-  pillars: number;
-  sentinels: number;
-  isLive: boolean;
-  nodeLabel: string;
-  lastUpdated: string | null;
-}
-
-interface JsonRpcResponse<T> {
-  jsonrpc?: string;
-  id?: number;
-  result?: T;
-  error?: { code: number; message: string };
-}
-
-interface FrontierMomentumResult {
-  height: number;
-  timestamp: number;
-  hash: string;
-}
-
-interface CountResult {
-  count: number;
-}
-
-const BASELINE_STATE: TelemetryState = {
-  momentumHeight: 14_743_500,
-  pillars: 98,
-  sentinels: 226,
-  isLive: false,
-  nodeLabel: 'Verified baseline',
-  lastUpdated: null,
-};
-
-const RPC_NODES = [
-  { label: 'my.hc1node.com', url: RPC_ENDPOINTS.http[0].url },
-  { label: 'node.zenonhub.io', url: RPC_ENDPOINTS.http[1].url },
-] as const;
-
-const POLL_INTERVAL_MS = 10_000;
-const REQUEST_TIMEOUT_MS = 4_500;
-
-async function rpcCall<T>(
-  endpoint: string,
-  method: string,
-  params: unknown[],
-  signal?: AbortSignal,
-): Promise<T> {
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  const onParentAbort = () => controller.abort();
-  signal?.addEventListener('abort', onParentAbort, { once: true });
-
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const payload = (await response.json()) as JsonRpcResponse<T>;
-    if (payload.error || payload.result === undefined) {
-      throw new Error(payload.error?.message ?? 'Invalid RPC payload');
-    }
-
-    return payload.result;
-  } finally {
-    window.clearTimeout(timeoutId);
-    signal?.removeEventListener('abort', onParentAbort);
-  }
-}
-
-async function queryNode(
-  endpoint: string,
-  includeCounts: boolean,
-  signal?: AbortSignal,
-): Promise<{ height: number; pillars?: number; sentinels?: number }> {
-  if (includeCounts) {
-    const [frontier, pillarsRes, sentinelsRes] = await Promise.all([
-      rpcCall<FrontierMomentumResult>(endpoint, 'ledger.getFrontierMomentum', [], signal),
-      rpcCall<CountResult>(endpoint, 'embedded.pillar.getAll', [0, 1], signal),
-      rpcCall<CountResult>(endpoint, 'embedded.sentinel.getAllActive', [0, 1], signal),
-    ]);
-
-    return {
-      height: Number(frontier.height),
-      pillars: Number(pillarsRes.count),
-      sentinels: Number(sentinelsRes.count),
-    };
-  }
-
-  const frontier = await rpcCall<FrontierMomentumResult>(
-    endpoint,
-    'ledger.getFrontierMomentum',
-    [],
-    signal,
-  );
-
-  return { height: Number(frontier.height) };
-}
+import {
+  fetchMainnetHeartbeat,
+  getCachedHeartbeat,
+  HEARTBEAT_TTL_MS,
+  subscribeMainnetHeartbeat,
+  type MainnetHeartbeat,
+} from '../../utils/zenonRpc';
 
 function formatNumber(value: number): string {
   return value.toLocaleString('en-US');
 }
 
+function formatUtcTimestamp(epochMs: number): string {
+  const d = new Date(epochMs);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  const ss = String(d.getUTCSeconds()).padStart(2, '0');
+  return `Synced ${hh}:${mm}:${ss} UTC`;
+}
+
 export default function NetworkTelemetry() {
-  const [telemetry, setTelemetry] = useState<TelemetryState>(BASELINE_STATE);
+  const [telemetry, setTelemetry] = useState<MainnetHeartbeat>(() => getCachedHeartbeat());
   const [flashTick, setFlashTick] = useState(0);
-  const activeNodeIdxRef = useRef(0);
-  const lastHeightRef = useRef<number>(BASELINE_STATE.momentumHeight);
-  const tickCountRef = useRef(0);
-
-  const poll = useCallback(async (forceCounts: boolean, signal?: AbortSignal) => {
-    const startIdx = activeNodeIdxRef.current;
-    const order = [startIdx, (startIdx + 1) % RPC_NODES.length];
-
-    for (const idx of order) {
-      const node = RPC_NODES[idx];
-      try {
-        const res = await queryNode(node.url, forceCounts, signal);
-        if (!Number.isFinite(res.height) || res.height <= 0) {
-          continue;
-        }
-
-        activeNodeIdxRef.current = idx;
-        const heightChanged = res.height !== lastHeightRef.current;
-        if (heightChanged) {
-          lastHeightRef.current = res.height;
-          setFlashTick((prev) => prev + 1);
-        }
-
-        const nowLabel = new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        });
-
-        setTelemetry((prev) => ({
-          momentumHeight: res.height,
-          pillars:
-            typeof res.pillars === 'number' && Number.isFinite(res.pillars) && res.pillars > 0
-              ? res.pillars
-              : prev.pillars,
-          sentinels:
-            typeof res.sentinels === 'number' &&
-            Number.isFinite(res.sentinels) &&
-            res.sentinels > 0
-              ? res.sentinels
-              : prev.sentinels,
-          isLive: true,
-          nodeLabel: node.label,
-          lastUpdated: nowLabel,
-        }));
-        return;
-      } catch {
-        if (signal?.aborted) return;
-      }
-    }
-  }, []);
+  const lastHeightRef = useRef<number | null>(telemetry.height);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    void poll(true, controller.signal);
+    const applyUpdate = (next: MainnetHeartbeat) => {
+      if (
+        next.isLive &&
+        next.height !== null &&
+        lastHeightRef.current !== null &&
+        next.height !== lastHeightRef.current
+      ) {
+        setFlashTick((prev) => prev + 1);
+      }
+      if (next.isLive && next.height !== null) {
+        lastHeightRef.current = next.height;
+      }
+      setTelemetry(next);
+    };
+
+    const unsubscribe = subscribeMainnetHeartbeat(applyUpdate);
+
+    const poll = (force = false) => {
+      void fetchMainnetHeartbeat({ force, signal: controller.signal }).then(
+        (hb) => {
+          if (!controller.signal.aborted) {
+            applyUpdate(hb);
+          }
+        },
+        () => {
+          // Ignore aborted requests on unmount
+        }
+      );
+    };
+
+    poll(false);
 
     const timer = window.setInterval(() => {
       if (document.hidden) return;
-      tickCountRef.current += 1;
-      const refreshCounts = tickCountRef.current % 6 === 0;
-      void poll(refreshCounts, controller.signal);
-    }, POLL_INTERVAL_MS);
+      poll(false);
+    }, HEARTBEAT_TTL_MS);
 
     const onVisibilityChange = () => {
       if (!document.hidden) {
-        void poll(false, controller.signal);
+        poll(false);
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       controller.abort();
+      unsubscribe();
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [poll]);
+  }, []);
 
-  const formattedHeight = telemetry.isLive
-    ? `#${formatNumber(telemetry.momentumHeight)}`
-    : `#${formatNumber(telemetry.momentumHeight)}+`;
+  const isLive = telemetry.status === 'live' && telemetry.isLive;
+  const isOffline = telemetry.status === 'offline';
+
+  const formattedHeight =
+    isLive && telemetry.height !== null ? `#${formatNumber(telemetry.height)}` : '—';
+  const formattedPillars =
+    isLive && telemetry.pillarCount !== null ? formatNumber(telemetry.pillarCount) : '—';
+  const formattedSentinels =
+    isLive && telemetry.sentinelCount !== null ? formatNumber(telemetry.sentinelCount) : '—';
+
+  const syncedUtc =
+    isLive && telemetry.updatedAt !== null ? formatUtcTimestamp(telemetry.updatedAt) : null;
 
   return (
     <div
@@ -206,31 +99,48 @@ export default function NetworkTelemetry() {
       role="region"
       aria-label="Live Zenon mainnet network telemetry"
     >
-      {/* Syrius-style top telemetry status bar */}
+      {/* Top telemetry status bar */}
       <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-        <div class="flex items-center gap-2.5">
-          <span
-            class="pulse-dot"
-            aria-hidden="true"
-            title={telemetry.isLive ? 'Connected to live mainnet RPC' : 'Showing verified mainnet baseline'}
-          />
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          {isLive ? (
+            <span
+              class="pulse-dot"
+              aria-hidden="true"
+              title="Connected to live mainnet RPC"
+            />
+          ) : (
+            <span
+              class={`inline-block h-2 w-2 shrink-0 rounded-full ${
+                isOffline ? 'bg-[var(--warning)]' : 'bg-[var(--fg-muted)]'
+              }`}
+              aria-hidden="true"
+              title={isOffline ? 'Mainnet RPC unreachable' : 'Connecting to mainnet RPC'}
+            />
+          )}
+
           <span class="font-mono text-[0.75rem] font-medium text-[var(--fg-primary)]">
-            {telemetry.isLive ? 'Mainnet Live' : 'Mainnet Alphanet'}
+            {isLive
+              ? 'Mainnet Live'
+              : isOffline
+                ? 'Offline · RPC unreachable'
+                : 'Connecting to Mainnet'}
           </span>
+
           <span class="text-[var(--fg-muted)]" aria-hidden="true">·</span>
+
           <span class="inline-flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--fg-muted)]">
             <Radio size={12} strokeWidth={1.75} aria-hidden="true" />
-            <span>{telemetry.nodeLabel}</span>
-            {telemetry.lastUpdated && (
+            <span>{telemetry.endpointHost}</span>
+            {syncedUtc && (
               <span class="hidden sm:inline text-[var(--fg-muted)]">
-                · {telemetry.lastUpdated}
+                · {syncedUtc}
               </span>
             )}
           </span>
         </div>
 
         <div class="flex items-center gap-3 font-mono text-[0.75rem] text-[var(--fg-muted)]">
-          <span class="hidden sm:inline">Chain 1 · Genesis BTC #710,968</span>
+          <span class="hidden md:inline">Chain 1 · Genesis BTC #710,968</span>
           <a
             href="https://zenonhub.io/explorer"
             target="_blank"
@@ -243,89 +153,103 @@ export default function NetworkTelemetry() {
         </div>
       </div>
 
-      {/* 5-column Syrius strip card */}
-      <div class="strip-card">
-        {/* 1. Momentum Height */}
-        <div class="strip-card-item flex flex-col justify-between gap-1">
-          <span class="text-ledger flex items-center gap-1.5">
-            <Activity size={11} strokeWidth={1.75} class="text-[var(--znn-ink)]" aria-hidden="true" />
-            Momentum Height
-          </span>
-          <div class="flex items-baseline gap-2">
-            <span
-              key={flashTick}
-              class={`font-metric text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)] rounded-[var(--radius-xs)] px-1 -mx-1 ${
-                flashTick > 0 ? 'value-flash' : ''
-              }`}
-              aria-live="polite"
-            >
-              {formattedHeight}
+      {/* Responsive KPI strip: 2-col on mobile, 3-col on sm, 5-col on lg */}
+      <div class="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-[var(--border-subtle)]">
+          {/* 1. Momentum Height */}
+          <div class="bg-[var(--bg-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-1 min-w-0">
+            <span class="text-ledger flex items-center gap-1.5">
+              <Activity size={11} strokeWidth={1.75} class="text-[var(--znn-ink)] shrink-0" aria-hidden="true" />
+              <span class="truncate">Momentum Height</span>
+            </span>
+            <div class="flex items-baseline gap-2 min-w-0">
+              <span
+                key={flashTick}
+                class={`font-metric text-[1.0625rem] sm:text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)] rounded-[var(--radius-xs)] px-1 -mx-1 truncate ${
+                  flashTick > 0 ? 'value-flash' : ''
+                }`}
+              >
+                {formattedHeight}
+              </span>
+            </div>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] truncate">
+              {isOffline ? 'RPC unavailable' : isLive ? 'Meta-DAG frontier' : 'Querying RPC…'}
             </span>
           </div>
-          <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
-            Meta-DAG frontier
-          </span>
-        </div>
 
-        {/* 2. Cadence */}
-        <div class="strip-card-item flex flex-col justify-between gap-1">
-          <span class="text-ledger">Cadence</span>
-          <div class="flex items-baseline gap-1.5">
-            <span class="font-metric text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
-              ~10s
+          {/* 2. Cadence */}
+          <div class="bg-[var(--bg-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-1 min-w-0">
+            <span class="text-ledger">Cadence</span>
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-metric text-[1.0625rem] sm:text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
+                ~10s
+              </span>
+              <span class="font-mono text-xs text-[var(--qsr-ink)]">tick</span>
+            </div>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] truncate">
+              Canonical ordering
             </span>
-            <span class="font-mono text-xs text-[var(--qsr-ink)]">tick</span>
           </div>
-          <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
-            Canonical ordering
-          </span>
-        </div>
 
-        {/* 3. Active Pillars */}
-        <div class="strip-card-item flex flex-col justify-between gap-1">
-          <span class="text-ledger">Active Pillars</span>
-          <div class="flex items-baseline gap-1.5">
-            <span class="font-metric text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
-              {formatNumber(telemetry.pillars)}
+          {/* 3. Active Pillars */}
+          <div class="bg-[var(--bg-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-1 min-w-0">
+            <span class="text-ledger">Active Pillars</span>
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-metric text-[1.0625rem] sm:text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
+                {formattedPillars}
+              </span>
+              {isLive && telemetry.pillarCount !== null && (
+                <span class="font-mono text-xs text-[var(--znn-ink)]">Pillars</span>
+              )}
+            </div>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] truncate">
+              {isOffline ? 'RPC unavailable' : 'Momentum producers'}
             </span>
-            <span class="font-mono text-xs text-[var(--znn-ink)]">ZNN</span>
           </div>
-          <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
-            Momentum producers
-          </span>
-        </div>
 
-        {/* 4. Active Sentinels */}
-        <div class="strip-card-item flex flex-col justify-between gap-1">
-          <span class="text-ledger">Active Sentinels</span>
-          <div class="flex items-baseline gap-1.5">
-            <span class="font-metric text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
-              {formatNumber(telemetry.sentinels)}
+          {/* 4. Active Sentinels */}
+          <div class="bg-[var(--bg-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-1 min-w-0">
+            <span class="text-ledger">Active Sentinels</span>
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-metric text-[1.0625rem] sm:text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
+                {formattedSentinels}
+              </span>
+              {isLive && telemetry.sentinelCount !== null && (
+                <span class="font-mono text-xs text-[var(--qsr-ink)]">nodes</span>
+              )}
+            </div>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] truncate">
+              {isOffline ? 'RPC unavailable' : 'Network observers'}
             </span>
-            <span class="font-mono text-xs text-[var(--qsr-ink)]">nodes</span>
           </div>
-          <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
-            Network observers
-          </span>
-        </div>
 
-        {/* 5. Tx Fee */}
-        <div class="strip-card-item flex flex-col justify-between gap-1">
-          <span class="text-ledger flex items-center gap-1.5">
-            <Zap size={11} strokeWidth={1.75} class="text-[var(--qsr-ink)]" aria-hidden="true" />
-            Tx Fee
-          </span>
-          <div class="flex items-baseline gap-1.5">
-            <span class="font-metric text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
-              $0.00
+          {/* 5. Tx Fee — spans 2 cols cleanly on mobile (2-col) and sm (3-col), 1 col on lg (5-col) */}
+          <div class="col-span-2 sm:col-span-2 lg:col-span-1 bg-[var(--bg-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-2 sm:gap-1 min-w-0">
+            <div class="flex flex-col gap-1">
+              <span class="text-ledger flex items-center gap-1.5">
+                <Zap size={11} strokeWidth={1.75} class="text-[var(--qsr-ink)] shrink-0" aria-hidden="true" />
+                Tx Fee
+              </span>
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-metric text-[1.0625rem] sm:text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
+                  $0.00
+                </span>
+                <span class="font-mono text-xs text-[var(--qsr-ink)]">· Plasma</span>
+              </div>
+            </div>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] text-right sm:text-left">
+              Refundable QSR / PoW
             </span>
-            <span class="font-mono text-xs text-[var(--qsr-ink)]">· Plasma</span>
           </div>
-          <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
-            Refundable QSR / PoW
-          </span>
         </div>
       </div>
+
+      {/* Compact mobile UTC sync note when live */}
+      {syncedUtc && (
+        <p class="mt-1.5 px-1 font-mono text-[0.6875rem] text-[var(--fg-muted)] sm:hidden">
+          {syncedUtc}
+        </p>
+      )}
     </div>
   );
 }

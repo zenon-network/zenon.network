@@ -1,8 +1,8 @@
 import { PROTOCOL_CONSTANTS, RPC_ENDPOINTS } from '../../../data/links';
+import { httpRpcCall, rpcWithFailover } from '../../../utils/zenonRpc';
 import type {
   HydratedMainnetData,
   LiveConnectionState,
-  NetworkHeartbeat,
   PillarMeta,
   RpcAccountBlockRaw,
   RpcDetailedMomentumRaw,
@@ -98,103 +98,6 @@ export function formatTokenAmount(block: RpcAccountBlockRaw): {
   }
 }
 
-async function httpRpcCall<T>(
-  url: string,
-  method: string,
-  params: unknown[] = [],
-  timeoutMs = 4500,
-  signal?: AbortSignal
-): Promise<{ result: T; latencyMs: number }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const onParentAbort = () => controller.abort();
-  signal?.addEventListener('abort', onParentAbort, { once: true });
-
-  const t0 = performance.now();
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = (await res.json()) as { result?: T; error?: { message?: string } };
-    if (data.error) throw new Error(data.error.message || 'RPC error');
-    if (data.result === undefined) throw new Error('Empty RPC result');
-    return { result: data.result, latencyMs: Math.round(performance.now() - t0) };
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', onParentAbort);
-  }
-}
-
-export async function rpcWithFailover<T>(
-  method: string,
-  params: unknown[] = [],
-  signal?: AbortSignal
-): Promise<{ result: T; endpointName: string; url: string; latencyMs: number }> {
-  let lastErr: unknown;
-  for (const ep of RPC_ENDPOINTS.http) {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    try {
-      const { result, latencyMs } = await httpRpcCall<T>(ep.url, method, params, 4500, signal);
-      return { result, endpointName: ep.name, url: ep.url, latencyMs };
-    } catch (err) {
-      lastErr = err;
-    }
-  }
-  throw lastErr ?? new Error('All Zenon RPC endpoints unreachable');
-}
-
-export const BASELINE_HEARTBEAT: NetworkHeartbeat = {
-  height: 14_743_556,
-  pillarCount: 98,
-  sentinelCount: 226,
-  endpointName: 'baseline',
-  latencyMs: null,
-  source: 'baseline',
-  updatedAt: Date.now(),
-};
-
-export async function fetchNetworkHeartbeat(signal?: AbortSignal): Promise<NetworkHeartbeat> {
-  try {
-    const frontier = await rpcWithFailover<RpcMomentumRaw>(
-      'ledger.getFrontierMomentum',
-      [],
-      signal
-    );
-    const [pillarsRes, sentinelsRes] = await Promise.allSettled([
-      httpRpcCall<{ count: number }>(frontier.url, 'embedded.pillar.getAll', [0, 1], 4000, signal),
-      httpRpcCall<{ count: number }>(
-        frontier.url,
-        'embedded.sentinel.getAllActive',
-        [0, 1],
-        4000,
-        signal
-      ),
-    ]);
-
-    return {
-      height: frontier.result.height,
-      pillarCount:
-        pillarsRes.status === 'fulfilled'
-          ? pillarsRes.value.result.count
-          : BASELINE_HEARTBEAT.pillarCount,
-      sentinelCount:
-        sentinelsRes.status === 'fulfilled'
-          ? sentinelsRes.value.result.count
-          : BASELINE_HEARTBEAT.sentinelCount,
-      endpointName: frontier.endpointName,
-      latencyMs: frontier.latencyMs,
-      source: 'live',
-      updatedAt: Date.now(),
-    };
-  } catch {
-    return { ...BASELINE_HEARTBEAT, updatedAt: Date.now() };
-  }
-}
-
 export async function fetchPillarDirectory(
   signal?: AbortSignal
 ): Promise<Map<string, PillarMeta>> {
@@ -271,8 +174,8 @@ export async function hydrateRecentMainnet(
 
   collectBlocks(momentums);
 
-  // Mainnet has ~4.5% non-empty momentums; do up to 2 fast reverse scans of 100 momentums
-  // so upper Block-Lattice lanes are immediately populated with genuine recent mainnet txs!
+  // Mainnet has quiet heartbeat ticks; scan back up to 200 momentums so upper
+  // Block-Lattice lanes hydrate with genuine recent mainnet account blocks.
   if (recentBlocks.length < 7) {
     const scanOffsets = [
       { start: Math.max(1, startLatest - 100), count: 100 },
@@ -302,6 +205,7 @@ export async function hydrateRecentMainnet(
     momentums,
     recentBlocks: recentBlocks.slice(-12),
     endpointName: frontier.endpointName,
+    endpointHost: frontier.endpointHost,
     latencyMs: frontier.latencyMs,
   };
 }
@@ -318,7 +222,10 @@ export class LiveMainnetStream {
   private lastHeight: number;
   private abortController = new AbortController();
   private callbacks: LiveStreamCallbacks;
-  private pendingDetailRequests = new Map<number, (detailed: RpcDetailedMomentumRaw | null) => void>();
+  private pendingDetailRequests = new Map<
+    number,
+    (detailed: RpcDetailedMomentumRaw | null) => void
+  >();
   private nextReqId = 10;
 
   constructor(initialHeight: number, callbacks: LiveStreamCallbacks) {
@@ -331,13 +238,20 @@ export class LiveMainnetStream {
 
     for (const ep of RPC_ENDPOINTS.wss) {
       if (this.disposed) return;
+      const host = (() => {
+        try {
+          return new URL(ep.url).hostname;
+        } catch {
+          return ep.name;
+        }
+      })();
       this.callbacks.onStateChange({
         status: 'connecting',
-        endpointName: ep.name,
+        endpointName: host,
         latencyMs: null,
-        message: `Connecting WSS (${ep.name})…`,
+        message: `Connecting WSS (${host})…`,
       });
-      const connected = await this.tryConnectWss(ep.url, ep.name);
+      const connected = await this.tryConnectWss(ep.url, host);
       if (connected) return;
     }
 
@@ -345,7 +259,7 @@ export class LiveMainnetStream {
     this.startHttpPolling();
   }
 
-  private tryConnectWss(url: string, name: string): Promise<boolean> {
+  private tryConnectWss(url: string, hostLabel: string): Promise<boolean> {
     return new Promise((resolve) => {
       if (this.disposed) {
         resolve(false);
@@ -401,7 +315,7 @@ export class LiveMainnetStream {
           );
           this.callbacks.onStateChange({
             status: 'wss',
-            endpointName: name,
+            endpointName: hostLabel,
             latencyMs,
             message: null,
           });
@@ -421,7 +335,6 @@ export class LiveMainnetStream {
             };
           };
 
-          // Handle direct response to our detailed momentum lookup
           if (typeof msg.id === 'number' && this.pendingDetailRequests.has(msg.id)) {
             const resolver = this.pendingDetailRequests.get(msg.id)!;
             this.pendingDetailRequests.delete(msg.id);
@@ -430,7 +343,6 @@ export class LiveMainnetStream {
             return;
           }
 
-          // Handle live momentum subscription push
           if (msg.method === 'ledger.subscription' && Array.isArray(msg.params?.result)) {
             const first = msg.params.result[0];
             if (first && typeof first.height === 'number' && !('blockType' in first)) {
@@ -463,7 +375,6 @@ export class LiveMainnetStream {
         }
         if (!this.disposed && this.ws === ws) {
           this.ws = null;
-          // Seamlessly fall back to HTTP polling on unexpected disconnect
           this.startHttpPolling();
         }
       });
@@ -473,7 +384,6 @@ export class LiveMainnetStream {
   private async fetchAndEmitDetailed(height: number): Promise<void> {
     if (this.disposed) return;
 
-    // Prefer fetching over existing open WebSocket to avoid extra HTTP round-trip
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       const reqId = this.nextReqId++;
       const detailed = await new Promise<RpcDetailedMomentumRaw | null>((resolve) => {
@@ -506,7 +416,6 @@ export class LiveMainnetStream {
       }
     }
 
-    // Fallback to HTTP RPC
     try {
       const { result } = await rpcWithFailover<{ list: RpcDetailedMomentumRaw[] }>(
         'ledger.getDetailedMomentumsByHeight',
@@ -536,7 +445,7 @@ export class LiveMainnetStream {
         consecutiveErrors = 0;
         this.callbacks.onStateChange({
           status: 'http-poll',
-          endpointName: frontier.endpointName,
+          endpointName: frontier.endpointHost,
           latencyMs: frontier.latencyMs,
           message: 'WSS unavailable — streaming via HTTPS RPC polling',
         });

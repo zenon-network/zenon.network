@@ -24,7 +24,7 @@ const { isPage = false } = Astro.props;
     <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10">
       <div class="max-w-3xl">
         {isPage && <PageBreadcrumb current="Architecture" />}
-        <p class="text-ledger mb-3">Dual-Ledger Architecture · Proof-First Verification</p>
+        <p class="text-ledger mb-3">Dual-Ledger Architecture · Block-Lattice + Meta-DAG</p>
         {isPage ? (
           <h1 class="heading-section">
             Asynchronous account chains. One lightweight Momentum spine.
@@ -37,10 +37,16 @@ const { isPage = false } = Astro.props;
         <p class="text-lead mt-3.5">
           Every Zenon address writes feeless transactions on its own independent{' '}
           <span class="text-[var(--fg-primary)] font-medium">Block-Lattice</span> chain while Pillars
-          anchor batches into a compact{' '}
+          anchor batches into a{' '}
           <span class="text-[var(--fg-primary)] font-medium">Momentum Meta-DAG</span> every 10
-          seconds—ordering proofs so phones and browsers can verify inclusion locally via SPV
-          without trusting remote RPCs.
+          seconds—providing the ordering spine for Zenon’s active{' '}
+          <a
+            href={withBase('/roadmap/')}
+            class="text-[var(--fg-primary)] font-medium underline decoration-[var(--border-strong)] underline-offset-4 hover:decoration-[var(--znn-ink)] transition-colors"
+          >
+            proof-first roadmap
+          </a>{' '}
+          toward spork-gated <code class="font-mono text-[0.92em] text-[var(--fg-primary)]">StateRoot</code> commitments and local phone/browser verification.
         </p>
       </div>
 
@@ -122,10 +128,10 @@ const { isPage = false } = Astro.props;
       <div class="strip-card-item">
         <p class="text-ledger mb-1.5 !text-[var(--zenon-teal)]">03 · Momentum Meta-DAG</p>
         <p class="text-sm font-semibold text-[var(--fg-primary)]">
-          Browser-Native SPV Finality
+          10-Second Ordering Spine · Proof-First Roadmap
         </p>
         <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
-          Compact ~184-byte Momentum headers order global state every 10 seconds, allowing wallets and light clients to verify inclusion proofs directly on device.
+          Pillars seal canonical Momentum checkpoints every 10 seconds on mainnet today. Spork-gated <code class="font-mono text-[11px] text-[var(--fg-primary)]">StateRoot</code> commitments and on-device light-client verification are active roadmap milestones.
         </p>
       </div>
     </div>

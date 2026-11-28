@@ -51,7 +51,6 @@ export interface MomentumNode {
   anchoredCount: number;
   worldX: number;
   bornAt: number;
-  spvHeaderBytes: number;
   isRealMainnet: boolean;
 }
 
@@ -108,16 +107,6 @@ export interface HitBox {
   y: number;
   w: number;
   h: number;
-}
-
-export interface NetworkHeartbeat {
-  height: number;
-  pillarCount: number;
-  sentinelCount: number;
-  endpointName: string;
-  latencyMs: number | null;
-  source: 'live' | 'baseline';
-  updatedAt: number;
 }
 
 export interface LiveConnectionState {
@@ -197,6 +186,7 @@ export interface HydratedMainnetData {
     momentumTimestamp: number;
   }>;
   endpointName: string;
+  endpointHost: string;
   latencyMs: number;
 }
 
@@ -213,5 +203,6 @@ export interface EngineSnapshot {
   momentumIntervalSec: number;
   pendingCount: number;
   totalBlocksVisualized: number;
+  recentMainnetBlockCount: number;
   activityLog: ActivityLogEntry[];
 }

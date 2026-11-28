@@ -22,10 +22,16 @@ import {
   Zap,
 } from 'lucide-preact';
 import { LINKS } from '../../../data/links';
-import { renderDualLedger } from './canvasRenderer';
 import {
-  BASELINE_HEARTBEAT,
-  fetchNetworkHeartbeat,
+  fetchMainnetHeartbeat,
+  getCachedHeartbeat,
+  HEARTBEAT_TTL_MS,
+  publishExternalHeartbeatUpdate,
+  subscribeMainnetHeartbeat,
+  type MainnetHeartbeat,
+} from '../../../utils/zenonRpc';
+import { invalidateCanvasPalette, renderDualLedger } from './canvasRenderer';
+import {
   fetchPillarDirectory,
   hydrateRecentMainnet,
   LiveMainnetStream,
@@ -36,7 +42,6 @@ import type {
   GuidedStep,
   HitBox,
   LiveConnectionState,
-  NetworkHeartbeat,
   PillarMeta,
   SelectionTarget,
   ThemeMode,
@@ -45,6 +50,7 @@ import type {
 
 const QSR_PRESETS = [0, 10, 50, 100] as const;
 const SPEED_PRESETS = [0.5, 1, 2] as const;
+const TARGET_FRAME_MS = 15.5; // Smooth ~60fps cap on 120Hz displays
 
 const GUIDED_STEPS: Array<{
   title: string;
@@ -61,7 +67,7 @@ const GUIDED_STEPS: Array<{
   {
     eyebrow: 'Step 02 · Async Send ↔ Receive',
     title: 'Transfers split into paired blocks',
-    body: 'Alice signs a feeless Send (S) block. An async arc links to Bob’s chain, where Bob independently signs a Receive (R) block referencing the Send hash.',
+    body: 'Alice signs a feeless Send (S) block. An async dashed arc links to Bob’s chain, where Bob independently signs a Receive (R) block referencing the Send hash.',
     actionLabel: 'Send Feeless Tx',
   },
   {
@@ -71,9 +77,9 @@ const GUIDED_STEPS: Array<{
     actionLabel: 'Toggle 0 ↔ 50 QSR',
   },
   {
-    eyebrow: 'Step 04 · Momentum Meta-DAG & SPV',
-    title: 'Ordering proofs for browser verification',
-    body: 'Every 10s, Pillars seal a compact Momentum header (~184 bytes) anchoring account-chain blocks—enabling trustless local SPV verification without trusting remote RPCs.',
+    eyebrow: 'Step 04 · Momentum Meta-DAG',
+    title: 'Canonical 10-second anchoring spine',
+    body: 'Every ~10s on mainnet (3.8s in Lab), Pillars seal a Momentum anchoring recent account-chain blocks. Spork-gated StateRoot commitments and browser/phone client verification are in active development on the roadmap.',
     actionLabel: 'Connect Live Mainnet',
   },
 ];
@@ -86,10 +92,12 @@ function readCurrentTheme(): ThemeMode {
 export default function DualLedgerVisualizer() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const labTabRef = useRef<HTMLButtonElement | null>(null);
+  const liveTabRef = useRef<HTMLButtonElement | null>(null);
 
   const engineRef = useRef<DualLedgerEngine | null>(null);
   if (!engineRef.current) {
-    engineRef.current = new DualLedgerEngine(BASELINE_HEARTBEAT.height);
+    engineRef.current = new DualLedgerEngine();
   }
 
   const hitBoxesRef = useRef<HitBox[]>([]);
@@ -102,7 +110,7 @@ export default function DualLedgerVisualizer() {
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(() =>
     engineRef.current!.getSnapshot()
   );
-  const [heartbeat, setHeartbeat] = useState<NetworkHeartbeat>(BASELINE_HEARTBEAT);
+  const [heartbeat, setHeartbeat] = useState<MainnetHeartbeat>(() => getCachedHeartbeat());
   const [liveConn, setLiveConn] = useState<LiveConnectionState>({
     status: 'idle',
     endpointName: '',
@@ -140,6 +148,7 @@ export default function DualLedgerVisualizer() {
     setTheme(readCurrentTheme());
     const onTheme = (e: Event) => {
       const custom = e as CustomEvent<{ theme?: ThemeMode }>;
+      invalidateCanvasPalette();
       setTheme(custom.detail?.theme === 'light' ? 'light' : readCurrentTheme());
     };
     window.addEventListener('zenon:theme-change', onTheme);
@@ -169,35 +178,37 @@ export default function DualLedgerVisualizer() {
     };
   }, []);
 
-  // Lightweight live mainnet heartbeat on mount (single HTTP POST + 25s refresh while visible)
+  // Shared mainnet heartbeat via src/utils/zenonRpc.ts (deduplicated with NetworkTelemetry!)
+  // IMPORTANT: Never overwrite or jump Interactive Lab heights when heartbeat arrives!
   useEffect(() => {
     const controller = new AbortController();
-    let timer: number | null = null;
+    const unsubscribe = subscribeMainnetHeartbeat((hb) => {
+      setHeartbeat(hb);
+    });
 
     const refresh = async () => {
       if (document.visibilityState === 'hidden') return;
-      const hb = await fetchNetworkHeartbeat(controller.signal);
-      if (controller.signal.aborted) return;
-      setHeartbeat(hb);
-      const engine = engineRef.current;
-      if (engine && engine.mode === 'lab' && hb.source === 'live') {
-        // Align lab frontier height upward softly only on initial hydration
-        if (Math.abs(engine.frontierHeight - hb.height) > 50) {
-          engine.frontierHeight = hb.height;
+      try {
+        const hb = await fetchMainnetHeartbeat({ signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setHeartbeat(hb);
         }
+      } catch {
+        // Ignore aborted fetch on unmount
       }
     };
 
     void refresh();
-    timer = window.setInterval(() => void refresh(), 25_000);
+    const timer = window.setInterval(() => void refresh(), HEARTBEAT_TTL_MS);
 
     return () => {
       controller.abort();
-      if (timer !== null) window.clearInterval(timer);
+      unsubscribe();
+      window.clearInterval(timer);
     };
   }, []);
 
-  // Helper to draw a single crisp frame immediately (used on reduced-motion & discrete steps)
+  // Helper to draw a single crisp frame immediately
   const drawFrameNow = useCallback(() => {
     const cv = canvasRef.current;
     const engine = engineRef.current;
@@ -227,10 +238,11 @@ export default function DualLedgerVisualizer() {
 
   // Re-draw when theme, selection, guided step, or reduced-motion changes
   useEffect(() => {
+    invalidateCanvasPalette();
     drawFrameNow();
-  }, [theme, selection, guidedStep, reducedMotion, snapshot.frontierHeight, drawFrameNow]);
+  }, [theme, selection, guidedStep, reducedMotion, drawFrameNow]);
 
-  // Main 60fps Canvas rAF loop with IntersectionObserver + visibilitychange + ResizeObserver
+  // Smooth ~60fps capped Canvas rAF loop with IntersectionObserver + visibilitychange + ResizeObserver
   useEffect(() => {
     const cv = canvasRef.current;
     const container = containerRef.current;
@@ -239,16 +251,19 @@ export default function DualLedgerVisualizer() {
 
     let rafId = 0;
     let isVisible = true;
-    let lastMs = performance.now();
+    let lastDrawMs = performance.now();
 
     const loop = (nowMs: number) => {
-      const dt = Math.min(0.05, Math.max(0, (nowMs - lastMs) / 1000));
-      lastMs = nowMs;
+      const elapsedMs = nowMs - lastDrawMs;
+      if (elapsedMs >= TARGET_FRAME_MS) {
+        const dt = Math.min(0.05, Math.max(0, elapsedMs / 1000));
+        lastDrawMs = nowMs;
 
-      if (!reducedRef.current) {
-        engine.tick(dt);
+        if (!reducedRef.current) {
+          engine.tick(dt);
+        }
+        drawFrameNow();
       }
-      drawFrameNow();
 
       if (isVisible && document.visibilityState !== 'hidden' && !reducedRef.current) {
         rafId = window.requestAnimationFrame(loop);
@@ -263,7 +278,7 @@ export default function DualLedgerVisualizer() {
         return;
       }
       if (!rafId && isVisible && document.visibilityState !== 'hidden') {
-        lastMs = performance.now();
+        lastDrawMs = performance.now();
         rafId = window.requestAnimationFrame(loop);
       }
     };
@@ -340,7 +355,7 @@ export default function DualLedgerVisualizer() {
       // Connect Live Mainnet
       setLiveConn({
         status: 'connecting',
-        endpointName: 'hc1node',
+        endpointName: 'my.hc1node.com',
         latencyMs: null,
         message: 'Hydrating recent mainnet Momentums & Account Blocks…',
       });
@@ -352,15 +367,13 @@ export default function DualLedgerVisualizer() {
         ]);
         pillarMapRef.current = pillarMap;
         engine.initLiveState(hydrated, pillarMap);
-        setHeartbeat((prev) => ({
-          ...prev,
+        publishExternalHeartbeatUpdate({
           height: hydrated.frontierHeight,
-          pillarCount: pillarMap.size || prev.pillarCount,
+          pillarCount: pillarMap.size || undefined,
           endpointName: hydrated.endpointName,
+          endpointHost: hydrated.endpointHost,
           latencyMs: hydrated.latencyMs,
-          source: 'live',
-          updatedAt: Date.now(),
-        }));
+        });
         drawFrameNow();
 
         const stream = new LiveMainnetStream(hydrated.frontierHeight, {
@@ -368,6 +381,7 @@ export default function DualLedgerVisualizer() {
             setLiveConn(st);
             if (st.status === 'fallback') {
               showToast(st.message || 'Mainnet RPC unreachable — reverted to Interactive Lab');
+              setAnnouncement('Mainnet RPC unreachable. Reverted to Interactive Lab.');
               engine.initLabState();
               drawFrameNow();
             } else if (st.status === 'http-poll' && st.message) {
@@ -376,12 +390,9 @@ export default function DualLedgerVisualizer() {
           },
           onMomentum: (detailed) => {
             engine.ingestLiveMomentum(detailed, pillarMapRef.current);
-            setHeartbeat((prev) => ({
-              ...prev,
-              height: Math.max(prev.height, detailed.momentum.height),
-              source: 'live',
-              updatedAt: Date.now(),
-            }));
+            publishExternalHeartbeatUpdate({
+              height: detailed.momentum.height,
+            });
             drawFrameNow();
           },
         });
@@ -398,11 +409,33 @@ export default function DualLedgerVisualizer() {
           message: 'Mainnet RPC unreachable — running local Interactive Lab',
         });
         showToast('Mainnet RPC unreachable right now — running local Interactive Lab');
+        setAnnouncement('Mainnet RPC unreachable. Running local Interactive Lab.');
         engine.initLabState();
         drawFrameNow();
       }
     },
     [drawFrameNow, liveConn.status, showToast]
+  );
+
+  // Keyboard navigation for role="tablist" (ArrowLeft, ArrowRight, Home, End)
+  const onModeTabKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const next: VisualizerMode = snapshot.mode === 'lab' ? 'live' : 'lab';
+        void switchMode(next);
+        (next === 'lab' ? labTabRef.current : liveTabRef.current)?.focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        void switchMode('lab');
+        labTabRef.current?.focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        void switchMode('live');
+        liveTabRef.current?.focus();
+      }
+    },
+    [snapshot.mode, switchMode]
   );
 
   // Canvas pointer hover + click hit-testing
@@ -452,15 +485,14 @@ export default function DualLedgerVisualizer() {
     [hitTest]
   );
 
-  // Action handlers
+  // Action handlers — NEVER auto-select/dim the canvas on Send/Fuse/Burst/Step!
   const handleSendTx = useCallback(() => {
     const engine = engineRef.current!;
     if (engine.mode !== 'lab') {
       void switchMode('lab');
       return;
     }
-    const blk = engine.triggerUserSend('alice', 'bob', undefined, reducedRef.current);
-    if (blk) setSelection({ kind: 'account', id: blk.id });
+    engine.triggerUserSend('alice', 'bob', undefined, reducedRef.current);
     drawFrameNow();
   }, [drawFrameNow, switchMode]);
 
@@ -468,8 +500,7 @@ export default function DualLedgerVisualizer() {
     (qsr: number) => {
       const engine = engineRef.current!;
       if (engine.mode !== 'lab') return;
-      const blk = engine.setAliceFusedQsr(qsr);
-      if (blk) setSelection({ kind: 'account', id: blk.id });
+      engine.setAliceFusedQsr(qsr);
       drawFrameNow();
     },
     [drawFrameNow]
@@ -498,8 +529,6 @@ export default function DualLedgerVisualizer() {
   const handleStep = useCallback(() => {
     const engine = engineRef.current!;
     engine.stepMomentum();
-    const head = engine.momentums.at(-1);
-    if (head) setSelection({ kind: 'momentum', id: head.id });
     drawFrameNow();
   }, [drawFrameNow]);
 
@@ -565,26 +594,38 @@ export default function DualLedgerVisualizer() {
       ? Math.min(100, Math.round((snapshot.alicePlasmaCurrent / snapshot.alicePlasmaMax) * 100))
       : 0;
 
+  const isHeartbeatLive = heartbeat.status === 'live' && heartbeat.isLive && heartbeat.height !== null;
+  const isHeartbeatOffline = heartbeat.status === 'offline';
+
   return (
     <div
       ref={containerRef}
       class="surface-card overflow-hidden"
       aria-label="Interactive Dual-Ledger Live Visualizer"
     >
-      {/* Screen-reader live announcements */}
+      {/* Screen-reader live announcements (user-initiated actions & connection errors ONLY) */}
       <div class="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
 
       {/* 1. TOP COMMAND & LIVE HEARTBEAT BAR */}
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 sm:px-5">
-        {/* Left: Mode Toggle */}
+        {/* Left: Mode Toggle (WAI-ARIA Tabs with ArrowLeft/ArrowRight support) */}
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="seg" role="tablist" aria-label="Visualizer data mode">
+          <div
+            class="seg"
+            role="tablist"
+            aria-label="Visualizer data mode"
+            onKeyDown={onModeTabKeyDown}
+          >
             <button
+              ref={labTabRef}
+              id="dlv-tab-lab"
               type="button"
               role="tab"
               aria-selected={snapshot.mode === 'lab'}
+              aria-controls="dlv-stage-panel"
+              tabIndex={snapshot.mode === 'lab' ? 0 : -1}
               onClick={() => void switchMode('lab')}
               class="seg-btn"
             >
@@ -592,9 +633,13 @@ export default function DualLedgerVisualizer() {
               <span>Interactive Lab</span>
             </button>
             <button
+              ref={liveTabRef}
+              id="dlv-tab-live"
               type="button"
               role="tab"
               aria-selected={snapshot.mode === 'live'}
+              aria-controls="dlv-stage-panel"
+              tabIndex={snapshot.mode === 'live' ? 0 : -1}
               onClick={() => void switchMode('live')}
               class="seg-btn"
             >
@@ -626,41 +671,52 @@ export default function DualLedgerVisualizer() {
               {liveConn.status === 'connecting' && 'Connecting…'}
               {liveConn.status === 'wss' &&
                 `${liveConn.endpointName} · WSS${liveConn.latencyMs ? ` ${liveConn.latencyMs}ms` : ''}`}
-              {liveConn.status === 'http-poll' &&
-                `${liveConn.endpointName} · HTTPS`}
+              {liveConn.status === 'http-poll' && `${liveConn.endpointName} · HTTPS`}
               {liveConn.status === 'fallback' && 'Offline fallback'}
             </span>
           )}
         </div>
 
-        {/* Center: Always-Live Mainnet Telemetry Strip */}
+        {/* Center: Shared Mainnet Telemetry Strip (never shows fake counts when offline!) */}
         <div class="hidden xl:flex items-center gap-4 text-xs text-[var(--fg-secondary)]">
           <div class="flex items-center gap-1.5">
             <span
               class={`inline-block h-1.5 w-1.5 rounded-full ${
-                heartbeat.source === 'live' ? 'bg-[var(--zenon-green)]' : 'bg-[var(--fg-muted)]'
+                isHeartbeatLive
+                  ? 'bg-[var(--zenon-green)]'
+                  : isHeartbeatOffline
+                    ? 'bg-[var(--warning)]'
+                    : 'bg-[var(--fg-muted)]'
               }`}
               aria-hidden="true"
             />
             <span class="text-[var(--fg-muted)]">Mainnet</span>
             <span class="font-metric font-semibold text-[var(--fg-primary)]">
-              #{heartbeat.height.toLocaleString('en-US')}
+              {isHeartbeatLive && heartbeat.height !== null
+                ? `#${heartbeat.height.toLocaleString('en-US')}`
+                : isHeartbeatOffline
+                  ? 'RPC unavailable'
+                  : '—'}
             </span>
           </div>
-          <span class="text-[var(--border-strong)]" aria-hidden="true">·</span>
-          <div class="flex items-center gap-1">
-            <span class="font-metric font-medium text-[var(--fg-primary)]">
-              {heartbeat.pillarCount}
-            </span>
-            <span class="text-[var(--fg-muted)]">Pillars</span>
-          </div>
-          <span class="text-[var(--border-strong)]" aria-hidden="true">·</span>
-          <div class="flex items-center gap-1">
-            <span class="font-metric font-medium text-[var(--fg-primary)]">
-              {heartbeat.sentinelCount}
-            </span>
-            <span class="text-[var(--fg-muted)]">Sentinels</span>
-          </div>
+          {isHeartbeatLive && (
+            <>
+              <span class="text-[var(--border-strong)]" aria-hidden="true">·</span>
+              <div class="flex items-center gap-1">
+                <span class="font-metric font-medium text-[var(--fg-primary)]">
+                  {heartbeat.pillarCount !== null ? heartbeat.pillarCount : '—'}
+                </span>
+                <span class="text-[var(--fg-muted)]">Pillars</span>
+              </div>
+              <span class="text-[var(--border-strong)]" aria-hidden="true">·</span>
+              <div class="flex items-center gap-1">
+                <span class="font-metric font-medium text-[var(--fg-primary)]">
+                  {heartbeat.sentinelCount !== null ? heartbeat.sentinelCount : '—'}
+                </span>
+                <span class="text-[var(--fg-muted)]">Sentinels</span>
+              </div>
+            </>
+          )}
           <span class="text-[var(--border-strong)]" aria-hidden="true">·</span>
           <span class="chip chip-znn font-metric">$0.00 Gas</span>
         </div>
@@ -688,17 +744,33 @@ export default function DualLedgerVisualizer() {
         <div class="flex items-center gap-2">
           <span
             class={`inline-block h-1.5 w-1.5 rounded-full ${
-              heartbeat.source === 'live' ? 'bg-[var(--zenon-green)]' : 'bg-[var(--fg-muted)]'
+              isHeartbeatLive
+                ? 'bg-[var(--zenon-green)]'
+                : isHeartbeatOffline
+                  ? 'bg-[var(--warning)]'
+                  : 'bg-[var(--fg-muted)]'
             }`}
             aria-hidden="true"
           />
           <span class="font-metric font-semibold text-[var(--fg-primary)]">
-            #{heartbeat.height.toLocaleString('en-US')}
+            {isHeartbeatLive && heartbeat.height !== null
+              ? `Mainnet #${heartbeat.height.toLocaleString('en-US')}`
+              : isHeartbeatOffline
+                ? 'Mainnet RPC unavailable'
+                : 'Mainnet —'}
           </span>
-          <span class="text-[var(--fg-muted)]">·</span>
-          <span class="font-metric">{heartbeat.pillarCount} Pillars</span>
-          <span class="hidden sm:inline text-[var(--fg-muted)]">·</span>
-          <span class="hidden sm:inline font-metric">{heartbeat.sentinelCount} Sentinels</span>
+          {isHeartbeatLive && heartbeat.pillarCount !== null && (
+            <>
+              <span class="text-[var(--fg-muted)]">·</span>
+              <span class="font-metric">{heartbeat.pillarCount} Pillars</span>
+            </>
+          )}
+          {isHeartbeatLive && heartbeat.sentinelCount !== null && (
+            <>
+              <span class="hidden sm:inline text-[var(--fg-muted)]">·</span>
+              <span class="hidden sm:inline font-metric">{heartbeat.sentinelCount} Sentinels</span>
+            </>
+          )}
         </div>
         <span class="font-metric font-medium text-[var(--znn-ink)]">$0.00 Gas</span>
       </div>
@@ -724,10 +796,89 @@ export default function DualLedgerVisualizer() {
         </div>
       )}
 
-      {/* 2. MAIN SPLIT STAGE: CANVAS + INSPECTOR DRAWER */}
-      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px]">
-        {/* LEFT: CANVAS STAGE */}
-        <div class="relative flex flex-col border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)]">
+      {/* Docked Guided Tour Banner — sits cleanly ABOVE the canvas, NEVER covering block spawn heads! */}
+      {guidedStep !== null && (
+        <div
+          role="region"
+          aria-label="Guided tour step"
+          class="border-b border-[var(--border-accent)] bg-[var(--bg-elevated)] px-4 py-3 sm:px-5"
+        >
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="text-ledger !text-[var(--znn-ink)]">
+                  {GUIDED_STEPS[guidedStep].eyebrow}
+                </span>
+                <span class="font-metric text-[10.5px] text-[var(--fg-muted)]">
+                  ({guidedStep + 1} / {GUIDED_STEPS.length})
+                </span>
+              </div>
+              <h3 class="text-sm font-semibold text-[var(--fg-primary)]">
+                {GUIDED_STEPS[guidedStep].title}
+              </h3>
+              <p class="mt-0.5 text-xs leading-relaxed text-[var(--fg-secondary)] max-w-3xl">
+                {GUIDED_STEPS[guidedStep].body}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleGuidedAction(guidedStep)}
+                class="chip chip-znn hover:brightness-110 cursor-pointer transition"
+              >
+                <Zap size={11} aria-hidden="true" />
+                <span>{GUIDED_STEPS[guidedStep].actionLabel}</span>
+              </button>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={guidedStep === 0}
+                  onClick={() =>
+                    setGuidedStep((s) => (s !== null && s > 0 ? ((s - 1) as GuidedStep) : s))
+                  }
+                  class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-35 cursor-pointer"
+                  aria-label="Previous tour step"
+                >
+                  <ArrowLeft size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setGuidedStep((s) =>
+                      s === null ? 0 : s < 3 ? ((s + 1) as GuidedStep) : null
+                    )
+                  }
+                  class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer"
+                  aria-label={guidedStep === 3 ? 'Finish tour' : 'Next tour step'}
+                >
+                  <ArrowRight size={13} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGuidedStep(null)}
+                  class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--fg-muted)] hover:text-[var(--fg-primary)] cursor-pointer"
+                  aria-label="Close guided tour"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. MAIN STAGE TABPANEL:
+          Mobile order: Canvas (order-1) -> Action Dock (order-2) -> Inspector/Feed (order-3)
+          Desktop layout: Row 1 = Canvas + Inspector, Row 2 = Full-width Action Dock */}
+      <div
+        id="dlv-stage-panel"
+        role="tabpanel"
+        aria-labelledby={snapshot.mode === 'lab' ? 'dlv-tab-lab' : 'dlv-tab-live'}
+        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px]"
+      >
+        {/* CANVAS STAGE (Mobile row 1, Desktop row 1 col 1) */}
+        <div class="order-1 lg:col-start-1 lg:row-start-1 relative flex flex-col border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)]">
           {/* Compact Legend & Status Sub-Bar */}
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-2 text-[11px]">
             <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[var(--fg-secondary)]">
@@ -751,94 +902,187 @@ export default function DualLedgerVisualizer() {
               </span>
               <span class="inline-flex items-center gap-1.5">
                 <ShieldCheck size={13} class="text-[var(--znn-ink)]" aria-hidden="true" />
-                <span>SPV Momentum</span>
+                <span>Momentum</span>
               </span>
             </div>
             <span class="font-mono text-[10.5px] text-[var(--fg-muted)]">
               {reducedMotion
-                ? 'Reduced-motion step mode · Click blocks to inspect'
-                : 'Click any block or Momentum to trace proofs'}
+                ? 'Reduced-motion step mode · Click or tap blocks to inspect'
+                : 'Click or tap any block or Momentum to inspect'}
             </span>
           </div>
 
           {/* Canvas Viewport */}
-          <div class="relative h-[320px] sm:h-[370px] lg:h-[404px] w-full select-none">
+          <div class="relative h-[340px] sm:h-[382px] lg:h-[416px] w-full select-none">
             <canvas
               ref={canvasRef}
               onMouseMove={onCanvasMove}
               onMouseLeave={onCanvasLeave}
               onClick={onCanvasClick}
               role="img"
-              aria-label={`Dual-ledger diagram in ${snapshot.mode} mode at Momentum height ${snapshot.frontierHeight.toLocaleString('en-US')} with ${snapshot.pendingCount} pending account blocks`}
+              aria-label={`Dual-ledger diagram in ${
+                snapshot.mode === 'lab' ? 'Interactive Lab simulation' : 'Live Mainnet'
+              } mode at Momentum #${snapshot.frontierHeight.toLocaleString('en-US')} with ${
+                snapshot.pendingCount
+              } pending account blocks`}
               class="block h-full w-full"
             />
-
-            {/* Guided Tour Floating Callout Card */}
-            {guidedStep !== null && (
-              <div class="glass-panel absolute right-3 top-3 z-20 w-[min(320px,calc(100%-24px))] rounded-[var(--radius-md)] p-3.5">
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <span class="text-ledger !text-[var(--znn-ink)]">
-                    {GUIDED_STEPS[guidedStep].eyebrow}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setGuidedStep(null)}
-                    class="text-[var(--fg-muted)] hover:text-[var(--fg-primary)] cursor-pointer"
-                    aria-label="Close guided tour"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-                <h3 class="text-sm font-semibold text-[var(--fg-primary)]">
-                  {GUIDED_STEPS[guidedStep].title}
-                </h3>
-                <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
-                  {GUIDED_STEPS[guidedStep].body}
-                </p>
-                <div class="mt-3 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleGuidedAction(guidedStep)}
-                    class="chip chip-znn hover:brightness-110 cursor-pointer transition"
-                  >
-                    <Zap size={11} aria-hidden="true" />
-                    <span>{GUIDED_STEPS[guidedStep].actionLabel}</span>
-                  </button>
-                  <div class="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={guidedStep === 0}
-                      onClick={() =>
-                        setGuidedStep((s) => (s !== null && s > 0 ? ((s - 1) as GuidedStep) : s))
-                      }
-                      class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-35 cursor-pointer"
-                      aria-label="Previous tour step"
-                    >
-                      <ArrowLeft size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setGuidedStep((s) =>
-                          s === null ? 0 : s < 3 ? ((s + 1) as GuidedStep) : null
-                        )
-                      }
-                      class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer"
-                      aria-label={guidedStep === 3 ? 'Finish tour' : 'Next tour step'}
-                    >
-                      <ArrowRight size={13} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* RIGHT: CONTEXTUAL INSPECTOR DRAWER */}
+        {/* INTERACTIVE ACTION & PLAYBACK DOCK
+            Mobile: IMMEDIATELY below canvas (order-2)!
+            Desktop: Full-width bottom dock spanning both columns (lg:col-span-2 lg:row-start-2) */}
+        <div class="order-2 lg:col-span-2 lg:row-start-2 flex flex-col gap-3 border-b lg:border-b-0 lg:border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+          {snapshot.mode === 'lab' ? (
+            <div class="flex flex-wrap items-center gap-2.5">
+              {/* Send Feeless Tx */}
+              <button
+                type="button"
+                onClick={handleSendTx}
+                class="btn-primary btn-primary-sm"
+              >
+                {snapshot.aliceFusedQsr === 0 ? (
+                  <Cpu size={14} aria-hidden="true" />
+                ) : (
+                  <Send size={14} aria-hidden="true" />
+                )}
+                <span>
+                  {snapshot.aliceFusedQsr === 0
+                    ? 'Send Feeless Tx (PoW)'
+                    : 'Send Feeless Tx'}
+                </span>
+              </button>
+
+              {/* Burst 5 Txs */}
+              <button
+                type="button"
+                onClick={handleBurst}
+                class="btn-secondary btn-secondary-sm"
+              >
+                <Zap size={14} class="text-[var(--znn-ink)]" aria-hidden="true" />
+                <span>Burst 5 Txs</span>
+              </button>
+
+              {/* Fuse QSR -> Plasma Stepper + Live Gauge (always visible on mobile too!) */}
+              <div class="flex flex-wrap items-center gap-2 rounded-2xl sm:rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 sm:py-1">
+                <span class="flex items-center gap-1 text-[11px] font-medium text-[var(--zenon-teal)]">
+                  <Flame size={13} aria-hidden="true" />
+                  <span>Fuse QSR</span>
+                </span>
+                <div class="flex items-center gap-0.5" role="group" aria-label="Fuse QSR amount for Alice">
+                  {QSR_PRESETS.map((qsr) => (
+                    <button
+                      key={qsr}
+                      type="button"
+                      onClick={() => handleFuseQsr(qsr)}
+                      aria-pressed={snapshot.aliceFusedQsr === qsr}
+                      class={`h-6 rounded-full px-2 font-metric text-[11px] transition-colors cursor-pointer ${
+                        snapshot.aliceFusedQsr === qsr
+                          ? 'bg-[var(--zenon-teal)] text-[var(--fg-on-cta)] font-semibold'
+                          : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
+                      {qsr}
+                    </button>
+                  ))}
+                </div>
+                <div class="flex items-center gap-1.5 pl-1.5 border-l border-[var(--border-subtle)]">
+                  {snapshot.aliceFusedQsr > 0 ? (
+                    <>
+                      <div class="h-1.5 w-12 sm:w-14 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                        <div
+                          class="h-full rounded-full bg-[var(--zenon-teal)] transition-all duration-200"
+                          style={{ width: `${plasmaRatio}%` }}
+                        />
+                      </div>
+                      <span class="font-metric text-[10.5px] text-[var(--fg-secondary)] min-w-[66px]">
+                        {Math.round(snapshot.alicePlasmaCurrent / 1000)}k Plasma
+                      </span>
+                    </>
+                  ) : (
+                    <span class="inline-flex items-center rounded-full border border-[var(--warning)]/40 bg-[var(--warning)]/15 px-2 py-0.5 font-metric text-[10.5px] font-medium text-[var(--warning)]">
+                      PoW fallback · $0
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div class="flex flex-wrap items-center gap-2.5 text-xs text-[var(--fg-secondary)]">
+              <span class="inline-flex items-center gap-2">
+                <span class="pulse-dot" aria-hidden="true" />
+                <span>
+                  Streaming live ~10s Momentums via RPC ({snapshot.recentMainnetBlockCount} recent txs hydrated; 0-tx ticks are consensus heartbeats).
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => void switchMode('lab')}
+                class="btn-secondary btn-secondary-sm text-xs"
+              >
+                <Sparkles size={13} aria-hidden="true" />
+                <span>Switch to Lab to simulate</span>
+              </button>
+            </div>
+          )}
+
+          {/* Right: Playback & Step Controls */}
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleTogglePause}
+              class="btn-secondary btn-secondary-sm !px-3"
+              aria-label={snapshot.paused ? 'Resume visualizer' : 'Pause visualizer'}
+            >
+              {snapshot.paused ? <Play size={13} /> : <Pause size={13} />}
+              <span class="text-xs">{snapshot.paused ? 'Play' : 'Pause'}</span>
+            </button>
+
+            {snapshot.mode === 'lab' && (
+              <>
+                <div class="seg !p-0.5" role="group" aria-label="Simulation speed">
+                  {SPEED_PRESETS.map((spd) => (
+                    <button
+                      key={spd}
+                      type="button"
+                      onClick={() => handleSpeed(spd)}
+                      aria-pressed={snapshot.speed === spd}
+                      class="seg-btn !h-7 !px-2 font-metric !text-[11px]"
+                    >
+                      {spd}×
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleStep}
+                  class="btn-secondary btn-secondary-sm !px-3"
+                  title="Advance one Momentum seal"
+                >
+                  <SkipForward size={13} aria-hidden="true" />
+                  <span class="text-xs">Step</span>
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={handleReset}
+              class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+              aria-label="Reset visualizer"
+              title="Reset"
+            >
+              <RotateCcw size={13} />
+            </button>
+          </div>
+        </div>
+
+        {/* CONTEXTUAL INSPECTOR DRAWER (Mobile row 3 below Action Dock, Desktop row 1 col 2) */}
         <aside
           aria-label="Ledger Inspector"
-          class="flex flex-col bg-[var(--bg-surface)] max-h-[460px] lg:max-h-[444px]"
+          class="order-3 lg:col-start-2 lg:row-start-1 flex flex-col bg-[var(--bg-surface)] max-h-[440px] lg:max-h-[456px]"
         >
           <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-2.5">
             <span class="text-ledger flex items-center gap-1.5">
@@ -848,7 +1092,9 @@ export default function DualLedgerVisualizer() {
                   ? inspected.kind === 'momentum'
                     ? 'Momentum Inspector'
                     : 'Account Block Inspector'
-                  : 'Live Ledger Feed'}
+                  : snapshot.mode === 'live'
+                    ? 'Live RPC Feed'
+                    : 'Simulation Feed'}
               </span>
             </span>
             {inspected && (
@@ -869,26 +1115,32 @@ export default function DualLedgerVisualizer() {
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <p class="text-ledger">Meta-DAG Checkpoint</p>
+                    <p class="text-ledger">
+                      {inspected.data.isRealMainnet ? 'Mainnet Momentum' : 'Simulated Momentum'}
+                    </p>
                     <h3 class="font-metric text-lg font-bold text-[var(--fg-primary)]">
                       #{inspected.data.height.toLocaleString('en-US')}
                     </h3>
                   </div>
-                  <span class="chip chip-znn">
+                  <span
+                    class={`chip ${
+                      inspected.data.isRealMainnet ? 'chip-znn' : 'chip-warning'
+                    }`}
+                  >
                     <ShieldCheck size={12} aria-hidden="true" />
-                    <span>SPV Header</span>
+                    <span>{inspected.data.isRealMainnet ? 'RPC-Observed' : 'Simulated'}</span>
                   </span>
                 </div>
 
                 <dl class="space-y-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Producer Pillar</dt>
-                    <dd class="font-medium text-[var(--fg-primary)] truncate max-w-[165px]">
+                    <dt class="text-[var(--fg-muted)] shrink-0">Producer</dt>
+                    <dd class="font-medium text-[var(--fg-primary)] truncate text-right">
                       {inspected.data.producerName}
                     </dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Hash</dt>
+                    <dt class="text-[var(--fg-muted)] shrink-0">Hash</dt>
                     <dd class="flex items-center gap-1.5 font-metric text-[var(--fg-primary)]">
                       <span>{inspected.data.shortHash}</span>
                       <button
@@ -906,22 +1158,27 @@ export default function DualLedgerVisualizer() {
                     </dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Cadence</dt>
-                    <dd class="font-metric text-[var(--fg-primary)]">
-                      {inspected.data.latencySec.toFixed(1)}s · {inspected.data.spvHeaderBytes}B header
+                    <dt class="text-[var(--fg-muted)] shrink-0">Cadence</dt>
+                    <dd class="font-metric text-[var(--fg-primary)] text-right">
+                      {inspected.data.isRealMainnet
+                        ? `${inspected.data.latencySec.toFixed(1)}s`
+                        : `${inspected.data.latencySec.toFixed(1)}s sim (Mainnet ~10s)`}
                     </dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Anchored Blocks</dt>
-                    <dd class="font-metric font-semibold text-[var(--znn-ink)]">
-                      {inspected.data.anchoredCount}
+                    <dt class="text-[var(--fg-muted)] shrink-0">Anchored Blocks</dt>
+                    <dd class="font-metric font-semibold text-[var(--znn-ink)] text-right">
+                      {inspected.data.anchoredCount > 0
+                        ? inspected.data.anchoredCount
+                        : '0 txs · consensus heartbeat'}
                     </dd>
                   </div>
                   {inspected.data.changesHash && (
                     <div class="flex items-center justify-between gap-2">
-                      <dt class="text-[var(--fg-muted)]">State Root</dt>
+                      <dt class="text-[var(--fg-muted)] shrink-0">Changes Hash</dt>
                       <dd class="font-metric text-[var(--fg-secondary)]">
-                        {inspected.data.changesHash.slice(0, 8)}…{inspected.data.changesHash.slice(-4)}
+                        {inspected.data.changesHash.slice(0, 8)}…
+                        {inspected.data.changesHash.slice(-4)}
                       </dd>
                     </div>
                   )}
@@ -963,7 +1220,9 @@ export default function DualLedgerVisualizer() {
                     </div>
                   ) : (
                     <p class="text-[var(--fg-muted)] leading-relaxed">
-                      Empty heartbeat Momentum—extends the SPV header spine every 10s so light clients stay cryptographically synchronized.
+                      {inspected.data.isRealMainnet
+                        ? '0 txs · consensus heartbeat — Pillars seal a Momentum roughly every 10s even during quiet periods to keep canonical ordering moving.'
+                        : '0 txs · simulated heartbeat — Pillars seal Momentums on cadence even when no pending account blocks arrived.'}
                     </p>
                   )}
                 </div>
@@ -980,7 +1239,7 @@ export default function DualLedgerVisualizer() {
                 >
                   <span>
                     {inspected.data.isRealMainnet
-                      ? 'Verify Momentum on ZenonHub'
+                      ? 'View Momentum on ZenonHub'
                       : 'Open ZenonHub Mainnet Explorer'}
                   </span>
                   <ExternalLink size={12} aria-hidden="true" />
@@ -1006,20 +1265,20 @@ export default function DualLedgerVisualizer() {
                   </div>
                   <span
                     class={`chip ${
-                      inspected.data.status === 'pending'
-                        ? 'chip-warning'
-                        : 'chip-znn'
+                      inspected.data.status === 'pending' ? 'chip-warning' : 'chip-znn'
                     }`}
                   >
                     {inspected.data.status === 'pending'
                       ? 'Pending'
-                      : `Confirmed (${inspected.data.confirmations})`}
+                      : inspected.data.isRealMainnet
+                        ? `Anchored (${inspected.data.confirmations})`
+                        : `Anchored · Sim (${inspected.data.confirmations})`}
                   </span>
                 </div>
 
                 <dl class="space-y-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Hash</dt>
+                    <dt class="text-[var(--fg-muted)] shrink-0">Hash</dt>
                     <dd class="flex items-center gap-1.5 font-metric text-[var(--fg-primary)]">
                       <span>{inspected.data.shortHash}</span>
                       <button
@@ -1037,32 +1296,38 @@ export default function DualLedgerVisualizer() {
                     </dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Account Chain</dt>
-                    <dd class="font-metric text-[var(--fg-primary)] truncate max-w-[165px]">
-                      {inspected.data.addressLabel} · #{inspected.data.height}
+                    <dt class="text-[var(--fg-muted)] shrink-0">Account Chain</dt>
+                    <dd class="font-metric text-[var(--fg-primary)] truncate text-right">
+                      {inspected.data.addressLabel}
                     </dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">
+                    <dt class="text-[var(--fg-muted)] shrink-0">Account Height</dt>
+                    <dd class="font-metric text-[var(--fg-primary)]">
+                      #{inspected.data.height.toLocaleString('en-US')}
+                    </dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <dt class="text-[var(--fg-muted)] shrink-0">
                       {inspected.data.kind === 'receive' ? 'From' : 'To'}
                     </dt>
-                    <dd class="font-metric text-[var(--fg-secondary)] truncate max-w-[165px]">
+                    <dd class="font-metric text-[var(--fg-secondary)] truncate text-right">
                       {inspected.data.toLabel}
                     </dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Network Fee</dt>
+                    <dt class="text-[var(--fg-muted)] shrink-0">Network Fee</dt>
                     <dd class="font-metric font-semibold text-[var(--znn-ink)]">$0.00 (Feeless)</dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[var(--fg-muted)]">Anti-Spam</dt>
+                    <dt class="text-[var(--fg-muted)] shrink-0">Anti-Spam</dt>
                     <dd class="font-metric text-[var(--fg-primary)]">
                       {inspected.data.isPow ? (
-                        <span class="text-[var(--pink-ink)]">
+                        <span class="text-[var(--warning)]">
                           PoW {(inspected.data.powDifficulty / 1_000_000).toFixed(1)}M diff
                         </span>
                       ) : (
-                        <span class="text-[var(--qsr-ink)]">
+                        <span class="text-[var(--zenon-teal)]">
                           {inspected.data.plasmaUsed.toLocaleString('en-US')} Plasma
                         </span>
                       )}
@@ -1125,21 +1390,35 @@ export default function DualLedgerVisualizer() {
               </div>
             )}
 
-            {/* DEFAULT STATE: CLICKABLE LIVE LEDGER STREAM + PROOF-FIRST NOTE */}
+            {/* DEFAULT STATE: HONEST MODE CONTEXT + CLICKABLE EVENT FEED */}
             {!inspected && (
               <div class="space-y-3">
                 <div class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
-                  <p class="text-ledger mb-1 flex items-center gap-1.5 !text-[var(--znn-ink)]">
+                  <p
+                    class={`text-ledger mb-1 flex items-center gap-1.5 ${
+                      snapshot.mode === 'live'
+                        ? '!text-[var(--znn-ink)]'
+                        : '!text-[var(--warning)]'
+                    }`}
+                  >
                     <ShieldCheck size={12} aria-hidden="true" />
-                    <span>Don’t trust. Verify.</span>
+                    <span>
+                      {snapshot.mode === 'live'
+                        ? 'Live Mainnet · Public RPC'
+                        : 'Interactive Simulation'}
+                    </span>
                   </p>
                   <p class="text-[11.5px] leading-relaxed text-[var(--fg-secondary)]">
-                    Consensus orders; executors compute; settlement anchors. Click any block or Momentum to inspect proofs locally.
+                    {snapshot.mode === 'live'
+                      ? `Observing live Momentums and recent account blocks from ${
+                          liveConn.endpointName || heartbeat.endpointHost || 'my.hc1node.com'
+                        }. Client-side StateRoot proofs are spork-gated / in progress on the roadmap.`
+                      : 'Interactive simulation of Zenon’s Block-Lattice and Momentum anchoring at a 3.8s cadence (mainnet ticks every ~10s). Click or tap any block or Momentum to inspect.'}
                   </p>
                 </div>
 
                 <div>
-                  <p class="text-ledger mb-2">Recent Events (Click to Trace)</p>
+                  <p class="text-ledger mb-2">Recent Events (Click or Tap to Trace)</p>
                   <ul class="space-y-1.5">
                     {snapshot.activityLog.slice(0, 6).map((item) => (
                       <li key={item.id}>
@@ -1186,151 +1465,6 @@ export default function DualLedgerVisualizer() {
             )}
           </div>
         </aside>
-      </div>
-
-      {/* 3. BOTTOM INTERACTIVE ACTION & PLAYBACK DOCK */}
-      <div class="flex flex-col gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-        {snapshot.mode === 'lab' ? (
-          <div class="flex flex-wrap items-center gap-2.5">
-            {/* Send Feeless Tx */}
-            <button
-              type="button"
-              onClick={handleSendTx}
-              class="btn-primary btn-primary-sm"
-            >
-              {snapshot.aliceFusedQsr === 0 ? (
-                <Cpu size={14} aria-hidden="true" />
-              ) : (
-                <Send size={14} aria-hidden="true" />
-              )}
-              <span>
-                {snapshot.aliceFusedQsr === 0
-                  ? 'Send Feeless Tx (PoW)'
-                  : 'Send Feeless Tx'}
-              </span>
-            </button>
-
-            {/* Burst 5 Txs */}
-            <button
-              type="button"
-              onClick={handleBurst}
-              class="btn-secondary btn-secondary-sm"
-            >
-              <Zap size={14} class="text-[var(--znn-ink)]" aria-hidden="true" />
-              <span>Burst 5 Txs</span>
-            </button>
-
-            {/* Fuse QSR -> Plasma Stepper + Live Gauge */}
-            <div class="flex flex-wrap items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1">
-              <span class="flex items-center gap-1 text-[11px] font-medium text-[var(--qsr-ink)]">
-                <Flame size={13} aria-hidden="true" />
-                <span>Fuse QSR</span>
-              </span>
-              <div class="flex items-center gap-0.5" role="group" aria-label="Fuse QSR amount for Alice">
-                {QSR_PRESETS.map((qsr) => (
-                  <button
-                    key={qsr}
-                    type="button"
-                    onClick={() => handleFuseQsr(qsr)}
-                    aria-pressed={snapshot.aliceFusedQsr === qsr}
-                    class={`h-6 rounded-full px-2 font-metric text-[11px] transition-colors cursor-pointer ${
-                      snapshot.aliceFusedQsr === qsr
-                        ? 'bg-[var(--zenon-blue)] text-white font-semibold'
-                        : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-hover)]'
-                    }`}
-                  >
-                    {qsr}
-                  </button>
-                ))}
-              </div>
-              <div class="hidden sm:flex items-center gap-1.5 pl-1 border-l border-[var(--border-subtle)]">
-                <div class="h-1.5 w-14 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                  <div
-                    class={`h-full rounded-full transition-all duration-200 ${
-                      snapshot.aliceFusedQsr > 0
-                        ? 'plasma-bar-flow'
-                        : 'bg-[var(--zenon-pink)]'
-                    }`}
-                    style={{ width: `${snapshot.aliceFusedQsr > 0 ? plasmaRatio : 28}%` }}
-                  />
-                </div>
-                <span class="font-metric text-[10.5px] text-[var(--fg-secondary)] min-w-[66px]">
-                  {snapshot.aliceFusedQsr === 0
-                    ? 'PoW ($0)'
-                    : `${(snapshot.alicePlasmaCurrent / 1000).toFixed(0)}k Plasma`}
-                </span>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div class="flex flex-wrap items-center gap-2.5 text-xs text-[var(--fg-secondary)]">
-            <span class="inline-flex items-center gap-2">
-              <span class="pulse-dot" aria-hidden="true" />
-              <span>
-                Streaming live mainnet Momentums every ~10s (recent non-empty account blocks hydrated above).
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => void switchMode('lab')}
-              class="btn-secondary btn-secondary-sm text-xs"
-            >
-              <Sparkles size={13} aria-hidden="true" />
-              <span>Switch to Lab to simulate</span>
-            </button>
-          </div>
-        )}
-
-        {/* Right: Playback & Step Controls */}
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleTogglePause}
-            class="btn-secondary btn-secondary-sm !px-3"
-            aria-label={snapshot.paused ? 'Resume visualizer' : 'Pause visualizer'}
-          >
-            {snapshot.paused ? <Play size={13} /> : <Pause size={13} />}
-            <span class="text-xs">{snapshot.paused ? 'Play' : 'Pause'}</span>
-          </button>
-
-          {snapshot.mode === 'lab' && (
-            <>
-              <div class="seg !p-0.5" role="group" aria-label="Simulation speed">
-                {SPEED_PRESETS.map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    onClick={() => handleSpeed(spd)}
-                    aria-pressed={snapshot.speed === spd}
-                    class="seg-btn !h-7 !px-2 font-metric !text-[11px]"
-                  >
-                    {spd}×
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleStep}
-                class="btn-secondary btn-secondary-sm !px-3"
-                title="Advance one Momentum seal"
-              >
-                <SkipForward size={13} aria-hidden="true" />
-                <span class="text-xs">Step</span>
-              </button>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={handleReset}
-            class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
-            aria-label="Reset visualizer"
-            title="Reset"
-          >
-            <RotateCcw size={13} />
-          </button>
-        </div>
       </div>
     </div>
   );
