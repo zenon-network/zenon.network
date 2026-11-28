@@ -14,32 +14,40 @@ const { isPage = false } = Astro.props;
   class:list={[
     'bg-[var(--bg-canvas)]',
     isPage
-      ? 'pt-10 pb-16 md:pt-14 sm:pb-20'
+      ? 'pt-10 pb-16 md:pt-16 sm:pb-20'
       : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
   ]}
   aria-labelledby="ecosystem-heading"
 >
-  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <!-- Section Header -->
-    <div class="max-w-3xl">
-      {isPage && <PageBreadcrumb current="Ecosystem Directory" />}
-      <p class="text-ledger mb-3">Ecosystem Directory · Link-Checked &amp; Open Source</p>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Ecosystem" />}
+      <p class="text-ledger mb-4">Ecosystem Directory</p>
+
       {isPage ? (
-        <h1 id="ecosystem-heading" class="heading-section">
-          Explore the Network of Momentum.
+        <h1 id="ecosystem-heading" class="heading-display">
+          Wallets, explorers, and tools built by the community.
         </h1>
       ) : (
         <h2 id="ecosystem-heading" class="heading-section">
-          Explore the Network of Momentum.
+          Wallets, explorers, and tools built by the community.
         </h2>
       )}
-      <p class="text-lead mt-4">
-        Filter curated wallets, explorers, trustless atomic swaps, multichain bridges, Zeno L2
-        engineering, and open community tools—zero dead placeholders, every link verified active.
-      </p>
-    </div>
 
-    <!-- Interactive Filterable Directory Island -->
+      <p class="text-lead mt-5 max-w-2xl">
+        Link-checked apps, atomic swaps, bridges, and open-source tools across Zenon and{' '}
+        <a
+          href="https://www.zenon.foo/projects/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[var(--fg-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--info)]"
+        >
+          zenon.foo
+        </a>
+        .
+      </p>
+    </header>
+
     <EcosystemDirectory client:visible />
   </div>
 </section>

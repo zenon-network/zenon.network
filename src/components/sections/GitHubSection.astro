@@ -4,24 +4,21 @@ import GitHubPulse from '../islands/GitHubPulse';
 
 <section
   id="github"
-  class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-24"
+  class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-20"
   aria-labelledby="github-heading"
 >
-  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <!-- Section Header -->
-    <div class="max-w-3xl">
-      <p class="text-ledger mb-3">OPEN-SOURCE VELOCITY · LIVE ENGINEERING PULSE</p>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-2xl">
+      <p class="text-ledger mb-3">Open-Source Activity</p>
       <h2 id="github-heading" class="heading-section">
-        Everything we are building, in public.
+        Everything we’re building, in public.
       </h2>
       <p class="text-lead mt-3">
-        Real-time commits across active <code class="text-[0.9em] text-[var(--fg-primary)]">dev</code> and{' '}
-        <code class="text-[0.9em] text-[var(--fg-primary)]">develop</code> branches, merged pull
-        requests, and tagged releases spanning core protocol, Syrius, SDKs, and Bitcoin / L2 R&amp;D.
+        Recent commits, pull requests, and releases across core protocol, Syrius, SDKs, and L2 /
+        Bitcoin R&amp;D.
       </p>
     </div>
 
-    <!-- SSR-hydrated Live Engineering Pulse Island (0 ms spinner, 0 CLS) -->
     <div class="mt-8">
       <GitHubPulse client:visible />
     </div>

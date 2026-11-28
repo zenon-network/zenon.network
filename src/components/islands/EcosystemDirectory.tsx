@@ -6,6 +6,8 @@ import {
   Blocks,
   BookOpen,
   Calculator,
+  ChevronDown,
+  ChevronUp,
   Code2,
   Coins,
   Compass,
@@ -39,77 +41,39 @@ import {
 type FilterTab = 'All' | EcosystemCategory;
 
 const FILTER_TABS: readonly FilterTab[] = ['All', ...ECOSYSTEM_CATEGORIES];
+const INITIAL_ALL_COUNT = 12;
 
 function renderIcon(iconKey: EcosystemIconKey) {
-  const props = { size: 18, strokeWidth: 1.75, 'aria-hidden': true as const };
+  const props = { size: 17, strokeWidth: 1.75, 'aria-hidden': true as const };
   switch (iconKey) {
-    case 'wallet':
-      return <Wallet {...props} />;
-    case 'globe':
-      return <Globe {...props} />;
-    case 'puzzle':
-      return <Puzzle {...props} />;
-    case 'terminal':
-      return <Terminal {...props} />;
-    case 'compass':
-      return <Compass {...props} />;
-    case 'activity':
-      return <Activity {...props} />;
-    case 'arrow-left-right':
-      return <ArrowLeftRight {...props} />;
-    case 'coins':
-      return <Coins {...props} />;
-    case 'calculator':
-      return <Calculator {...props} />;
-    case 'server':
-      return <Server {...props} />;
-    case 'layers':
-      return <Layers {...props} />;
-    case 'cpu':
-      return <Cpu {...props} />;
-    case 'book-open':
-      return <BookOpen {...props} />;
-    case 'message-square':
-      return <MessageSquare {...props} />;
-    case 'users':
-      return <Users {...props} />;
-    case 'shield':
-      return <Shield {...props} />;
-    case 'blocks':
-      return <Blocks {...props} />;
-    case 'palette':
-      return <Palette {...props} />;
-    case 'vote':
-      return <Vote {...props} />;
-    case 'key-round':
-      return <KeyRound {...props} />;
-    case 'wrench':
-      return <Wrench {...props} />;
-    case 'sparkles':
-      return <Sparkles {...props} />;
+    case 'wallet': return <Wallet {...props} />;
+    case 'globe': return <Globe {...props} />;
+    case 'puzzle': return <Puzzle {...props} />;
+    case 'terminal': return <Terminal {...props} />;
+    case 'compass': return <Compass {...props} />;
+    case 'activity': return <Activity {...props} />;
+    case 'arrow-left-right': return <ArrowLeftRight {...props} />;
+    case 'coins': return <Coins {...props} />;
+    case 'calculator': return <Calculator {...props} />;
+    case 'server': return <Server {...props} />;
+    case 'layers': return <Layers {...props} />;
+    case 'cpu': return <Cpu {...props} />;
+    case 'book-open': return <BookOpen {...props} />;
+    case 'message-square': return <MessageSquare {...props} />;
+    case 'users': return <Users {...props} />;
+    case 'shield': return <Shield {...props} />;
+    case 'blocks': return <Blocks {...props} />;
+    case 'palette': return <Palette {...props} />;
+    case 'vote': return <Vote {...props} />;
+    case 'key-round': return <KeyRound {...props} />;
+    case 'wrench': return <Wrench {...props} />;
+    case 'sparkles': return <Sparkles {...props} />;
   }
 }
 
 function StatusChip({ status }: { status: EcosystemStatus }) {
-  if (status === 'Live') {
-    return (
-      <span class="chip chip-znn shrink-0">
-        <span class="inline-block h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-        <span>Live</span>
-      </span>
-    );
-  }
-  if (status === 'Devnet') {
-    return (
-      <span class="chip chip-qsr shrink-0">
-        <span
-          class="inline-block h-1.5 w-1.5 rounded-full bg-current ring-2 ring-current/30"
-          aria-hidden="true"
-        />
-        <span>Devnet</span>
-      </span>
-    );
-  }
+  if (status === 'Live') return <span class="chip chip-znn shrink-0">Live</span>;
+  if (status === 'Devnet') return <span class="chip chip-qsr shrink-0">Devnet</span>;
   if (status === 'Active') {
     return (
       <span
@@ -119,20 +83,11 @@ function StatusChip({ status }: { status: EcosystemStatus }) {
           color: 'color-mix(in srgb, var(--znn-ink) 55%, var(--qsr-ink) 45%)',
         }}
       >
-        <span
-          class="inline-block h-1.5 w-1.5 rounded-full border-[1.5px] border-current"
-          aria-hidden="true"
-        />
-        <span>Active</span>
+        Active
       </span>
     );
   }
-  return (
-    <span class="chip shrink-0">
-      <span class="inline-block h-[2px] w-2 rounded-full bg-current" aria-hidden="true" />
-      <span>R&amp;D</span>
-    </span>
-  );
+  return <span class="chip shrink-0">R&amp;D</span>;
 }
 
 function formatHostLabel(rawUrl: string): string {
@@ -166,6 +121,7 @@ function matchesQuery(item: EcosystemItem, normalizedQuery: string): boolean {
 export default function EcosystemDirectory() {
   const [activeCategory, setActiveCategory] = useState<FilterTab>('All');
   const [query, setQuery] = useState('');
+  const [showAll, setShowAll] = useState(false);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -178,28 +134,32 @@ export default function EcosystemDirectory() {
       'L2 & Protocol': 0,
       'Tools & Community': 0,
     };
-
     for (const item of ECOSYSTEM_ITEMS) {
       if (!matchesQuery(item, normalizedQuery)) continue;
       counts.All += 1;
       counts[item.category] += 1;
     }
-
     return counts;
   }, [normalizedQuery]);
 
-  const filteredItems = useMemo(() => {
-    return ECOSYSTEM_ITEMS.filter((item) => {
-      if (activeCategory !== 'All' && item.category !== activeCategory) return false;
-      return matchesQuery(item, normalizedQuery);
-    });
-  }, [activeCategory, normalizedQuery]);
+  const filteredItems = useMemo(
+    () =>
+      ECOSYSTEM_ITEMS.filter((item) => {
+        if (activeCategory !== 'All' && item.category !== activeCategory) return false;
+        return matchesQuery(item, normalizedQuery);
+      }),
+    [activeCategory, normalizedQuery]
+  );
 
   const hasFilters = activeCategory !== 'All' || normalizedQuery.length > 0;
+  const shouldTruncate = !hasFilters && !showAll && filteredItems.length > INITIAL_ALL_COUNT;
+  const visibleItems = shouldTruncate
+    ? filteredItems.slice(0, INITIAL_ALL_COUNT)
+    : filteredItems;
 
   return (
     <div class="mt-10">
-      {/* Controls Bar: Category Segmented Pills + Inline Search */}
+      {/* Controls Bar */}
       <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
         <div
           class="seg flex-wrap rounded-[var(--radius-lg)] sm:rounded-full max-w-full"
@@ -208,7 +168,6 @@ export default function EcosystemDirectory() {
         >
           {FILTER_TABS.map((tab) => {
             const isSelected = activeCategory === tab;
-            const count = tabCounts[tab];
             return (
               <button
                 key={tab}
@@ -216,8 +175,11 @@ export default function EcosystemDirectory() {
                 role="tab"
                 aria-selected={isSelected}
                 aria-controls="ecosystem-tabpanel"
-                onClick={() => setActiveCategory(tab)}
-                class="seg-btn"
+                onClick={() => {
+                  setActiveCategory(tab);
+                  setShowAll(false);
+                }}
+                class="seg-btn !min-h-[36px] sm:!min-h-[32px]"
               >
                 <span>{tab}</span>
                 <span
@@ -225,17 +187,16 @@ export default function EcosystemDirectory() {
                     isSelected ? 'text-[var(--znn-ink)]' : 'text-[var(--fg-muted)]'
                   }`}
                 >
-                  {count}
+                  {tabCounts[tab]}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Inline Instant Search */}
-        <div class="relative w-full xl:w-80 shrink-0">
+        <div class="relative w-full xl:w-72 shrink-0">
           <label for="ecosystem-search" class="sr-only">
-            Filter ecosystem projects by name, description, or tag
+            Filter ecosystem projects
           </label>
           <span
             class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--fg-muted)]"
@@ -248,7 +209,7 @@ export default function EcosystemDirectory() {
             type="search"
             value={query}
             onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
-            placeholder="Search wallets, Zeno L2, BTC, CLI..."
+            placeholder="Search wallets, Zeno, BTC…"
             autocomplete="off"
             spellcheck={false}
             class="h-10 w-full rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] pl-9 pr-9 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] hover:border-[var(--border-strong)] focus:border-[var(--border-accent)] focus:outline-none transition-colors"
@@ -257,8 +218,8 @@ export default function EcosystemDirectory() {
             <button
               type="button"
               onClick={() => setQuery('')}
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] cursor-pointer transition-colors"
-              aria-label="Clear search filter"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] cursor-pointer"
+              aria-label="Clear search"
             >
               <X size={14} strokeWidth={2} />
             </button>
@@ -266,15 +227,12 @@ export default function EcosystemDirectory() {
         </div>
       </div>
 
-      {/* Live Result Counter */}
+      {/* Result Counter */}
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
         <p class="font-mono" aria-live="polite">
-          Showing{' '}
-          <span class="font-metric text-[var(--fg-primary)]">{filteredItems.length}</span> of{' '}
-          <span class="font-metric text-[var(--fg-secondary)]">{ECOSYSTEM_ITEMS.length}</span>{' '}
-          verified projects
+          Showing <span class="font-metric text-[var(--fg-primary)]">{visibleItems.length}</span> of{' '}
+          <span class="font-metric text-[var(--fg-secondary)]">{filteredItems.length}</span> projects
           {activeCategory !== 'All' ? ` in ${activeCategory}` : ''}
-          {normalizedQuery ? ` matching "${query.trim()}"` : ''}
         </p>
 
         {hasFilters && (
@@ -284,14 +242,14 @@ export default function EcosystemDirectory() {
               setActiveCategory('All');
               setQuery('');
             }}
-            class="font-mono text-xs text-[var(--qsr-ink)] hover:text-[var(--fg-primary)] cursor-pointer transition-colors"
+            class="font-mono text-xs text-[var(--qsr-ink)] hover:text-[var(--fg-primary)] cursor-pointer"
           >
             Reset filters
           </button>
         )}
       </div>
 
-      {/* Cards Grid or Empty State */}
+      {/* Cards Grid */}
       <div
         id="ecosystem-tabpanel"
         role="tabpanel"
@@ -299,14 +257,8 @@ export default function EcosystemDirectory() {
       >
         {filteredItems.length === 0 ? (
           <div class="surface-card mt-6 p-10 text-center">
-            <p class="text-ledger mb-2">No Matches</p>
             <p class="text-base font-medium text-[var(--fg-primary)]">
-              No ecosystem projects matched "{query.trim()}"
-              {activeCategory !== 'All' ? ` in ${activeCategory}` : ''}.
-            </p>
-            <p class="mt-1.5 text-sm text-[var(--fg-secondary)]">
-              Try searching by protocol term (e.g. Syrius, Zeno, BTC, PTLC, Explorer, Bridge) or
-              switch back to All categories.
+              No projects matched "{query.trim()}".
             </p>
             <button
               type="button"
@@ -314,147 +266,130 @@ export default function EcosystemDirectory() {
                 setActiveCategory('All');
                 setQuery('');
               }}
-              class="btn-secondary btn-secondary-sm mt-5"
+              class="btn-secondary btn-secondary-sm mt-4"
             >
               Show all {ECOSYSTEM_ITEMS.length} projects
             </button>
           </div>
         ) : (
-          <div class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredItems.map((item) => {
-              const hasDistinctRepo = Boolean(item.repoUrl && item.repoUrl !== item.url);
-              const hostLabel = formatHostLabel(item.url);
+          <>
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {visibleItems.map((item) => {
+                const hasDistinctRepo = Boolean(item.repoUrl && item.repoUrl !== item.url);
+                const hostLabel = formatHostLabel(item.url);
 
-              return (
-                <article
-                  key={item.id}
-                  class="surface-card surface-card-interactive p-5 flex flex-col justify-between gap-4"
-                >
-                  <div>
-                    {/* Card Top Row */}
-                    <div class="flex items-start justify-between gap-3">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <div class="icon-well text-[var(--fg-primary)]">
-                          {item.logoSrc ? (
-                            <img
-                              src={item.logoSrc}
-                              alt=""
-                              width={22}
-                              height={22}
-                              loading="lazy"
-                              decoding="async"
-                              class="h-5 w-5 object-contain"
-                            />
-                          ) : (
-                            renderIcon(item.iconKey)
-                          )}
+                return (
+                  <article
+                    key={item.id}
+                    class="surface-card surface-card-interactive p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <div class="icon-well text-[var(--fg-primary)]">
+                            {item.logoSrc ? (
+                              <img
+                                src={item.logoSrc}
+                                alt=""
+                                width={20}
+                                height={20}
+                                loading="lazy"
+                                decoding="async"
+                                class="h-5 w-5 object-contain"
+                              />
+                            ) : (
+                              renderIcon(item.iconKey)
+                            )}
+                          </div>
+                          <div class="min-w-0">
+                            <h3 class="text-[0.9375rem] font-semibold text-[var(--fg-primary)] leading-snug truncate">
+                              {item.name}
+                            </h3>
+                            {activeCategory === 'All' && (
+                              <p class="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--fg-muted)] truncate">
+                                {item.category}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                        <div class="min-w-0">
-                          <h3 class="text-[0.9375rem] font-semibold tracking-[-0.015em] text-[var(--fg-primary)] leading-snug truncate">
-                            {item.name}
-                          </h3>
-                          <p class="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--fg-muted)] mt-0.5 truncate">
-                            {item.category}
-                          </p>
-                        </div>
+                        <StatusChip status={item.status} />
                       </div>
 
-                      <StatusChip status={item.status} />
+                      <p class="mt-3 text-sm leading-relaxed text-[var(--fg-secondary)] line-clamp-2">
+                        {item.description}
+                      </p>
                     </div>
 
-                    {/* Tagline & Description */}
-                    <p class="mt-3.5 text-xs font-medium text-[var(--fg-primary)]/90">
-                      {item.tagline}
-                    </p>
-                    <p class="mt-1.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
-                      {item.description}
-                    </p>
-
-                    {/* Optional Quick-Launch Sub-Links (e.g. Zeno-L2, ZVM Devnet, zBTC Spec) */}
-                    {item.quickLinks && item.quickLinks.length > 0 && (
-                      <div class="mt-3 flex flex-wrap gap-1.5">
-                        {item.quickLinks.map((ql) => (
-                          <a
-                            key={ql.href}
-                            href={ql.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors"
-                          >
-                            <span>{ql.label}</span>
-                            <ArrowUpRight size={11} strokeWidth={2} aria-hidden="true" />
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Card Footer: Primary Link + Optional Source Repo */}
-                  <div class="border-t border-[var(--border-subtle)] pt-3.5 flex items-center justify-between gap-3">
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--znn-ink)] hover:text-[var(--fg-primary)] transition-colors min-w-0 truncate"
-                      aria-label={`Open ${item.name} (${hostLabel})`}
-                    >
-                      <span class="truncate">{hostLabel}</span>
-                      <ArrowUpRight size={13} strokeWidth={2} class="shrink-0" aria-hidden="true" />
-                    </a>
-
-                    {hasDistinctRepo && item.repoUrl && (
+                    <div class="border-t border-[var(--border-subtle)] pt-3 flex items-center justify-between gap-3">
                       <a
-                        href={item.repoUrl}
+                        href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors shrink-0"
-                        aria-label={`Inspect source repository for ${item.name}`}
+                        class="inline-flex min-h-[32px] items-center gap-1.5 font-mono text-xs font-medium text-[var(--znn-ink)] hover:text-[var(--fg-primary)] transition-colors min-w-0 truncate"
+                        aria-label={`Open ${item.name} (${hostLabel})`}
                       >
-                        <Code2 size={12} strokeWidth={1.9} aria-hidden="true" />
-                        <span>Source</span>
+                        <span class="truncate">{hostLabel}</span>
+                        <ArrowUpRight size={13} strokeWidth={2} class="shrink-0" aria-hidden="true" />
                       </a>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+
+                      {hasDistinctRepo && item.repoUrl && (
+                        <a
+                          href={item.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors shrink-0"
+                          aria-label={`Source repository for ${item.name}`}
+                        >
+                          <Code2 size={12} strokeWidth={1.9} aria-hidden="true" />
+                          <span>Source</span>
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {!hasFilters && filteredItems.length > INITIAL_ALL_COUNT && (
+              <div class="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAll((prev) => !prev)}
+                  class="btn-secondary"
+                >
+                  <span>
+                    {showAll
+                      ? 'Show fewer projects'
+                      : `Show all ${filteredItems.length} projects`}
+                  </span>
+                  {showAll ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
-      {/* Featured Community Project Index Callout Banner */}
-      <div class="surface-card mt-8 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-[var(--border-default)] bg-[var(--bg-surface)]">
-        <div class="max-w-2xl">
-          <p class="text-ledger mb-1.5">Community Project Index · zenon.foo</p>
-          <p class="text-base sm:text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
-            Built by the community — explore all 40+ builder projects on zenon.foo/projects/
+      {/* Compact zenon.foo Community Index Banner */}
+      <div class="surface-card mt-8 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold text-[var(--fg-primary)]">
+            Looking for more? Browse all 40+ community projects on zenon.foo.
           </p>
-          <p class="mt-1.5 text-sm text-[var(--fg-secondary)] leading-relaxed">
-            Discover additional ZVM devnet dApps, protocol consoles, ZTS/vanity CLI tools, and live
-            research repositories indexed directly from open-source contributor builds.
+          <p class="mt-0.5 text-xs text-[var(--fg-muted)]">
+            Includes ZVM devnet dApps, protocol consoles, and CLI experiments.
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <a
-            href="https://www.zenon.foo/projects/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-primary btn-primary-sm"
-          >
-            <span>Explore zenon.foo/projects/</span>
-            <ArrowUpRight size={15} strokeWidth={2.25} aria-hidden="true" />
-          </a>
-          <a
-            href="https://roadmap.zenon.foo/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-secondary btn-secondary-sm"
-          >
-            <span>Phase 1 Roadmap</span>
-            <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
-          </a>
-        </div>
+        <a
+          href="https://www.zenon.foo/projects/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary btn-primary-sm shrink-0"
+        >
+          <span>zenon.foo/projects</span>
+          <ArrowUpRight size={14} strokeWidth={2.25} aria-hidden="true" />
+        </a>
       </div>
     </div>
   );

@@ -22,8 +22,7 @@ function formatBytesMb(bytes: number | undefined): string {
 
 function formatDate(iso: string | undefined): string {
   if (!iso) return '';
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-US', {
+  return new Date(iso).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -42,16 +41,37 @@ const desktopDownloads = [
   {
     id: 'windows',
     os: 'Windows',
-    arch: 'Windows 64-bit (amd64 ZIP)',
+    arch: 'Windows 64-bit ZIP',
     asset: stable?.assets.windows ?? null,
     fallbackUrl: syriusRelease.releasesPageUrl,
   },
   {
     id: 'linux',
     os: 'Linux',
-    arch: 'Linux 64-bit (amd64 ZIP)',
+    arch: 'Linux 64-bit ZIP',
     asset: stable?.assets.linux ?? null,
     fallbackUrl: syriusRelease.releasesPageUrl,
+  },
+] as const;
+
+const communityWallets = [
+  {
+    name: 'Syrius Browser Extension',
+    version: 'v0.3.9',
+    tone: 'qsr' as const,
+    summary: 'Chrome, Firefox, Brave, and Safari on iOS—with web zApp signing and Ferry BTC swaps.',
+    repoLabel: 'sol-znn/syrius-extension',
+    releaseHref: 'https://github.com/sol-znn/syrius-extension/releases/tag/v0.3.9',
+    repoHref: 'https://github.com/sol-znn/syrius-extension',
+  },
+  {
+    name: 'NoM Web Wallet',
+    version: 'v1.0.0',
+    tone: 'znn' as const,
+    summary: 'Open-source browser wallet with WalletConnect pairing and client-side PoW Plasma.',
+    repoLabel: 'digitalSloth/nom-webwallet',
+    releaseHref: 'https://github.com/digitalSloth/nom-webwallet/releases/tag/v1.0.0',
+    repoHref: LINKS.webWalletRepo,
   },
 ] as const;
 ---
@@ -61,38 +81,31 @@ const desktopDownloads = [
   class:list={[
     'bg-[var(--bg-subtle)] overflow-hidden',
     isPage
-      ? 'pt-10 pb-16 md:pt-14 sm:pb-24'
+      ? 'pt-10 pb-20 md:pt-16 sm:pb-24'
       : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
   ]}
 >
-  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <!-- Section Header -->
-    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-      <div class="max-w-3xl">
-        {isPage && <PageBreadcrumb current="Syrius Wallet" />}
-        <p class="text-ledger mb-3">Syrius Wallet · Official Desktop &amp; Community Web/Browser</p>
-        {isPage ? (
-          <h1 class="heading-section">
-            Self-custodial control, engineered for Momentum.
-          </h1>
-        ) : (
-          <h2 class="heading-section">
-            Self-custodial control, engineered for Momentum.
-          </h2>
-        )}
-        <p class="text-lead mt-3">
-          Syrius Desktop is the primary official Zenon wallet release today—manage ZNN, QSR, and ZTS tokens with feeless Plasma fusion, Pillar delegation, embedded full-node sync, and Accelerator-Z governance. Open-source community browser and web wallets (<code class="text-[0.9em] text-[var(--fg-primary)]">syrius-extension</code>, <code class="text-[0.9em] text-[var(--fg-primary)]">nom-webwallet</code>) are also available below.
-        </p>
-      </div>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Band 1: Clean 3-Second Hero -->
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Syrius Wallet" />}
+      <p class="text-ledger mb-4">Syrius Wallet</p>
 
-      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-        <a
-          href={stable?.htmlUrl ?? syriusRelease.releasesPageUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn-primary"
-        >
-          Download Desktop ({stableTag})
+      {isPage ? (
+        <h1 class="heading-display">Your keys. Zero gas. One desktop wallet.</h1>
+      ) : (
+        <h2 class="heading-section">Your keys. Zero gas. One desktop wallet.</h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        Send ZNN and QSR feelessly, fuse Plasma, delegate to Pillars, or run an embedded full node
+        directly from macOS, Windows, or Linux.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a href="#syrius-downloads" class="btn-primary">
+          <span>Download Desktop ({stableTag})</span>
+          <span aria-hidden="true">↓</span>
         </a>
         <a
           href="https://syrius.zenon.foo/"
@@ -100,33 +113,34 @@ const desktopDownloads = [
           rel="noopener noreferrer"
           class="btn-secondary"
         >
-          Redesign Preview ↗
+          <span>Redesign Preview</span>
+          <span aria-hidden="true">↗</span>
         </a>
       </div>
-    </div>
+    </header>
 
-    <!-- Interactive Syrius Desktop Showcase with Ambient Field -->
-    <div class="mt-10 ambient-field">
+    <!-- Band 2: Interactive Redesign Preview -->
+    <div class="mt-12 sm:mt-14 ambient-field">
       <SyriusShowcase client:visible stableTag={stableTag} />
     </div>
 
-    <!-- Official Desktop Release Downloads -->
-    <div id="syrius-downloads" class="mt-8 surface-card overflow-hidden scroll-mt-20">
+    <!-- Band 3: Direct Desktop Downloads -->
+    <div id="syrius-downloads" class="mt-10 surface-card overflow-hidden scroll-mt-24">
       <div class="p-5 sm:p-6 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <div class="flex flex-wrap items-center gap-2.5">
-            <h3 class="text-base font-semibold text-[var(--fg-primary)]">
+            <h2 class="text-base font-semibold text-[var(--fg-primary)]">
               Official Syrius Desktop
-            </h3>
-            <span class="chip chip-znn font-mono">Primary Release · {stableTag}</span>
+            </h2>
+            <span class="chip chip-znn font-mono">{stableTag}</span>
             {stable?.publishedAt && (
               <span class="font-mono text-xs text-[var(--fg-muted)]">
-                Released {formatDate(stable.publishedAt)}
+                {formatDate(stable.publishedAt)}
               </span>
             )}
           </div>
-          <p class="mt-1.5 text-xs text-[var(--fg-secondary)]">
-            Current stable desktop build for macOS, Windows, and Linux. The interactive preview above mocks the unreleased redesign.
+          <p class="mt-1 text-xs text-[var(--fg-secondary)]">
+            Current stable desktop release. The preview above shows the unreleased UI redesign.
           </p>
         </div>
 
@@ -136,33 +150,18 @@ const desktopDownloads = [
               href={stable.assets.checksums.url}
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 font-mono text-[var(--fg-secondary)] hover:text-[var(--znn-ink)] transition-colors"
+              class="inline-flex min-h-[34px] items-center font-mono text-[var(--fg-secondary)] hover:text-[var(--znn-ink)] transition-colors"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-                <path d="M14 2v4a2 2 0 0 0 2 2h4" />
-                <path d="m9 15 2 2 4-4" />
-              </svg>
-              SHA256CHECKSUMS.txt
+              SHA256 Checksums ↗
             </a>
           )}
           <a
             href={stable?.htmlUrl ?? syriusRelease.releasesPageUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex min-h-[36px] sm:min-h-[32px] items-center font-mono text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+            class="inline-flex min-h-[34px] items-center font-mono text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
           >
-            Release notes ↗
+            Release Notes ↗
           </a>
           {prerelease && (
             <a
@@ -171,13 +170,12 @@ const desktopDownloads = [
               rel="noopener noreferrer"
               class="chip chip-qsr !min-h-[32px] font-mono hover:brightness-110 transition-all"
             >
-              Prerelease · {prerelease.tagName} ↗
+              Prerelease {prerelease.tagName} ↗
             </a>
           )}
         </div>
       </div>
 
-      <!-- Direct OS Download Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
         {desktopDownloads.map((item) => (
           <a
@@ -189,49 +187,19 @@ const desktopDownloads = [
             <div class="flex items-center gap-3.5 min-w-0">
               <span class="icon-well text-[var(--fg-primary)] group-hover:border-[var(--border-strong)] transition-colors">
                 {item.id === 'macos' ? (
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.75"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z" />
                     <path d="M10 2c1 .5 2 2 2 5" />
                   </svg>
                 ) : item.id === 'windows' ? (
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.75"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="3" y="3" width="8" height="8" rx="1" />
                     <rect x="13" y="3" width="8" height="8" rx="1" />
                     <rect x="3" y="13" width="8" height="8" rx="1" />
                     <rect x="13" y="13" width="8" height="8" rx="1" />
                   </svg>
                 ) : (
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.75"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="4 17 10 11 4 5" />
                     <line x1="12" y1="19" x2="20" y2="19" />
                   </svg>
@@ -240,36 +208,17 @@ const desktopDownloads = [
 
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="text-base font-semibold text-[var(--fg-primary)]">
-                    {item.os}
-                  </span>
+                  <span class="text-base font-semibold text-[var(--fg-primary)]">{item.os}</span>
                   <span class="font-metric text-xs text-[var(--fg-muted)]">
                     {formatBytesMb(item.asset?.size)}
                   </span>
                 </div>
-                <p class="text-xs text-[var(--fg-secondary)] truncate mt-0.5">
-                  {item.arch}
-                </p>
-                {item.asset?.name && (
-                  <p class="font-mono text-[11px] text-[var(--fg-muted)] truncate mt-1">
-                    {item.asset.name}
-                  </p>
-                )}
+                <p class="text-xs text-[var(--fg-secondary)] truncate mt-0.5">{item.arch}</p>
               </div>
             </div>
 
             <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--fg-secondary)] group-hover:border-[var(--zenon-green)] group-hover:text-[var(--znn-ink)] transition-colors">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.85"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
@@ -280,139 +229,64 @@ const desktopDownloads = [
       </div>
     </div>
 
-    <!-- Also Available: Community Open-Source Wallets -->
-    <div class="mt-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+    <!-- Band 4: Community Browser & Web Wallets -->
+    <div class="mt-10 border-t border-[var(--border-subtle)] pt-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
-          <p class="text-ledger">Also Available Today · Community Browser &amp; Web Wallets</p>
-          <p class="mt-1 text-xs text-[var(--fg-secondary)]">
-            Built and maintained independently by the community alongside the official Syrius Desktop release. No official native mobile app ships yet.
+          <p class="text-ledger">Community Browser &amp; Web Wallets</p>
+          <p class="mt-1 text-xs text-[var(--fg-muted)]">
+            Open-source community builds alongside official Desktop (no official native mobile app yet).
           </p>
         </div>
         <a
           href={LINKS.syriusRepo}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex min-h-[36px] sm:min-h-[32px] items-center font-mono text-xs text-[var(--fg-muted)] hover:text-[var(--fg-primary)] transition-colors"
+          class="font-mono text-xs text-[var(--fg-muted)] hover:text-[var(--fg-primary)] transition-colors"
         >
-          zenon-network/syrius source ↗
+          zenon-network/syrius ↗
         </a>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Syrius Browser Extension -->
-        <article class="surface-card surface-card-interactive p-5 flex flex-col justify-between gap-4">
-          <div class="flex items-start gap-3.5">
-            <span class="icon-well text-[var(--qsr-ink)]">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
-              </svg>
-            </span>
-
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-base font-semibold text-[var(--fg-primary)]">
-                  Syrius Browser Extension
-                </h3>
-                <span class="chip chip-qsr font-mono">v0.3.9</span>
-                <span class="chip">Community · Open Source</span>
+        {communityWallets.map((w) => (
+          <article class="surface-card p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-semibold text-[var(--fg-primary)]">{w.name}</h3>
+                <span class:list={['chip font-mono', w.tone === 'qsr' ? 'chip-qsr' : 'chip-znn']}>
+                  {w.version} · Community
+                </span>
               </div>
-              <p class="mt-1.5 text-sm text-[var(--fg-secondary)] leading-relaxed">
-                Cross-browser extension for Chrome, Firefox, Brave, and Safari on iOS supporting direct web zApp signing, ZTS tokens, and Ferry BTC↔ZNN atomic swaps.
-              </p>
+              <p class="mt-2 text-sm text-[var(--fg-secondary)] leading-relaxed">{w.summary}</p>
             </div>
-          </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] text-xs">
-            <span class="font-mono text-[var(--fg-muted)]">sol-znn/syrius-extension</span>
-            <div class="flex items-center gap-3">
-              <a
-                href="https://github.com/sol-znn/syrius-extension/releases/tag/v0.3.9"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-[36px] sm:min-h-[32px] items-center font-medium text-[var(--qsr-ink)] hover:underline underline-offset-4"
-              >
-                Release v0.3.9 ↗
-              </a>
-              <a
-                href="https://github.com/sol-znn/syrius-extension"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-[36px] sm:min-h-[32px] items-center font-mono text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
-              >
-                GitHub ↗
-              </a>
-            </div>
-          </div>
-        </article>
-
-        <!-- NoM Web Wallet -->
-        <article class="surface-card surface-card-interactive p-5 flex flex-col justify-between gap-4">
-          <div class="flex items-start gap-3.5">
-            <span class="icon-well text-[var(--znn-ink)]">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
-                <path d="M2 12h20" />
-              </svg>
-            </span>
-
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-base font-semibold text-[var(--fg-primary)]">
-                  NoM Web Wallet
-                </h3>
-                <span class="chip chip-znn font-mono">v1.0.0</span>
-                <span class="chip">Community · Open Source</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)] text-xs">
+              <span class="font-mono text-[var(--fg-muted)]">{w.repoLabel}</span>
+              <div class="flex items-center gap-3">
+                <a
+                  href={w.releaseHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class:list={[
+                    'font-medium hover:underline underline-offset-4',
+                    w.tone === 'qsr' ? 'text-[var(--qsr-ink)]' : 'text-[var(--znn-ink)]',
+                  ]}
+                >
+                  Release {w.version} ↗
+                </a>
+                <a
+                  href={w.repoHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-mono text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                >
+                  GitHub ↗
+                </a>
               </div>
-              <p class="mt-1.5 text-sm text-[var(--fg-secondary)] leading-relaxed">
-                Open-source browser web wallet featuring WalletConnect pairing, client-side PoW Plasma generation, and an integrated dApp provider interface.
-              </p>
             </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] text-xs">
-            <span class="font-mono text-[var(--fg-muted)]">digitalSloth/nom-webwallet</span>
-            <div class="flex items-center gap-3">
-              <a
-                href="https://github.com/digitalSloth/nom-webwallet/releases/tag/v1.0.0"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-[36px] sm:min-h-[32px] items-center font-medium text-[var(--znn-ink)] hover:underline underline-offset-4"
-              >
-                Release v1.0.0 ↗
-              </a>
-              <a
-                href={LINKS.webWalletRepo}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex min-h-[36px] sm:min-h-[32px] items-center font-mono text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
-              >
-                GitHub ↗
-              </a>
-            </div>
-          </div>
-        </article>
+          </article>
+        ))}
       </div>
     </div>
   </div>

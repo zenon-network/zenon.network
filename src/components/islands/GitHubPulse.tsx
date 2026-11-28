@@ -38,22 +38,14 @@ interface RawGitHubEvent {
   id: string;
   type: string;
   created_at: string;
-  actor?: {
-    login?: string;
-    avatar_url?: string;
-  };
-  repo?: {
-    name?: string;
-  };
+  actor?: { login?: string; avatar_url?: string };
+  repo?: { name?: string };
   payload?: {
     ref?: string;
     head?: string;
     action?: string;
     number?: number;
-    commits?: Array<{
-      sha?: string;
-      message?: string;
-    }>;
+    commits?: Array<{ sha?: string; message?: string }>;
     pull_request?: {
       number?: number;
       title?: string;
@@ -73,7 +65,7 @@ interface RawGitHubEvent {
 const LIVE_CACHE_KEY = 'zenon_gh_live_v1';
 const LIVE_CACHE_TTL_MS = 15 * 60 * 1000;
 const ORG_EVENTS_URL = 'https://api.github.com/orgs/zenon-network/events?per_page=20';
-const INITIAL_FEED_COUNT = 6;
+const INITIAL_FEED_COUNT = 5;
 const INITIAL_REPO_COUNT = 4;
 
 const CATEGORY_FILTERS: readonly CategoryFilter[] = ['All', ...GITHUB_CATEGORIES];
@@ -103,27 +95,13 @@ function formatRelativeTime(iso: string, referenceMs: number): string {
   if (diffHr < 24) return `${diffHr}h ago`;
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay < 30) return `${diffDay}d ago`;
-  const diffMo = Math.floor(diffDay / 30);
-  return `${diffMo}mo ago`;
+  return `${Math.floor(diffDay / 30)}mo ago`;
 }
 
 function formatUtcStamp(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return 'Snapshot ready';
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const hh = String(d.getUTCHours()).padStart(2, '0');
   const mm = String(d.getUTCMinutes()).padStart(2, '0');
   return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${hh}:${mm} UTC`;
@@ -137,12 +115,8 @@ function inferOrgRepoCategory(
   if (known) return known;
   const lower = repoFullName.toLowerCase();
   if (lower.includes('go-zenon') || lower.includes('syrius')) return 'Core & Wallets';
-  if (lower.includes('sdk') || lower.includes('cli') || lower.includes('indexer')) {
-    return 'SDKs & Tools';
-  }
-  if (lower.includes('btc') || lower.includes('zeno') || lower.includes('ptlc')) {
-    return 'L2 & BTC R&D';
-  }
+  if (lower.includes('sdk') || lower.includes('cli') || lower.includes('indexer')) return 'SDKs & Tools';
+  if (lower.includes('btc') || lower.includes('zeno') || lower.includes('ptlc')) return 'L2 & BTC R&D';
   return 'Ecosystem';
 }
 
@@ -152,7 +126,6 @@ function normalizeOrgEvents(
   repoCategoryMap: Map<string, GitHubCategory>
 ): GitHubActivityEvent[] {
   const normalized: GitHubActivityEvent[] = [];
-
   for (const ev of rawEvents) {
     const repo = ev.repo?.name;
     const timestamp = ev.created_at;
@@ -188,11 +161,8 @@ function normalizeOrgEvents(
       const pr = ev.payload.pull_request;
       const action = ev.payload.action;
       let eventType: GitHubEventType | null = null;
-      if (action === 'closed' && pr.merged) {
-        eventType = 'pr_merged';
-      } else if (action === 'opened' || action === 'reopened') {
-        eventType = 'pr_open';
-      }
+      if (action === 'closed' && pr.merged) eventType = 'pr_merged';
+      else if (action === 'opened' || action === 'reopened') eventType = 'pr_open';
       if (!eventType) continue;
 
       const num = pr.number ?? ev.payload.number ?? 0;
@@ -219,8 +189,7 @@ function normalizeOrgEvents(
       const commits = Array.isArray(ev.payload?.commits) ? ev.payload.commits : [];
 
       if (commits.length > 0) {
-        const recentCommits = commits.slice(-2).reverse();
-        for (const c of recentCommits) {
+        for (const c of commits.slice(-2).reverse()) {
           const sha = c.sha || '';
           const shortSha = sha ? sha.slice(0, 7) : ev.id.slice(0, 7);
           const firstLine = (c.message || `Push to ${branch}`).split('\n')[0].trim();
@@ -242,7 +211,6 @@ function normalizeOrgEvents(
         }
       } else if (ev.payload?.head) {
         const sha = ev.payload.head;
-        const shortSha = sha.slice(0, 7);
         normalized.push({
           id: `live:commit:${repo}:${sha}`,
           type: 'commit',
@@ -254,12 +222,11 @@ function normalizeOrgEvents(
           authorAvatar,
           branch,
           timestamp,
-          shaOrNumber: shortSha,
+          shaOrNumber: sha.slice(0, 7),
         });
       }
     }
   }
-
   return normalized;
 }
 
@@ -268,9 +235,7 @@ function readLiveCache(): LiveCachePayload | null {
     const raw = localStorage.getItem(LIVE_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LiveCachePayload>;
-    if (typeof parsed.fetchedAt !== 'number' || !Array.isArray(parsed.events)) {
-      return null;
-    }
+    if (typeof parsed.fetchedAt !== 'number' || !Array.isArray(parsed.events)) return null;
     return {
       fetchedAt: parsed.fetchedAt,
       etag: typeof parsed.etag === 'string' ? parsed.etag : null,
@@ -285,7 +250,7 @@ function writeLiveCache(payload: LiveCachePayload): void {
   try {
     localStorage.setItem(LIVE_CACHE_KEY, JSON.stringify(payload));
   } catch {
-    // Ignore storage quota / private browsing errors silently
+    // Ignore storage errors
   }
 }
 
@@ -302,7 +267,7 @@ function EventTypeChip({ type }: { type: GitHubEventType }) {
     return (
       <span class="chip chip-qsr">
         <GitMerge size={11} strokeWidth={2} aria-hidden="true" />
-        PR Merged
+        Merged
       </span>
     );
   }
@@ -356,33 +321,22 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
       const now = Date.now();
 
       if (!force && cached && now - cached.fetchedAt < LIVE_CACHE_TTL_MS) {
-        const freshCached = cached.events.filter(
-          (e) => (Date.parse(e.timestamp) || 0) > snapshotGeneratedMs
+        setLiveEvents(
+          cached.events.filter((e) => (Date.parse(e.timestamp) || 0) > snapshotGeneratedMs)
         );
-        setLiveEvents(freshCached);
         setLiveFetchedAt(cached.fetchedAt);
         return;
       }
 
       setIsRefreshing(true);
       try {
-        const headers: Record<string, string> = {
-          Accept: 'application/vnd.github+json',
-        };
-        if (cached?.etag) {
-          headers['If-None-Match'] = cached.etag;
-        }
+        const headers: Record<string, string> = { Accept: 'application/vnd.github+json' };
+        if (cached?.etag) headers['If-None-Match'] = cached.etag;
 
         const res = await fetch(ORG_EVENTS_URL, { headers });
-
         if (res.status === 304 && cached) {
           const updatedAt = Date.now();
-          const refreshedCache: LiveCachePayload = {
-            fetchedAt: updatedAt,
-            etag: cached.etag,
-            events: cached.events,
-          };
-          writeLiveCache(refreshedCache);
+          writeLiveCache({ fetchedAt: updatedAt, etag: cached.etag, events: cached.events });
           setLiveEvents(
             cached.events.filter((e) => (Date.parse(e.timestamp) || 0) > snapshotGeneratedMs)
           );
@@ -390,30 +344,19 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           setNowMs(updatedAt);
           return;
         }
-
-        if (!res.ok) {
-          // 403 / 429 / 5xx — silently retain build-time snapshot without error UI
-          return;
-        }
+        if (!res.ok) return;
 
         const raw = (await res.json()) as RawGitHubEvent[];
         if (!Array.isArray(raw)) return;
 
         const normalized = normalizeOrgEvents(raw, snapshotGeneratedMs, repoCategoryMap);
-        const etag = res.headers.get('etag');
         const updatedAt = Date.now();
-
-        writeLiveCache({
-          fetchedAt: updatedAt,
-          etag,
-          events: normalized,
-        });
-
+        writeLiveCache({ fetchedAt: updatedAt, etag: res.headers.get('etag'), events: normalized });
         setLiveEvents(normalized);
         setLiveFetchedAt(updatedAt);
         setNowMs(updatedAt);
       } catch {
-        // Offline or network blocked — silently retain build-time snapshot
+        // Silent fallback to build snapshot
       } finally {
         setIsRefreshing(false);
       }
@@ -425,52 +368,40 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
     setHydrated(true);
     setNowMs(Date.now());
     void fetchLiveEvents(false);
-
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 60_000);
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, [fetchLiveEvents]);
 
-  const liveEventIdSet = useMemo(
-    () => new Set(liveEvents.map((e) => e.id)),
-    [liveEvents]
-  );
+  const liveEventIdSet = useMemo(() => new Set(liveEvents.map((e) => e.id)), [liveEvents]);
 
-  // Merge live events ahead of snapshot events with deduplication
   const mergedFeed = useMemo(() => {
     const seenKeys = new Set<string>();
     const combined: GitHubActivityEvent[] = [];
-
     for (const ev of [...liveEvents, ...initialSnapshot.activityFeed]) {
       const dedupeKey = `${ev.type}:${ev.repo.toLowerCase()}:${ev.shaOrNumber}`;
       if (seenKeys.has(dedupeKey)) continue;
       seenKeys.add(dedupeKey);
       combined.push(ev);
     }
-
-    return combined.sort(
-      (a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0)
-    );
+    return combined.sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0));
   }, [liveEvents, initialSnapshot.activityFeed]);
 
-  const filteredFeed = useMemo(() => {
-    if (category === 'All') return mergedFeed;
-    return mergedFeed.filter((ev) => ev.category === category);
-  }, [mergedFeed, category]);
+  const filteredFeed = useMemo(
+    () => (category === 'All' ? mergedFeed : mergedFeed.filter((ev) => ev.category === category)),
+    [mergedFeed, category]
+  );
 
-  const visibleFeed = showAllFeed
-    ? filteredFeed
-    : filteredFeed.slice(0, INITIAL_FEED_COUNT);
+  const visibleFeed = showAllFeed ? filteredFeed : filteredFeed.slice(0, INITIAL_FEED_COUNT);
 
-  const filteredRepos = useMemo(() => {
-    if (category === 'All') return initialSnapshot.repos;
-    return initialSnapshot.repos.filter((repo) => repo.category === category);
-  }, [initialSnapshot.repos, category]);
+  const filteredRepos = useMemo(
+    () =>
+      category === 'All'
+        ? initialSnapshot.repos
+        : initialSnapshot.repos.filter((repo) => repo.category === category),
+    [initialSnapshot.repos, category]
+  );
 
-  const visibleRepos = showAllRepos
-    ? filteredRepos
-    : filteredRepos.slice(0, INITIAL_REPO_COUNT);
+  const visibleRepos = showAllRepos ? filteredRepos : filteredRepos.slice(0, INITIAL_REPO_COUNT);
 
   const liveCommitDelta = useMemo(
     () => liveEvents.filter((e) => e.type === 'commit').length,
@@ -482,27 +413,16 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
   );
 
   const freshnessLabel = useMemo(() => {
-    if (isRefreshing) return 'Syncing live…';
+    if (isRefreshing) return 'Syncing…';
     if (liveFetchedAt !== null) {
       const rel = formatRelativeTime(new Date(liveFetchedAt).toISOString(), nowMs);
-      return rel === 'just now' ? 'Live · Updated just now' : `Live · Updated ${rel}`;
+      return rel === 'just now' ? 'Live · Just now' : `Live · ${rel}`;
     }
-    if (!hydrated) {
-      return `Snapshot · ${formatUtcStamp(initialSnapshot.generatedAt)}`;
-    }
-    const rel = formatRelativeTime(initialSnapshot.generatedAt, nowMs);
-    return `Snapshot synced ${rel}`;
+    if (!hydrated) return `Snapshot · ${formatUtcStamp(initialSnapshot.generatedAt)}`;
+    return `Snapshot · ${formatRelativeTime(initialSnapshot.generatedAt, nowMs)}`;
   }, [isRefreshing, liveFetchedAt, hydrated, initialSnapshot.generatedAt, nowMs]);
 
   const isLiveFresh = liveFetchedAt !== null;
-
-  const topReleaseSummary = useMemo(() => {
-    const picks = initialSnapshot.repos
-      .filter((r) => r.latestRelease)
-      .slice(0, 2)
-      .map((r) => `${r.name} ${r.latestRelease!.tagName}`);
-    return picks.join(' · ');
-  }, [initialSnapshot.repos]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryFilter, number> = {
@@ -525,63 +445,36 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
   };
 
   return (
-    <div class="space-y-5 sm:space-y-6">
-      {/* Top KPI Strip — 2x2 compact grid on mobile, 4-column bar on desktop */}
+    <div class="space-y-5">
+      {/* Compact 4-Stat KPI Bar */}
       <div class="surface-card overflow-hidden grid grid-cols-2 md:grid-cols-4">
-        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4 border-r border-b md:border-b-0 border-[var(--border-subtle)]">
+        <div class="p-4 border-r border-b md:border-b-0 border-[var(--border-subtle)]">
           <span class="text-ledger">Active Repos</span>
-          <div class="flex items-baseline gap-2">
-            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
-              {initialSnapshot.summary.activeReposCount}
-            </span>
-            <span class="font-mono text-xs text-[var(--znn-ink)]">tracked</span>
+          <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
+            {initialSnapshot.summary.activeReposCount}
           </div>
-          <span class="text-xs text-[var(--fg-muted)]">
-            Core org + community builders
-          </span>
         </div>
-
-        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]">
+        <div class="p-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]">
           <span class="text-ledger">30d Commits</span>
-          <div class="flex items-baseline gap-2">
-            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
-              {initialSnapshot.summary.commits30d + liveCommitDelta}+
-            </span>
-            <span class="font-mono text-xs text-[var(--fg-secondary)]">dev / main</span>
+          <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
+            {initialSnapshot.summary.commits30d + liveCommitDelta}+
           </div>
-          <span class="text-xs text-[var(--fg-muted)]">
-            Includes active dev &amp; develop branches
-          </span>
         </div>
-
-        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4 border-r border-[var(--border-subtle)]">
+        <div class="p-4 border-r border-[var(--border-subtle)]">
           <span class="text-ledger">30d Merged PRs</span>
-          <div class="flex items-baseline gap-2">
-            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
-              {initialSnapshot.summary.mergedPRs30d + livePrMergedDelta}+
-            </span>
-            <span class="font-mono text-xs text-[var(--qsr-ink)]">merged</span>
+          <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
+            {initialSnapshot.summary.mergedPRs30d + livePrMergedDelta}+
           </div>
-          <span class="text-xs text-[var(--fg-muted)]">
-            Across {initialSnapshot.summary.activeContributors30d}+ active contributors
-          </span>
         </div>
-
-        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4">
-          <span class="text-ledger">Releases Tracked</span>
-          <div class="flex items-baseline gap-2">
-            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
-              {initialSnapshot.summary.latestReleasesCount}
-            </span>
-            <span class="font-mono text-xs text-[var(--znn-ink)]">tagged</span>
+        <div class="p-4">
+          <span class="text-ledger">Tagged Releases</span>
+          <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
+            {initialSnapshot.summary.latestReleasesCount}
           </div>
-          <span class="text-xs text-[var(--fg-muted)] truncate" title={topReleaseSummary}>
-            {topReleaseSummary || 'go-zenon · syrius · SDKs'}
-          </span>
         </div>
       </div>
 
-      {/* Category Filter Pills (.seg) + Live Freshness Status & Refresh Control */}
+      {/* Filters + Live Sync Pill */}
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div class="overflow-x-auto pb-1 md:pb-0 -mx-1 px-1">
           <div class="seg" role="group" aria-label="Filter GitHub activity by category">
@@ -605,18 +498,12 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span
-            class={`chip ${isLiveFresh ? 'chip-znn' : ''}`}
-            title={`Build snapshot generated ${formatUtcStamp(initialSnapshot.generatedAt)}`}
-          >
+        <div class="flex flex-wrap items-center gap-2">
+          <span class={`chip ${isLiveFresh ? 'chip-znn' : ''}`}>
             {isLiveFresh ? (
               <span class="pulse-dot !h-1.5 !w-1.5" aria-hidden="true" />
             ) : (
-              <span
-                class="h-1.5 w-1.5 rounded-full bg-[var(--fg-muted)] shrink-0"
-                aria-hidden="true"
-              />
+              <span class="h-1.5 w-1.5 rounded-full bg-[var(--fg-muted)] shrink-0" aria-hidden="true" />
             )}
             <span class="font-mono text-[0.6875rem]">{freshnessLabel}</span>
           </span>
@@ -625,41 +512,28 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
             type="button"
             onClick={() => void fetchLiveEvents(true)}
             disabled={isRefreshing}
-            class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer disabled:opacity-60"
+            class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 px-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer disabled:opacity-60"
             aria-label="Refresh live GitHub activity"
           >
-            <RefreshCw
-              size={12}
-              strokeWidth={2}
-              class={isRefreshing ? 'animate-spin' : ''}
-              aria-hidden="true"
-            />
-            <span>Refresh live</span>
+            <RefreshCw size={12} strokeWidth={2} class={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
+            <span>Refresh</span>
           </button>
         </div>
       </div>
 
-      {/* Split Layout: Desktop 60/40 (7/5 on 12-col grid), stacks cleanly on mobile */}
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-        {/* Left — Engineering Stream */}
+      {/* 60/40 Stream + Active Repos */}
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-7 surface-card overflow-hidden">
-          <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-            <div class="flex items-center gap-2.5">
-              <span class="text-ledger">Engineering Stream</span>
-              {liveEvents.length > 0 && (
-                <span class="chip chip-znn !h-5 !px-2 !text-[0.6875rem] font-mono">
-                  +{liveEvents.length} live
-                </span>
-              )}
-            </div>
+          <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-[var(--border-subtle)]">
+            <span class="text-ledger">Recent Activity</span>
             <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
-              Showing {visibleFeed.length} of {filteredFeed.length}
+              {visibleFeed.length} of {filteredFeed.length}
             </span>
           </div>
 
           {visibleFeed.length === 0 ? (
             <div class="p-8 text-center text-sm text-[var(--fg-secondary)]">
-              No recent activity recorded in this category yet.
+              No recent activity in this category.
             </div>
           ) : (
             <ul class="divide-y divide-[var(--border-subtle)]">
@@ -673,7 +547,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                       href={ev.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="group block px-4 py-3 sm:px-5 sm:py-3.5 hover:bg-[var(--bg-elevated)] transition-colors no-underline"
+                      class="group block px-4 py-3 sm:px-5 hover:bg-[var(--bg-elevated)] transition-colors no-underline"
                     >
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-2 min-w-0">
@@ -681,62 +555,28 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                           <span class="font-mono text-xs font-medium text-[var(--fg-primary)] truncate">
                             {ev.repo}
                           </span>
-                          <span
-                            class={`inline-flex items-center gap-1 rounded-[var(--radius-xs)] border px-1.5 py-0.5 font-mono text-[0.6875rem] leading-none ${
-                              devBranch
-                                ? 'border-[var(--border-accent)] bg-[color-mix(in_srgb,var(--zenon-green)_10%,transparent)] text-[var(--znn-ink)]'
-                                : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--fg-muted)]'
-                            }`}
-                            title={`Branch: ${ev.branch}`}
-                          >
-                            <GitBranch size={10} strokeWidth={2} aria-hidden="true" />
-                            {ev.branch}
-                          </span>
+                          {devBranch && (
+                            <span class="inline-flex items-center gap-1 rounded-[var(--radius-xs)] border border-[var(--border-accent)] bg-[color-mix(in_srgb,var(--zenon-green)_10%,transparent)] px-1.5 py-0.5 font-mono text-[0.6875rem] leading-none text-[var(--znn-ink)]">
+                              <GitBranch size={10} strokeWidth={2} aria-hidden="true" />
+                              {ev.branch}
+                            </span>
+                          )}
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0 font-mono text-[0.6875rem] text-[var(--fg-muted)]">
+                        <span class="flex items-center gap-1.5 shrink-0 font-mono text-[0.6875rem] text-[var(--fg-muted)]">
                           <span>{relTime}</span>
-                          <ArrowUpRight
-                            size={13}
-                            strokeWidth={1.75}
-                            class="text-[var(--fg-muted)] group-hover:text-[var(--info)] transition-colors"
-                            aria-hidden="true"
-                          />
-                        </div>
+                          <ArrowUpRight size={13} strokeWidth={1.75} class="group-hover:text-[var(--info)]" aria-hidden="true" />
+                        </span>
                       </div>
 
-                      <p class="mt-1.5 sm:mt-2 text-sm font-medium leading-snug text-[var(--fg-primary)] group-hover:text-[var(--info)] transition-colors line-clamp-2">
+                      <p class="mt-1.5 text-sm font-medium leading-snug text-[var(--fg-primary)] group-hover:text-[var(--info)] transition-colors line-clamp-1">
                         {ev.title}
                       </p>
 
-                      <div class="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--fg-muted)]">
-                        <span class="inline-flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--fg-secondary)]">
-                          {ev.authorAvatar ? (
-                            <img
-                              src={`${ev.authorAvatar}${ev.authorAvatar.includes('?') ? '&' : '?'}s=32`}
-                              alt=""
-                              width="16"
-                              height="16"
-                              loading="lazy"
-                              decoding="async"
-                              class="h-4 w-4 rounded-full border border-[var(--border-default)]"
-                            />
-                          ) : (
-                            <span
-                              class="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--bg-hover)] text-[0.625rem] font-semibold uppercase text-[var(--fg-secondary)]"
-                              aria-hidden="true"
-                            >
-                              {ev.author.slice(0, 1)}
-                            </span>
-                          )}
-                          <span>@{ev.author}</span>
-                        </span>
+                      <div class="mt-1 flex items-center gap-2 text-xs font-mono text-[var(--fg-muted)]">
+                        <span>@{ev.author}</span>
                         <span aria-hidden="true">·</span>
-                        <span class="font-mono text-[0.75rem] text-[var(--fg-secondary)]">
-                          {ev.shaOrNumber}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span class="text-[0.75rem]">{ev.category}</span>
+                        <span>{ev.shaOrNumber}</span>
                       </div>
                     </a>
                   </li>
@@ -746,34 +586,24 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           )}
 
           {filteredFeed.length > INITIAL_FEED_COUNT && (
-            <div class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="border-t border-[var(--border-subtle)] px-4 sm:px-5 py-3 flex items-center justify-between gap-2">
               <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
                 {showAllFeed
-                  ? `All ${filteredFeed.length} events shown`
-                  : `${filteredFeed.length - visibleFeed.length} more events in stream`}
+                  ? `Showing all ${filteredFeed.length}`
+                  : `${filteredFeed.length - visibleFeed.length} more events`}
               </span>
               <button
                 type="button"
                 onClick={() => setShowAllFeed((prev) => !prev)}
-                class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 rounded-full px-3.5 py-2 sm:py-1.5 text-xs font-medium text-[var(--fg-primary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                class="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-[var(--fg-primary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
               >
-                {showAllFeed ? (
-                  <>
-                    <span>Show less</span>
-                    <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
-                  </>
-                ) : (
-                  <>
-                    <span>Show more</span>
-                    <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
-                  </>
-                )}
+                <span>{showAllFeed ? 'Show less' : 'Show more'}</span>
+                {showAllFeed ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
             </div>
           )}
         </div>
 
-        {/* Right — Active Repositories Grid */}
         <div class="lg:col-span-5 flex flex-col gap-3">
           <div class="flex items-center justify-between px-1">
             <span class="text-ledger">Active Repositories</span>
@@ -782,12 +612,11 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
             </span>
           </div>
 
-          <div class="grid grid-cols-1 gap-2.5 sm:gap-3">
+          <div class="grid grid-cols-1 gap-2.5">
             {visibleRepos.map((repo: GitHubRepoSummary) => {
               const langColor = repo.language
                 ? LANGUAGE_COLORS[repo.language] || 'var(--fg-muted)'
                 : null;
-              const devBranch = isActiveDevBranch(repo.activeBranch);
               const pushedRel = formatRelativeTime(repo.pushedAt, nowMs);
 
               return (
@@ -796,67 +625,33 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                   href={repo.htmlUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="surface-card surface-card-interactive group block p-3.5 sm:p-4 no-underline"
+                  class="surface-card surface-card-interactive group block p-4 no-underline"
                 >
                   <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="flex flex-wrap items-center gap-x-1 font-mono text-xs leading-tight">
-                        <span class="text-[var(--fg-muted)]">{repo.owner}/</span>
-                        <span class="font-semibold text-[0.875rem] text-[var(--fg-primary)] group-hover:text-[var(--info)] transition-colors">
-                          {repo.name}
-                        </span>
-                      </div>
+                    <div class="font-mono text-xs min-w-0 truncate">
+                      <span class="text-[var(--fg-muted)]">{repo.owner}/</span>
+                      <span class="font-semibold text-sm text-[var(--fg-primary)] group-hover:text-[var(--info)]">
+                        {repo.name}
+                      </span>
                     </div>
-                    <ArrowUpRight
-                      size={14}
-                      strokeWidth={1.75}
-                      class="shrink-0 text-[var(--fg-muted)] group-hover:text-[var(--info)] transition-colors"
-                      aria-hidden="true"
-                    />
+                    {repo.latestRelease ? (
+                      <span
+                        class={`chip !h-5 !px-2 !text-[0.6875rem] font-mono shrink-0 ${
+                          repo.latestRelease.prerelease ? 'chip-qsr' : 'chip-znn'
+                        }`}
+                      >
+                        {repo.latestRelease.tagName}
+                      </span>
+                    ) : (
+                      <ArrowUpRight size={14} class="shrink-0 text-[var(--fg-muted)] group-hover:text-[var(--info)]" aria-hidden="true" />
+                    )}
                   </div>
 
-                  <p class="mt-1.5 text-xs leading-relaxed text-[var(--fg-secondary)] line-clamp-2">
+                  <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)] line-clamp-1">
                     {repo.description}
                   </p>
 
-                  {/* Tags & Branch Row */}
-                  <div class="mt-2.5 sm:mt-3 flex flex-wrap items-center gap-1.5">
-                    {repo.latestRelease && (
-                      <span
-                        class={`chip !h-5 !px-2 !text-[0.6875rem] font-mono ${
-                          repo.latestRelease.prerelease ? 'chip-qsr' : 'chip-znn'
-                        }`}
-                        title={
-                          repo.latestRelease.prerelease
-                            ? `Pre-release ${repo.latestRelease.tagName}`
-                            : `Latest release ${repo.latestRelease.tagName}`
-                        }
-                      >
-                        <Tag size={10} strokeWidth={2} aria-hidden="true" />
-                        {repo.latestRelease.tagName}
-                      </span>
-                    )}
-
-                    <span
-                      class={`inline-flex items-center gap-1 h-5 rounded-full px-2 font-mono text-[0.6875rem] border ${
-                        devBranch
-                          ? 'border-[var(--border-accent)] bg-[color-mix(in_srgb,var(--zenon-green)_10%,transparent)] text-[var(--znn-ink)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--fg-muted)]'
-                      }`}
-                    >
-                      <GitBranch size={10} strokeWidth={2} aria-hidden="true" />
-                      {repo.activeBranch}
-                    </span>
-
-                    {repo.commits30d > 0 && (
-                      <span class="inline-flex items-center gap-1 h-5 rounded-full px-2 font-mono text-[0.6875rem] bg-[var(--bg-elevated)] text-[var(--fg-secondary)]">
-                        {repo.commits30d} commits / 30d
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Bottom Meta Row: Language, Stars, Last Push */}
-                  <div class="mt-2.5 sm:mt-3 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[0.75rem] text-[var(--fg-muted)]">
+                  <div class="mt-2.5 flex items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
                     <div class="flex items-center gap-3">
                       {repo.language && (
                         <span class="inline-flex items-center gap-1.5">
@@ -884,25 +679,15 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
             <button
               type="button"
               onClick={() => setShowAllRepos((prev) => !prev)}
-              class="surface-card surface-card-interactive flex min-h-[40px] sm:min-h-[36px] items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer"
+              class="surface-card surface-card-interactive flex min-h-[38px] items-center justify-center gap-2 py-2 px-4 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer"
             >
-              {showAllRepos ? (
-                <>
-                  <span>Show fewer repositories</span>
-                  <ChevronUp size={13} strokeWidth={2} aria-hidden="true" />
-                </>
-              ) : (
-                <>
-                  <span>
-                    Show all {filteredRepos.length} {category === 'All' ? 'tracked ' : ''}repositories
-                  </span>
-                  <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
-                </>
-              )}
+              <span>
+                {showAllRepos ? 'Show fewer repositories' : `Show all ${filteredRepos.length} repositories`}
+              </span>
+              {showAllRepos ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </button>
           )}
 
-          {/* Crisp Bottom CTA */}
           <a
             href={LINKS.githubOrg}
             target="_blank"
