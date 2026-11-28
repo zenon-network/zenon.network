@@ -78,7 +78,7 @@ function truncateAddress(addr: string): string {
           </h2>
         )}
         <p class="text-lead mt-3">
-          Zenon separates protocol security and governance from transaction bandwidth. Fuse QSR for continuously regenerating Plasma so everyday transfers and contract calls settle at <span class="font-metric text-[var(--fg-primary)]">$0.00</span> without burning coins.
+          Zenon separates protocol security and governance from transaction bandwidth. Fuse QSR for continuously regenerating Plasma—or use a few seconds of local PoW with 0 QSR—so everyday transfers and contract calls settle at <span class="font-metric text-[var(--fg-primary)]">$0.00</span> without burning coins.
         </p>
       </div>
 
@@ -380,7 +380,7 @@ function truncateAddress(addr: string): string {
               <button
                 type="button"
                 data-copy-address={contract.address}
-                class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                class="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
                 aria-label={`Copy ${contract.symbol} Ethereum contract address`}
               >
                 <span data-copy-label>Copy</span>

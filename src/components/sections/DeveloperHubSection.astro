@@ -99,13 +99,13 @@ const CORE_DOCS = [
   class:list={[
     'bg-[var(--bg-canvas)]',
     isPage
-      ? 'pt-10 pb-16 md:pt-14 sm:pb-24'
-      : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
+      ? 'pt-8 pb-12 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-28',
   ]}
 >
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Section Header -->
-    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
       <div class="max-w-3xl">
         {isPage && <PageBreadcrumb current="Build & GitHub Pulse" />}
         <p class="text-ledger mb-3">Build on NoM · SDKs, Zeno L2 &amp; Accelerator-Z</p>
@@ -114,7 +114,7 @@ const CORE_DOCS = [
         ) : (
           <h2 class="heading-section">Ship on feeless L1 or off-chain WASM.</h2>
         )}
-        <p class="text-lead mt-4">
+        <p class="text-lead mt-3 sm:mt-4">
           Connect directly to public mainnet JSON-RPC endpoints across five maintained SDKs, write Rust WASM contracts with locally verified state proofs on Zeno L2, and fund open-source infrastructure on-chain through Accelerator-Z.
         </p>
       </div>
@@ -149,7 +149,7 @@ const CORE_DOCS = [
     </div>
 
     <!-- 1-Click Copy Public Mainnet RPC Bar -->
-    <div class="mt-8 surface-card p-4 sm:p-5">
+    <div class="mt-6 sm:mt-8 surface-card p-4 sm:p-5">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex items-center gap-2.5 shrink-0">
           <span class="pulse-dot" aria-hidden="true"></span>
@@ -173,7 +173,7 @@ const CORE_DOCS = [
             <button
               type="button"
               data-copy-text={RPC_ENDPOINTS.primaryWss}
-              class="dev-copy-btn shrink-0 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono text-[0.75rem] font-medium text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+              class="dev-copy-btn shrink-0 inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 sm:py-1.5 font-mono text-[0.75rem] font-medium text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
               aria-label={`Copy ${RPC_ENDPOINTS.primaryWss}`}
             >
               <span data-copy-label>Copy</span>
@@ -191,7 +191,7 @@ const CORE_DOCS = [
             <button
               type="button"
               data-copy-text={RPC_ENDPOINTS.primaryHttp}
-              class="dev-copy-btn shrink-0 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono text-[0.75rem] font-medium text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+              class="dev-copy-btn shrink-0 inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 sm:py-1.5 font-mono text-[0.75rem] font-medium text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
               aria-label={`Copy ${RPC_ENDPOINTS.primaryHttp}`}
             >
               <span data-copy-label>Copy</span>
@@ -202,10 +202,10 @@ const CORE_DOCS = [
     </div>
 
     <!-- Two-Track Interactive Code Showcase -->
-    <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+    <div class="mt-5 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
       <!-- Track 1 (Main): L1 Multi-Language SDK Quickstart -->
       <div class="lg:col-span-7 surface-card flex flex-col overflow-hidden">
-        <div class="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3.5 sm:px-5 sm:py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p class="text-ledger">Track 01 · Layer-1 Multi-Language SDKs</p>
             <h3 class="mt-1 text-base font-semibold text-[var(--fg-primary)]">
@@ -229,7 +229,7 @@ const CORE_DOCS = [
                 aria-controls={`sdk-panel-${snippet.id}`}
                 tabindex={index === 0 ? '0' : '-1'}
                 data-sdk-tab={snippet.id}
-                class="seg-btn"
+                class="seg-btn !min-h-[36px] sm:!min-h-[32px] !px-3.5 sm:!px-3"
               >
                 {snippet.label}
               </button>
@@ -238,7 +238,7 @@ const CORE_DOCS = [
         </div>
 
         <!-- Tab Panels -->
-        <div class="flex-1 flex flex-col p-5">
+        <div class="flex-1 flex flex-col p-4 sm:p-5">
           {SDK_SNIPPETS.map((snippet, index) => (
             <div
               id={`sdk-panel-${snippet.id}`}
@@ -261,7 +261,7 @@ const CORE_DOCS = [
                     <button
                       type="button"
                       data-copy-text={snippet.installCmd}
-                      class="dev-copy-btn rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                      class="dev-copy-btn inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 sm:py-1.5 font-mono text-[0.75rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
                       aria-label={`Copy install command for ${snippet.label}`}
                     >
                       <span data-copy-label>Copy</span>
@@ -271,40 +271,61 @@ const CORE_DOCS = [
 
                 <!-- Code Block -->
                 <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] overflow-hidden">
-                  <div class="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2">
-                    <span class="font-mono text-xs text-[var(--fg-muted)]">
+                  <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2">
+                    <span class="font-mono text-xs text-[var(--fg-muted)] truncate">
                       {snippet.filename}
                     </span>
                     <button
                       type="button"
                       data-copy-text={snippet.code}
-                      class="dev-copy-btn rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                      class="dev-copy-btn shrink-0 inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 sm:py-1.5 font-mono text-[0.75rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
                       aria-label={`Copy ${snippet.label} code example`}
                     >
                       <span data-copy-label>Copy</span>
                     </button>
                   </div>
-                  <pre class="overflow-x-auto p-4 text-[0.78rem] leading-[1.6] text-[var(--fg-primary)]"><code>{snippet.code}</code></pre>
+                  <pre class="overflow-x-auto p-3.5 sm:p-4 text-[0.78rem] leading-[1.6] text-[var(--fg-primary)]"><code>{snippet.code}</code></pre>
                 </div>
               </div>
 
               <!-- Footer Repo Link -->
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-subtle)] text-xs">
                 <a
                   href={snippet.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 font-mono text-[var(--fg-primary)] hover:text-[var(--info)] transition-colors"
+                  class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-[var(--fg-primary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
                 >
                   <span>{snippet.repoName}</span>
                   <span aria-hidden="true">↗</span>
                 </a>
-                <span class="text-[var(--fg-muted)]">
-                  Also active:{' '}
-                  <a href={LINKS.sdks.python} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)] underline decoration-[var(--border-strong)] underline-offset-2">Python</a>,{' '}
-                  <a href={LINKS.sdks.java} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)] underline decoration-[var(--border-strong)] underline-offset-2">Java</a>,{' '}
-                  <a href={LINKS.sdks.kotlin} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)] underline decoration-[var(--border-strong)] underline-offset-2">Kotlin</a>
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5 text-[var(--fg-muted)]">
+                  <span class="mr-0.5">Also active:</span>
+                  <a
+                    href={LINKS.sdks.python}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors"
+                  >
+                    Python ↗
+                  </a>
+                  <a
+                    href={LINKS.sdks.java}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors"
+                  >
+                    Java ↗
+                  </a>
+                  <a
+                    href={LINKS.sdks.kotlin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors"
+                  >
+                    Kotlin ↗
+                  </a>
+                </div>
               </div>
             </div>
           ))}
@@ -313,7 +334,7 @@ const CORE_DOCS = [
 
       <!-- Track 2 (Companion): Zeno L2 WASM Smart Contracts -->
       <div class="lg:col-span-5 surface-card flex flex-col overflow-hidden">
-        <div class="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-4">
+        <div class="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3.5 sm:px-5 sm:py-4">
           <div>
             <p class="text-ledger">Track 02 · Zeno L2 WASM Contracts</p>
             <h3 class="mt-1 text-base font-semibold text-[var(--fg-primary)]">
@@ -323,18 +344,18 @@ const CORE_DOCS = [
           <span class="chip chip-qsr shrink-0">Devnet Live</span>
         </div>
 
-        <div class="flex-1 flex flex-col justify-between gap-4 p-5">
+        <div class="flex-1 flex flex-col justify-between gap-4 p-4 sm:p-5">
           <div class="space-y-3">
             <!-- Real Rust Contract Snippet from zeno-contract-sdk-rs -->
             <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] overflow-hidden">
-              <div class="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2">
-                <span class="font-mono text-xs text-[var(--fg-muted)]">
+              <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2">
+                <span class="font-mono text-xs text-[var(--fg-muted)] truncate">
                   zeno-contract-sdk-rs · counter/src/lib.rs
                 </span>
                 <button
                   type="button"
                   data-copy-text={ZENO_CONTRACT_SNIPPET}
-                  class="dev-copy-btn rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                  class="dev-copy-btn shrink-0 inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 sm:py-1.5 font-mono text-[0.75rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
                   aria-label="Copy Zeno L2 Rust contract example"
                 >
                   <span data-copy-label>Copy</span>
@@ -362,7 +383,7 @@ const CORE_DOCS = [
                   <button
                     type="button"
                     data-copy-text={item.cmd}
-                    class="dev-copy-btn shrink-0 rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                    class="dev-copy-btn shrink-0 inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 sm:py-1.5 font-mono text-[0.75rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
                     aria-label={`Copy command: ${item.cmd}`}
                   >
                     <span data-copy-label>Copy</span>
@@ -373,12 +394,12 @@ const CORE_DOCS = [
           </div>
 
           <!-- Zeno L2 Links Footer -->
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-[var(--border-subtle)] font-mono text-xs">
+          <div class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-[var(--border-subtle)] font-mono text-xs">
             <a
               href={LINKS.zenoL2Org}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-[var(--fg-primary)] hover:text-[var(--info)] transition-colors"
+              class="inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[var(--fg-primary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
             >
               Zeno-L2 ↗
             </a>
@@ -386,7 +407,7 @@ const CORE_DOCS = [
               href="https://github.com/Zeno-L2/zeno-devnet"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+              class="inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
             >
               zeno-devnet ↗
             </a>
@@ -394,7 +415,7 @@ const CORE_DOCS = [
               href={LINKS.developerCommons}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+              class="inline-flex min-h-[36px] sm:min-h-[32px] items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-1.5 text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
             >
               developer-commons ↗
             </a>
@@ -404,9 +425,9 @@ const CORE_DOCS = [
     </div>
 
     <!-- Bottom Row: Accelerator-Z DAO Grants + Core Specs Bento -->
-    <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div class="mt-5 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
       <!-- Accelerator-Z On-Chain Grants Card -->
-      <article class="lg:col-span-6 surface-card p-6 flex flex-col justify-between gap-5">
+      <article class="lg:col-span-6 surface-card p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
         <div>
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3">
@@ -489,7 +510,7 @@ const CORE_DOCS = [
       </article>
 
       <!-- Core Specs & Papers Card -->
-      <article class="lg:col-span-6 surface-card p-6 flex flex-col justify-between">
+      <article class="lg:col-span-6 surface-card p-4 sm:p-6 flex flex-col justify-between">
         <div>
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -499,14 +520,14 @@ const CORE_DOCS = [
             <span class="chip">Open Source</span>
           </div>
 
-          <ul class="mt-4 divide-y divide-[var(--border-subtle)]">
+          <ul class="mt-3 sm:mt-4 divide-y divide-[var(--border-subtle)]">
             {CORE_DOCS.map((doc) => (
               <li>
                 <a
                   href={doc.href}
                   target={doc.external ? '_blank' : undefined}
                   rel={doc.external ? 'noopener noreferrer' : undefined}
-                  class="group flex items-center justify-between gap-3 py-2.5 text-sm transition-colors hover:text-[var(--info)]"
+                  class="group flex min-h-[40px] items-center justify-between gap-3 py-2 sm:py-2.5 text-sm transition-colors hover:text-[var(--info)]"
                 >
                   <span class="font-medium text-[var(--fg-primary)] group-hover:text-[var(--info)] transition-colors">
                     {doc.title}

@@ -25,41 +25,41 @@ const PRESETS: readonly Preset[] = [
   { qsr: 5000, label: '5,000 QSR', tag: 'Cap' },
 ] as const;
 
-const SLIDER_KNOTS = [0, 10, 50, 120, 500, 5000] as const;
+const SLIDER_MAX = 1000;
+const MAX_QSR = PROTOCOL_CONSTANTS.maxFuseQsr;
 
+/**
+ * Smooth continuous logarithmic slider mapping over 0..1000 steps:
+ * - pos 0 => 0 QSR (PoW fallback)
+ * - pos 1..1000 => smooth monotonic log curve across 1..5,000 QSR
+ */
 function sliderPosToQsr(pos: number): number {
-  const clamped = Math.max(0, Math.min(100, pos));
-  if (clamped < 10) return 0;
-  if (clamped <= 20) return 10;
-
-  const seg = Math.min(4, Math.floor(clamped / 20));
-  const localT = (clamped - seg * 20) / 20;
-  const start = SLIDER_KNOTS[seg];
-  const end = SLIDER_KNOTS[seg + 1];
-  const raw = start + (end - start) * localT;
-
-  if (raw < 50) return Math.round(raw);
-  if (raw < 120) return Math.round(raw / 5) * 5;
-  if (raw < 500) return Math.round(raw / 10) * 10;
-  return Math.round(raw / 50) * 50;
+  const clamped = Math.max(0, Math.min(SLIDER_MAX, pos));
+  if (clamped === 0) return 0;
+  const t = (clamped - 1) / (SLIDER_MAX - 1);
+  return Math.min(MAX_QSR, Math.max(1, Math.round(Math.pow(MAX_QSR, t))));
 }
 
 function qsrToSliderPos(qsr: number): number {
-  if (qsr <= 0) return 0;
-  if (qsr <= 10) return 20;
-  for (let i = 1; i < SLIDER_KNOTS.length - 1; i++) {
-    const start = SLIDER_KNOTS[i];
-    const end = SLIDER_KNOTS[i + 1];
-    if (qsr <= end) {
-      const localT = (qsr - start) / (end - start);
-      return Math.round(i * 20 + localT * 20);
-    }
-  }
-  return 100;
+  const clamped = Math.max(0, Math.min(MAX_QSR, qsr));
+  if (clamped <= 0) return 0;
+  const t = Math.log(clamped) / Math.log(MAX_QSR);
+  return Math.round(1 + t * (SLIDER_MAX - 1));
+}
+
+/**
+ * Smooth continuous log-scaled Plasma meter fill (0% -> 100% across 0..5,000 QSR)
+ * so every slider adjustment visibly animates the progress bar.
+ */
+function qsrToBarPercent(qsr: number): number {
+  const clamped = Math.max(0, Math.min(MAX_QSR, qsr));
+  if (clamped <= 0) return 0;
+  const pct = (Math.log1p(clamped / 4) / Math.log1p(MAX_QSR / 4)) * 100;
+  return Math.min(100, Math.round(pct * 10) / 10);
 }
 
 interface PlasmaTier {
-  label: 'PoW Fallback' | 'Low' | 'Medium' | 'High' | 'Max';
+  label: 'PoW Fallback' | 'Below 10 QSR Min' | 'Low' | 'Medium' | 'High' | 'Max';
   chipClass: string;
   barPercent: number;
   orbOpacity: number;
@@ -67,21 +67,35 @@ interface PlasmaTier {
 }
 
 function getPlasmaTier(qsr: number): PlasmaTier {
+  const barPercent = qsrToBarPercent(qsr);
+  const orbOpacity =
+    qsr === 0 ? 0.42 : Number((0.48 + (barPercent / 100) * 0.52).toFixed(2));
+
   if (qsr === 0) {
     return {
       label: 'PoW Fallback',
       chipClass: 'chip-warning',
-      barPercent: 6,
-      orbOpacity: 0.42,
-      summary: '~1.5s local SHA3-256 PoW per tx · $0.00 fee without holding QSR',
+      barPercent,
+      orbOpacity,
+      summary:
+        'A few seconds of local SHA3-256 PoW per tx (timing depends on CPU/device) · $0.00 fee without holding QSR',
+    };
+  }
+  if (qsr < PROTOCOL_CONSTANTS.minFuseQsr) {
+    return {
+      label: 'Below 10 QSR Min',
+      chipClass: 'chip-warning',
+      barPercent,
+      orbOpacity,
+      summary: `Protocol fusion starts at ${PROTOCOL_CONSTANTS.minFuseQsr} QSR; below ${PROTOCOL_CONSTANTS.minFuseQsr} QSR, transactions fall back to a few seconds of local PoW (timing depends on CPU/device).`,
     };
   }
   if (qsr < 50) {
     return {
       label: 'Low',
       chipClass: 'chip-qsr',
-      barPercent: 24,
-      orbOpacity: 0.62,
+      barPercent,
+      orbOpacity,
       summary: 'Instant feeless transfers above the 10 QSR minimum fusion threshold',
     };
   }
@@ -89,17 +103,17 @@ function getPlasmaTier(qsr: number): PlasmaTier {
     return {
       label: 'Medium',
       chipClass: 'chip-qsr',
-      barPercent: 48,
-      orbOpacity: 0.78,
+      barPercent,
+      orbOpacity,
       summary: 'Smooth everyday wallet transfers, delegation claims, and ZTS usage',
     };
   }
-  if (qsr < 5000) {
+  if (qsr < MAX_QSR) {
     return {
       label: 'High',
       chipClass: 'chip-znn',
-      barPercent: qsr >= 500 ? 86 : 70,
-      orbOpacity: 0.92,
+      barPercent,
+      orbOpacity,
       summary: 'Sustained burst capacity for active dApps, swaps, and embedded calls',
     };
   }
@@ -114,21 +128,29 @@ function getPlasmaTier(qsr: number): PlasmaTier {
 
 export default function PlasmaCalculator() {
   const [qsr, setQsr] = useState<number>(120);
+  const [sliderPos, setSliderPos] = useState<number>(() => qsrToSliderPos(120));
 
   const isPow = qsr === 0;
+  const usesPow = qsr < PROTOCOL_CONSTANTS.minFuseQsr;
   const plasma = qsr * PROTOCOL_CONSTANTS.plasmaPerQsr;
-  const txPerMomentum = isPow
-    ? 1
+  const txPerMomentum = usesPow
+    ? 0
     : Math.floor(plasma / PROTOCOL_CONSTANTS.baseTxPlasma);
   const windowsPerMinute = 60 / PROTOCOL_CONSTANTS.momentumCadenceSeconds;
-  const sustainedTxPerMin = isPow ? 6 : txPerMomentum * windowsPerMinute;
+  const sustainedTxPerMin = usesPow ? 0 : txPerMomentum * windowsPerMinute;
   const sustainedTxPerDay = sustainedTxPerMin * 60 * 24;
   const tier = getPlasmaTier(qsr);
-  const sliderPos = qsrToSliderPos(qsr);
 
   const handleSliderChange = (e: Event) => {
     const target = e.currentTarget as HTMLInputElement;
-    setQsr(sliderPosToQsr(Number(target.value)));
+    const nextPos = Number(target.value);
+    setSliderPos(nextPos);
+    setQsr(sliderPosToQsr(nextPos));
+  };
+
+  const handlePresetClick = (presetQsr: number) => {
+    setQsr(presetQsr);
+    setSliderPos(qsrToSliderPos(presetQsr));
   };
 
   return (
@@ -164,10 +186,10 @@ export default function PlasmaCalculator() {
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-ledger">
-                {isPow ? 'Client PoW Mode' : 'Regenerating Plasma'}
+                {usesPow ? 'Client PoW Fallback' : 'Regenerating Plasma'}
               </span>
               <span class={`chip ${tier.chipClass}`}>
-                {isPow ? (
+                {usesPow ? (
                   <Cpu size={12} strokeWidth={2} />
                 ) : (
                   <Zap size={12} strokeWidth={2} />
@@ -181,22 +203,22 @@ export default function PlasmaCalculator() {
                 {isPow ? 'PoW' : plasma.toLocaleString('en-US')}
               </span>
               <span class="font-mono text-xs uppercase tracking-[0.06em] text-[var(--fg-muted)]">
-                {isPow ? '~1.5s SHA3-256' : 'Plasma units'}
+                {isPow ? 'A few seconds of local PoW' : 'Plasma units'}
               </span>
             </div>
 
-            {/* QSR Blue Horizontal Flow Bar */}
+            {/* QSR Blue Horizontal Flow Bar (smooth continuous log-scaled 0% -> 100%) */}
             <div
               class="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-hover)] border border-[var(--border-subtle)]"
               role="progressbar"
               aria-label="Plasma capacity meter"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={tier.barPercent}
+              aria-valuenow={Math.round(tier.barPercent)}
             >
               <div
-                class={`h-full rounded-full transition-all duration-300 ${
-                  isPow ? 'bg-[var(--warning)]' : 'plasma-bar-flow'
+                class={`h-full rounded-full transition-[width] duration-150 ease-out ${
+                  usesPow ? 'bg-[var(--warning)]' : 'plasma-bar-flow'
                 }`}
                 style={{ width: `${tier.barPercent}%` }}
               />
@@ -213,8 +235,8 @@ export default function PlasmaCalculator() {
                 </span>
               </span>
               <span class="font-metric text-[var(--fg-secondary)]">
-                {isPow
-                  ? '~1 feeless tx / 10s (PoW)'
+                {usesPow
+                  ? 'A few seconds of local PoW (varies by CPU)'
                   : `${txPerMomentum.toLocaleString('en-US')} instant ${
                       txPerMomentum === 1 ? 'send' : 'sends'
                     } / ~${PROTOCOL_CONSTANTS.momentumCadenceSeconds}s`}
@@ -254,13 +276,13 @@ export default function PlasmaCalculator() {
           id="plasma-qsr-slider"
           type="range"
           min={0}
-          max={100}
+          max={SLIDER_MAX}
           step={1}
           value={sliderPos}
           onInput={handleSliderChange}
           aria-label="Fused QSR amount"
           aria-valuetext={`${qsr.toLocaleString('en-US')} QSR fused`}
-          class="h-2 w-full cursor-pointer appearance-none rounded-full bg-[var(--bg-hover)] accent-[var(--zenon-blue)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+          class="h-2.5 w-full cursor-pointer appearance-none rounded-full bg-[var(--bg-hover)] accent-[var(--zenon-blue)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
         />
 
         {/* Quick Preset Pills */}
@@ -275,9 +297,9 @@ export default function PlasmaCalculator() {
               <button
                 key={preset.qsr}
                 type="button"
-                onClick={() => setQsr(preset.qsr)}
+                onClick={() => handlePresetClick(preset.qsr)}
                 aria-pressed={active}
-                class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                class={`inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border-[var(--zenon-blue)] bg-[color-mix(in_srgb,var(--zenon-blue)_16%,transparent)] text-[var(--fg-primary)]'
                     : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]'
@@ -298,9 +320,9 @@ export default function PlasmaCalculator() {
         <div class="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-[var(--border-subtle)]">
           <div class="text-ledger">Sustained / min</div>
           <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
-            {isPow ? '~6' : sustainedTxPerMin.toLocaleString('en-US')}
+            {usesPow ? 'CPU-bound' : sustainedTxPerMin.toLocaleString('en-US')}
             <span class="ml-1.5 text-xs font-normal text-[var(--fg-muted)]">
-              tx/min
+              {usesPow ? 'local PoW' : 'tx/min'}
             </span>
           </div>
         </div>
@@ -308,9 +330,9 @@ export default function PlasmaCalculator() {
         <div class="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-[var(--border-subtle)]">
           <div class="text-ledger">Sustained / day</div>
           <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
-            {isPow ? '~8,640' : sustainedTxPerDay.toLocaleString('en-US')}
+            {usesPow ? 'CPU-bound' : sustainedTxPerDay.toLocaleString('en-US')}
             <span class="ml-1.5 text-xs font-normal text-[var(--fg-muted)]">
-              tx/day
+              {usesPow ? 'device-dependent' : 'tx/day'}
             </span>
           </div>
         </div>

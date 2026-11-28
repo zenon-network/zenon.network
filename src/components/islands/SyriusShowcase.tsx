@@ -1,5 +1,5 @@
 import { Fragment } from 'preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import {
   Home,
   Send,
@@ -222,6 +222,40 @@ const INITIAL_FUSES: FuseEntry[] = [
   },
 ];
 
+/**
+ * Semantic preview theme token references.
+ * Scoped values for `[data-preview-theme="dark"]` and `[data-preview-theme="light"]`
+ * are defined in SyriusSection.astro, mirroring the canonical design system tokens.
+ */
+const SP = {
+  bg: 'var(--sp-bg)',
+  card: 'var(--sp-card)',
+  card2: 'var(--sp-card-2)',
+  card3: 'var(--sp-card-3)',
+  line: 'var(--sp-line)',
+  fg: 'var(--sp-fg)',
+  dim: 'var(--sp-dim)',
+  faint: 'var(--sp-faint)',
+  znnInk: 'var(--sp-znn-ink)',
+  qsrInk: 'var(--sp-qsr-ink)',
+  warnInk: 'var(--sp-warn-ink)',
+  errInk: 'var(--sp-err-ink)',
+  znnTint: 'var(--sp-znn-tint)',
+  qsrTint: 'var(--sp-qsr-tint)',
+  warnTint: 'var(--sp-warn-tint)',
+  pillBg: 'var(--sp-preview-pill-bg)',
+  pillBorder: 'var(--sp-preview-pill-border)',
+  pillFg: 'var(--sp-preview-pill-fg)',
+  toastBg: 'var(--sp-toast-bg)',
+  toastShadow: 'var(--sp-toast-shadow)',
+  heroBg: 'var(--sp-hero-bg)',
+  orbBg: 'var(--sp-orb-bg)',
+  shadow: 'var(--sp-shadow)',
+  green: 'var(--zenon-green)',
+  blue: 'var(--zenon-blue)',
+  pink: 'var(--zenon-pink)',
+} as const;
+
 export default function SyriusShowcase({
   stableTag = 'v0.2.4-alphanet',
 }: SyriusShowcaseProps) {
@@ -236,51 +270,33 @@ export default function SyriusShowcase({
   const [fuseFormOpen, setFuseFormOpen] = useState(false);
   const [fuses, setFuses] = useState<FuseEntry[]>(INITIAL_FUSES);
 
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const isDark = winTheme === 'dark';
-
-  // Scoped Syrius redesign palette tokens (exact match to edgepillar/syrius 00-head.html + canonical brand colors)
-  const palette = isDark
-    ? {
-        bg: '#1b1c1b',
-        card: '#242624',
-        card2: '#2c2e2c',
-        card3: '#353735',
-        line: 'rgba(255, 255, 255, 0.08)',
-        fg: '#f1f4f1',
-        dim: '#a5aaa5',
-        faint: '#717671',
-        znnInk: '#2ee672',
-        qsrInk: '#5b9dff',
-        warnInk: '#dab544',
-        errInk: '#f40442',
-        heroBg:
-          'radial-gradient(closest-side at 22% 35%, rgba(0, 213, 87, 0.24), transparent), radial-gradient(closest-side at 78% 65%, rgba(0, 97, 235, 0.28), transparent), radial-gradient(closest-side at 52% 95%, rgba(249, 22, 144, 0.14), transparent), #242624',
-        shadow:
-          '0 28px 64px -16px rgba(0, 0, 0, 0.78), inset 0 1px 0 0 rgba(255, 255, 255, 0.07)',
-      }
-    : {
-        bg: '#eaecea',
-        card: '#f7f8f7',
-        card2: '#ffffff',
-        card3: '#eef0ee',
-        line: '#d5d8d5',
-        fg: '#141614',
-        dim: '#535853',
-        faint: '#7d837d',
-        znnInk: '#15803d',
-        qsrInk: '#0058d6',
-        warnInk: '#93700a',
-        errInk: '#d40037',
-        heroBg:
-          'radial-gradient(closest-side at 22% 35%, rgba(0, 213, 87, 0.16), transparent), radial-gradient(closest-side at 78% 65%, rgba(0, 97, 235, 0.16), transparent), #f7f8f7',
-        shadow: '0 24px 52px -16px rgba(0, 0, 0, 0.20)',
-      };
 
   const triggerToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
     }, 2600);
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % TABS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = TABS.length - 1;
+    }
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      setActiveTab(TABS[nextIdx].id);
+      tabRefs.current[nextIdx]?.focus();
+    }
   };
 
   const totalFusedQsr = fuses.reduce((acc, f) => acc + f.amount, 0);
@@ -315,18 +331,28 @@ export default function SyriusShowcase({
           role="tablist"
           aria-label="Syrius wallet screen preview"
         >
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              class="seg-btn"
-            >
-              {tab.label}
-            </button>
-          ))}
+          {TABS.map((tab, idx) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                id={`syrius-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`syrius-panel-${tab.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                class="seg-btn !min-h-[36px] sm:!min-h-[30px]"
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Independent Window Theme Toggle */}
@@ -337,7 +363,7 @@ export default function SyriusShowcase({
               type="button"
               aria-pressed={winTheme === 'dark'}
               onClick={() => setWinTheme('dark')}
-              class="seg-btn"
+              class="seg-btn !min-h-[36px] sm:!min-h-[30px]"
             >
               <Moon size={13} strokeWidth={1.9} />
               Dark
@@ -346,7 +372,7 @@ export default function SyriusShowcase({
               type="button"
               aria-pressed={winTheme === 'light'}
               onClick={() => setWinTheme('light')}
-              class="seg-btn"
+              class="seg-btn !min-h-[36px] sm:!min-h-[30px]"
             >
               <Sun size={13} strokeWidth={1.9} />
               Light
@@ -357,12 +383,13 @@ export default function SyriusShowcase({
 
       {/* Desktop Window Chrome */}
       <div
-        class="relative overflow-hidden rounded-[var(--radius-lg)] transition-colors duration-200"
+        class="syrius-preview-frame relative overflow-hidden rounded-[var(--radius-lg)] transition-colors duration-200"
+        data-preview-theme={winTheme}
         style={{
-          backgroundColor: palette.bg,
-          color: palette.fg,
-          border: `1px solid ${palette.line}`,
-          boxShadow: palette.shadow,
+          backgroundColor: SP.bg,
+          color: SP.fg,
+          border: `1px solid ${SP.line}`,
+          boxShadow: SP.shadow,
         }}
       >
         {/* Subtle Floating Toast inside Window */}
@@ -370,46 +397,67 @@ export default function SyriusShowcase({
           <div
             role="status"
             aria-live="polite"
-            class="absolute right-4 top-11 z-20 flex items-center gap-2 rounded-[var(--radius-md)] px-3.5 py-2 text-xs font-medium backdrop-blur-md"
+            class="absolute right-4 top-14 sm:top-12 z-20 flex items-center gap-2 rounded-[var(--radius-md)] px-3.5 py-2 text-xs font-medium backdrop-blur-md"
             style={{
-              backgroundColor: isDark
-                ? 'rgba(36, 38, 36, 0.92)'
-                : 'rgba(255, 255, 255, 0.94)',
-              border: `1px solid ${palette.line}`,
-              color: palette.fg,
-              boxShadow: '0 10px 28px rgba(0,0,0,0.35)',
+              backgroundColor: SP.toastBg,
+              border: `1px solid ${SP.line}`,
+              color: SP.fg,
+              boxShadow: SP.toastShadow,
             }}
           >
-            <Check size={14} strokeWidth={2.2} style={{ color: palette.znnInk }} />
+            <Check size={14} strokeWidth={2.2} style={{ color: SP.znnInk }} />
             <span>{toast}</span>
           </div>
         )}
 
-        {/* Window Top Titlebar */}
+        {/* Window Top Titlebar with Explicit Redesign Preview Pill */}
         <div
-          class="flex h-9 items-center justify-between px-4 select-none"
-          style={{ borderBottom: `1px solid ${palette.line}` }}
+          class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3.5 sm:px-4 py-2 select-none"
+          style={{ borderBottom: `1px solid ${SP.line}` }}
         >
-          <span
-            class="font-sans text-[11px] font-medium tracking-[0.34em]"
-            style={{ color: palette.faint }}
-          >
-            SYRIUS
-          </span>
+          <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+            <span
+              class="font-sans text-[11px] font-medium tracking-[0.34em]"
+              style={{ color: SP.faint }}
+            >
+              SYRIUS
+            </span>
 
-          <div class="hidden sm:flex items-center gap-2 font-mono text-[11px]" style={{ color: palette.dim }}>
-            <span class="pulse-dot" />
-            <span>Mainnet · Embedded Node</span>
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.02em]"
+              style={{
+                backgroundColor: SP.pillBg,
+                border: `1px solid ${SP.pillBorder}`,
+                color: SP.pillFg,
+              }}
+            >
+              <span
+                class="h-1.5 w-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: SP.pillFg }}
+                aria-hidden="true"
+              />
+              Redesign Preview — Not Yet Released
+            </span>
           </div>
 
-          <div
-            class="flex items-center gap-3 text-xs font-mono"
-            style={{ color: palette.faint }}
-            aria-hidden="true"
-          >
-            <span>—</span>
-            <span>□</span>
-            <span>×</span>
+          <div class="flex items-center gap-3.5 text-[11px]">
+            <a
+              href="#syrius-downloads"
+              class="font-mono underline decoration-dotted underline-offset-4 hover:opacity-85 transition-opacity"
+              style={{ color: SP.dim }}
+            >
+              Downloads below install current stable {stableTag} ↓
+            </a>
+
+            <div
+              class="hidden sm:flex items-center gap-3 text-xs font-mono"
+              style={{ color: SP.faint }}
+              aria-hidden="true"
+            >
+              <span>—</span>
+              <span>□</span>
+              <span>×</span>
+            </div>
           </div>
         </div>
 
@@ -419,7 +467,7 @@ export default function SyriusShowcase({
           <aside
             aria-label="Syrius navigation rail"
             class="hidden sm:flex w-14 shrink-0 flex-col items-center gap-1 py-3 px-2"
-            style={{ borderRight: `1px solid ${palette.line}` }}
+            style={{ borderRight: `1px solid ${SP.line}` }}
           >
             {[
               { id: 'overview' as TabId, icon: Home, label: 'Overview' },
@@ -435,11 +483,12 @@ export default function SyriusShowcase({
                   type="button"
                   title={item.label}
                   aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => setActiveTab(item.id)}
                   class="flex h-10 w-10 items-center justify-center rounded-[8px] transition-colors cursor-pointer"
                   style={{
-                    backgroundColor: isActive ? palette.card : 'transparent',
-                    color: isActive ? palette.znnInk : palette.dim,
+                    backgroundColor: isActive ? SP.card : 'transparent',
+                    color: isActive ? SP.znnInk : SP.dim,
                   }}
                 >
                   <Icon size={17} strokeWidth={1.8} />
@@ -450,7 +499,7 @@ export default function SyriusShowcase({
             {/* Secondary contextual rail icons */}
             <div
               class="my-1 h-px w-6"
-              style={{ backgroundColor: palette.line }}
+              style={{ backgroundColor: SP.line }}
               aria-hidden="true"
             />
             {[
@@ -469,7 +518,7 @@ export default function SyriusShowcase({
                     triggerToast(`${item.label.replace(' (preview)', '')} integrated inside Syrius`);
                   }}
                   class="flex h-9 w-10 items-center justify-center rounded-[8px] opacity-60 hover:opacity-100 transition-opacity cursor-pointer"
-                  style={{ color: palette.dim }}
+                  style={{ color: SP.dim }}
                 >
                   <Icon size={16} strokeWidth={1.75} />
                 </button>
@@ -485,12 +534,12 @@ export default function SyriusShowcase({
               aria-label="Preview notification state"
               onClick={() => triggerToast('Block confirmed in momentum #14,281,904')}
               class="relative flex h-9 w-10 items-center justify-center rounded-[8px] cursor-pointer"
-              style={{ color: palette.dim }}
+              style={{ color: SP.dim }}
             >
               <Bell size={16} strokeWidth={1.75} />
               <span
                 class="absolute right-2.5 top-2 h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: '#f91690' }}
+                style={{ backgroundColor: SP.pink }}
               />
             </button>
             <button
@@ -499,13 +548,13 @@ export default function SyriusShowcase({
               aria-label="Toggle Syrius preview theme"
               onClick={() => setWinTheme(isDark ? 'light' : 'dark')}
               class="flex h-9 w-10 items-center justify-center rounded-[8px] cursor-pointer"
-              style={{ color: palette.dim }}
+              style={{ color: SP.dim }}
             >
               {isDark ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
             </button>
             <span
               class="flex h-9 w-10 items-center justify-center opacity-50"
-              style={{ color: palette.dim }}
+              style={{ color: SP.dim }}
               aria-hidden="true"
             >
               <Lock size={15} strokeWidth={1.75} />
@@ -515,641 +564,458 @@ export default function SyriusShowcase({
           {/* Main Active Screen Canvas */}
           <div class="flex flex-1 min-w-0 flex-col justify-between p-3 sm:p-4 gap-3">
             {/* ==================== TAB 1: OVERVIEW ==================== */}
-            {activeTab === 'overview' && (
-              <div class="flex flex-1 flex-col gap-3">
-                {/* Syrius Hero Balance Card */}
-                <div
-                  class="rounded-[10px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-5"
-                  style={{
-                    background: palette.heroBg,
-                    border: `1px solid ${palette.line}`,
-                  }}
-                >
-                  {/* Balances */}
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2 font-mono text-[11px]" style={{ color: palette.dim }}>
-                      <span class="uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                        Address 2
-                      </span>
-                      <span>z1qq9n…g0mq</span>
-                      <button
-                        type="button"
-                        onClick={() => setHideBalances((prev) => !prev)}
-                        class="inline-flex h-6 w-6 items-center justify-center rounded-full hover:opacity-80 cursor-pointer"
-                        style={{ color: palette.dim }}
-                        aria-label={hideBalances ? 'Show sample balances' : 'Hide sample balances'}
-                        title={hideBalances ? 'Show balances' : 'Hide balances'}
-                      >
-                        {hideBalances ? <EyeOff size={13} /> : <Eye size={13} />}
-                      </button>
-                    </div>
-
-                    <div class="mt-1 flex items-baseline gap-2">
-                      <span class="font-metric text-2xl sm:text-3xl font-medium tracking-[-0.02em]">
-                        {mask('1,204.5')}
-                      </span>
-                      <span class="font-mono text-sm font-semibold" style={{ color: palette.znnInk }}>
-                        ZNN
-                      </span>
-                      <span class="font-metric text-xs" style={{ color: palette.faint }}>
-                        {mask('$746.79')}
-                      </span>
-                    </div>
-
-                    <div class="mt-1 flex items-baseline gap-2 text-sm">
-                      <span class="font-metric font-medium" style={{ color: palette.dim }}>
-                        {mask('12,880')}
-                      </span>
-                      <span class="font-mono text-xs font-semibold" style={{ color: palette.qsrInk }}>
-                        QSR
-                      </span>
-                      <span class="font-metric text-xs" style={{ color: palette.faint }}>
-                        {mask('$399.28')}
-                      </span>
-                    </div>
-
-                    <div class="mt-1 font-metric text-xs" style={{ color: palette.dim }}>
-                      ≈ {mask('$1,146.07')}
-                    </div>
+            <div
+              id="syrius-panel-overview"
+              role="tabpanel"
+              aria-labelledby="syrius-tab-overview"
+              tabIndex={0}
+              hidden={activeTab !== 'overview'}
+              class={activeTab === 'overview' ? 'flex flex-1 flex-col gap-3' : 'hidden'}
+            >
+              {/* Syrius Hero Balance Card */}
+              <div
+                class="rounded-[10px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-5"
+                style={{
+                  background: SP.heroBg,
+                  border: `1px solid ${SP.line}`,
+                }}
+              >
+                {/* Balances */}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 font-mono text-[11px]" style={{ color: SP.dim }}>
+                    <span class="uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                      Address 2
+                    </span>
+                    <span>z1qq9n…g0mq</span>
+                    <button
+                      type="button"
+                      onClick={() => setHideBalances((prev) => !prev)}
+                      class="inline-flex h-7 w-7 items-center justify-center rounded-full hover:opacity-80 cursor-pointer"
+                      style={{ color: SP.dim }}
+                      aria-label={hideBalances ? 'Show sample balances' : 'Hide sample balances'}
+                      title={hideBalances ? 'Show balances' : 'Hide balances'}
+                    >
+                      {hideBalances ? <EyeOff size={13} /> : <Eye size={13} />}
+                    </button>
                   </div>
 
-                  {/* Inline Plasma Meter */}
+                  <div class="mt-1 flex items-baseline gap-2">
+                    <span class="font-metric text-2xl sm:text-3xl font-medium tracking-[-0.02em]">
+                      {mask('1,204.5')}
+                    </span>
+                    <span class="font-mono text-sm font-semibold" style={{ color: SP.znnInk }}>
+                      ZNN
+                    </span>
+                    <span class="font-metric text-xs" style={{ color: SP.faint }}>
+                      {mask('$746.79')}
+                    </span>
+                  </div>
+
+                  <div class="mt-1 flex items-baseline gap-2 text-sm">
+                    <span class="font-metric font-medium" style={{ color: SP.dim }}>
+                      {mask('12,880')}
+                    </span>
+                    <span class="font-mono text-xs font-semibold" style={{ color: SP.qsrInk }}>
+                      QSR
+                    </span>
+                    <span class="font-metric text-xs" style={{ color: SP.faint }}>
+                      {mask('$399.28')}
+                    </span>
+                  </div>
+
+                  <div class="mt-1 font-metric text-xs" style={{ color: SP.dim }}>
+                    ≈ {mask('$1,146.07')}
+                  </div>
+                </div>
+
+                {/* Inline Plasma Meter */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('plasma')}
+                  class="lg:mx-auto w-full lg:w-52 text-left rounded-[8px] p-2 -m-2 transition-colors cursor-pointer"
+                  title="Inspect Plasma tab"
+                >
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.08em]"
+                    style={{ color: SP.faint }}
+                  >
+                    <span>Plasma</span>
+                    <span>High</span>
+                  </div>
+                  <div
+                    class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: SP.line }}
+                  >
+                    <div class="h-full w-[68%] rounded-full plasma-bar-flow" />
+                  </div>
+                  <div class="mt-1.5 text-xs" style={{ color: SP.dim }}>
+                    Enough for about 4 instant sends
+                  </div>
+                </button>
+
+                {/* Action Pills */}
+                <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
                   <button
                     type="button"
-                    onClick={() => setActiveTab('plasma')}
-                    class="lg:mx-auto w-full lg:w-52 text-left rounded-[8px] p-2 -m-2 transition-colors cursor-pointer"
-                    title="Inspect Plasma tab"
+                    onClick={() =>
+                      triggerToast('Feeless send ready · 0 ZNN gas fee via Plasma')
+                    }
+                    class="btn-primary btn-primary-sm"
                   >
-                    <div
-                      class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.08em]"
-                      style={{ color: palette.faint }}
-                    >
-                      <span>Plasma</span>
-                      <span>High</span>
-                    </div>
-                    <div
-                      class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full"
-                      style={{ backgroundColor: palette.line }}
-                    >
-                      <div class="h-full w-[68%] rounded-full plasma-bar-flow" />
-                    </div>
-                    <div class="mt-1.5 text-xs" style={{ color: palette.dim }}>
-                      Enough for about 4 instant sends
-                    </div>
+                    <ArrowUpRight size={14} strokeWidth={2.2} />
+                    Send
                   </button>
-
-                  {/* Action Pills */}
-                  <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerToast('Feeless send ready · 0 ZNN gas fee via Plasma')
-                      }
-                      class="btn-primary btn-primary-sm"
-                    >
-                      <ArrowUpRight size={14} strokeWidth={2.2} />
-                      Send
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerToast('Receiving address z1qq9n…g0mq copied')
-                      }
-                      class="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer"
-                      style={{
-                        backgroundColor: palette.card2,
-                        border: `1px solid ${palette.line}`,
-                        color: palette.fg,
-                      }}
-                    >
-                      <ArrowDownLeft size={14} strokeWidth={2} />
-                      Receive
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerToast('Zap sends instant ZNN + encrypted memo feelessly')
-                      }
-                      class="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer"
-                      style={{
-                        backgroundColor: palette.card2,
-                        border: `1px solid ${palette.line}`,
-                        color: palette.fg,
-                      }}
-                    >
-                      <Zap size={13} strokeWidth={2} />
-                      Zap
-                    </button>
-                  </div>
-                </div>
-
-                {/* Lower Split: Activity + Side Cards */}
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
-                  {/* Recent Activity */}
-                  <div
-                    class="lg:col-span-8 rounded-[10px] overflow-hidden flex flex-col"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerToast('Receiving address z1qq9n…g0mq copied')
+                    }
+                    class="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer"
                     style={{
-                      backgroundColor: palette.card,
-                      border: `1px solid ${palette.line}`,
+                      backgroundColor: SP.card2,
+                      border: `1px solid ${SP.line}`,
+                      color: SP.fg,
                     }}
                   >
-                    <div
-                      class="flex items-center justify-between px-4 py-2.5 text-xs font-semibold"
-                      style={{ borderBottom: `1px solid ${palette.line}` }}
-                    >
-                      <span>Activity</span>
-                      <span
-                        class="rounded-full px-2.5 py-0.5 font-normal text-[11px]"
-                        style={{
-                          border: `1px solid ${palette.line}`,
-                          color: palette.dim,
-                        }}
-                      >
-                        All addresses
-                      </span>
-                    </div>
-
-                    <div class="divide-y text-xs overflow-x-auto" style={{ borderColor: palette.line }}>
-                      {[
-                        {
-                          type: 'Zap',
-                          who: 'z1qz8v…k3ey',
-                          amount: '+ 1 ZNN',
-                          time: '2 min',
-                          incoming: true,
-                          fee: '0 fee',
-                        },
-                        {
-                          type: 'Received',
-                          who: 'z1qz8v…k3ey',
-                          amount: '+ 250 ZNN',
-                          time: '4 min',
-                          incoming: true,
-                          fee: '0 fee',
-                        },
-                        {
-                          type: 'Sent',
-                          who: 'Alice z1qr4p…9d2a',
-                          amount: '- 12.5 ZNN',
-                          time: '55 min',
-                          incoming: false,
-                          fee: '0 fee',
-                        },
-                        {
-                          type: 'Fused',
-                          who: 'Plasma, Address 2',
-                          amount: '- 120 QSR',
-                          time: '1 d',
-                          incoming: false,
-                          fee: 'Refundable',
-                        },
-                        {
-                          type: 'Reward',
-                          who: 'Delegation, dev1',
-                          amount: '+ 1.072 ZNN',
-                          time: '1 d',
-                          incoming: true,
-                          fee: 'Claimed',
-                        },
-                      ].map((tx) => (
-                        <div
-                          key={`${tx.type}-${tx.time}`}
-                          class="grid grid-cols-[82px_1fr_auto_52px] items-center gap-3 px-4 py-2.5"
-                          style={{ borderColor: palette.line }}
-                        >
-                          <span
-                            class="font-medium inline-flex items-center gap-1.5"
-                            style={{ color: tx.incoming ? palette.znnInk : palette.dim }}
-                          >
-                            {tx.type === 'Zap' ? (
-                              <Zap size={12} />
-                            ) : tx.incoming ? (
-                              <ArrowDownLeft size={12} />
-                            ) : (
-                              <ArrowUpRight size={12} />
-                            )}
-                            {tx.type}
-                          </span>
-                          <span class="font-mono truncate" style={{ color: palette.dim }}>
-                            {tx.who}
-                          </span>
-                          <span class="font-metric font-medium text-right whitespace-nowrap">
-                            {mask(tx.amount)}
-                          </span>
-                          <span class="font-metric text-right" style={{ color: palette.faint }}>
-                            {tx.time}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Right Rail Cards: To Collect + Pending + Tokens */}
-                  <div class="lg:col-span-4 flex flex-col gap-3">
-                    <div
-                      class="rounded-[10px] p-3.5 flex items-center justify-between gap-2"
-                      style={{
-                        backgroundColor: palette.card,
-                        border: `1px solid ${palette.line}`,
-                      }}
-                    >
-                      <div class="min-w-0">
-                        <div class="text-xs font-semibold">To collect</div>
-                        <div class="mt-0.5 font-metric text-[11px] truncate" style={{ color: palette.dim }}>
-                          {collected ? '0 ZNN · 0 QSR' : mask('3.214 ZNN · 18.4 QSR')}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={collected}
-                        onClick={() => {
-                          setCollected(true);
-                          triggerToast('Collected 3.214 ZNN + 18.4 QSR feelessly');
-                        }}
-                        class="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-opacity cursor-pointer disabled:opacity-50"
-                        style={{
-                          backgroundColor: palette.card2,
-                          border: `1px solid ${palette.line}`,
-                          color: collected ? palette.znnInk : palette.fg,
-                        }}
-                      >
-                        {collected ? 'Collected' : 'Collect all'}
-                      </button>
-                    </div>
-
-                    <div
-                      class="rounded-[10px] p-3.5"
-                      style={{
-                        backgroundColor: palette.card,
-                        border: `1px solid ${palette.line}`,
-                      }}
-                    >
-                      <div class="flex items-center justify-between text-xs font-semibold mb-2">
-                        <span>
-                          Pending <span class="font-mono text-[11px] font-normal ml-1" style={{ color: palette.faint }}>1</span>
-                        </span>
-                      </div>
-                      <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="inline-flex items-center gap-1.5 truncate" style={{ color: palette.dim }}>
-                          <Send size={12} />
-                          Sending {mask('12.5 ZNN')}
-                        </span>
-                        <span
-                          class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0"
-                          style={{
-                            backgroundColor: 'rgba(0, 97, 235, 0.16)',
-                            color: palette.qsrInk,
-                          }}
-                        >
-                          <Clock size={11} />
-                          momentum
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      class="rounded-[10px] p-3.5 flex-1"
-                      style={{
-                        backgroundColor: palette.card,
-                        border: `1px solid ${palette.line}`,
-                      }}
-                    >
-                      <div class="flex items-center justify-between text-xs font-semibold mb-2">
-                        <span>
-                          ZTS Tokens{' '}
-                          <span class="font-mono text-[11px] font-normal ml-1" style={{ color: palette.faint }}>
-                            3
-                          </span>
-                        </span>
-                      </div>
-                      <div class="space-y-1.5 text-xs">
-                        {[
-                          { sym: 'PP', color: '#f91690', bal: '40' },
-                          { sym: 'WBTC', color: '#717671', bal: '0.0021' },
-                          { sym: 'ZNN-ETH LP', color: '#0061eb', bal: '12.4' },
-                        ].map((tok) => (
-                          <div key={tok.sym} class="flex items-center justify-between">
-                            <span class="inline-flex items-center gap-2">
-                              <span
-                                class="inline-flex h-5 w-5 items-center justify-center rounded-full font-mono text-[9px] font-bold text-white"
-                                style={{ backgroundColor: tok.color }}
-                              >
-                                {tok.sym[0]}
-                              </span>
-                              <span style={{ color: palette.dim }}>{tok.sym}</span>
-                            </span>
-                            <span class="font-metric">{mask(tok.bal)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                    <ArrowDownLeft size={14} strokeWidth={2} />
+                    Receive
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerToast('Zap sends instant ZNN + encrypted memo feelessly')
+                    }
+                    class="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: SP.card2,
+                      border: `1px solid ${SP.line}`,
+                      color: SP.fg,
+                    }}
+                  >
+                    <Zap size={13} strokeWidth={2} />
+                    Zap
+                  </button>
                 </div>
               </div>
-            )}
 
-            {/* ==================== TAB 2: PLASMA ==================== */}
-            {activeTab === 'plasma' && (
+              {/* Lower Split: Activity + Side Cards */}
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
-                {/* Left Plasma Orb Card */}
+                {/* Recent Activity */}
                 <div
-                  class="lg:col-span-4 rounded-[10px] p-5 flex flex-col items-center justify-between text-center"
+                  class="lg:col-span-8 rounded-[10px] overflow-hidden flex flex-col"
                   style={{
-                    backgroundColor: palette.card,
-                    border: `1px solid ${palette.line}`,
+                    backgroundColor: SP.card,
+                    border: `1px solid ${SP.line}`,
                   }}
                 >
-                  <div class="w-full flex flex-col items-center pt-2">
-                    <div class="relative flex h-24 w-24 items-center justify-center">
-                      <span
-                        class="pointer-events-none absolute inset-1 rounded-full blur-lg motion-safe:animate-pulse"
-                        style={{
-                          background:
-                            'radial-gradient(circle, rgba(225, 22, 138, 0.9) 0%, rgba(0, 97, 235, 0.55) 54%, transparent 74%)',
-                          opacity: 0.95,
-                        }}
-                      />
-                      <Zap
-                        size={32}
-                        strokeWidth={1.9}
-                        class="relative text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.35)]"
-                      />
-                    </div>
-                    <div class="mt-2 font-metric text-2xl font-medium">
-                      {totalPlasma.toLocaleString('en-US')}
-                    </div>
-                    <div
-                      class="mt-1 font-mono text-[10px] uppercase tracking-[0.08em]"
-                      style={{ color: palette.faint }}
+                  <div
+                    class="flex items-center justify-between px-4 py-2.5 text-xs font-semibold"
+                    style={{ borderBottom: `1px solid ${SP.line}` }}
+                  >
+                    <span>Activity</span>
+                    <span
+                      class="rounded-full px-2.5 py-0.5 font-normal text-[11px]"
+                      style={{
+                        border: `1px solid ${SP.line}`,
+                        color: SP.dim,
+                      }}
                     >
-                      Plasma · High
-                    </div>
-                    <div
-                      class="mt-4 h-1.5 w-full overflow-hidden rounded-full"
-                      style={{ backgroundColor: palette.line }}
-                    >
-                      <div class="h-full w-[72%] rounded-full plasma-bar-flow" />
-                    </div>
-                    <div
-                      class="mt-2 flex w-full items-center justify-between text-[11px]"
-                      style={{ color: palette.dim }}
-                    >
-                      <span>
-                        Fused <strong class="font-metric">{totalFusedQsr}</strong> QSR
-                      </span>
-                      <span class="font-metric">
-                        ~{Math.floor(totalPlasma / 21000)} sends
-                      </span>
-                    </div>
+                      All addresses
+                    </span>
                   </div>
 
-                  <div
-                    class="mt-5 w-full pt-3 space-y-2 text-left text-[11px]"
-                    style={{ borderTop: `1px solid ${palette.line}` }}
-                  >
-                    <div class="font-semibold text-xs mb-1.5">Other addresses</div>
+                  <div class="divide-y text-xs overflow-x-auto" style={{ borderColor: SP.line }}>
                     {[
-                      { label: 'Address 1', pct: '74%', level: 'HIGH', col: palette.dim },
-                      { label: 'Address 3', pct: '0%', level: 'NONE', col: palette.faint },
-                      { label: 'Address 4', pct: '18%', level: 'LOW', col: palette.warnInk },
-                    ].map((a) => (
-                      <div key={a.label} class="grid grid-cols-[72px_1fr_36px] items-center gap-2">
-                        <span style={{ color: palette.dim }}>{a.label}</span>
-                        <div class="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: palette.line }}>
-                          <div
-                            class="h-full rounded-full"
-                            style={{ width: a.pct, backgroundColor: '#0061eb' }}
-                          />
-                        </div>
-                        <span class="font-mono text-[10px] text-right" style={{ color: a.col }}>
-                          {a.level}
+                      {
+                        type: 'Zap',
+                        who: 'z1qz8v…k3ey',
+                        amount: '+ 1 ZNN',
+                        time: '2 min',
+                        incoming: true,
+                      },
+                      {
+                        type: 'Received',
+                        who: 'z1qz8v…k3ey',
+                        amount: '+ 250 ZNN',
+                        time: '4 min',
+                        incoming: true,
+                      },
+                      {
+                        type: 'Sent',
+                        who: 'Alice z1qr4p…9d2a',
+                        amount: '- 12.5 ZNN',
+                        time: '55 min',
+                        incoming: false,
+                      },
+                      {
+                        type: 'Fused',
+                        who: 'Plasma, Address 2',
+                        amount: '- 120 QSR',
+                        time: '1 d',
+                        incoming: false,
+                      },
+                      {
+                        type: 'Reward',
+                        who: 'Delegation, dev1',
+                        amount: '+ 1.072 ZNN',
+                        time: '1 d',
+                        incoming: true,
+                      },
+                    ].map((tx) => (
+                      <div
+                        key={`${tx.type}-${tx.time}`}
+                        class="grid grid-cols-[82px_1fr_auto_52px] items-center gap-3 px-4 py-2.5"
+                        style={{ borderColor: SP.line }}
+                      >
+                        <span
+                          class="font-medium inline-flex items-center gap-1.5"
+                          style={{ color: tx.incoming ? SP.znnInk : SP.dim }}
+                        >
+                          {tx.type === 'Zap' ? (
+                            <Zap size={12} />
+                          ) : tx.incoming ? (
+                            <ArrowDownLeft size={12} />
+                          ) : (
+                            <ArrowUpRight size={12} />
+                          )}
+                          {tx.type}
+                        </span>
+                        <span class="font-mono truncate" style={{ color: SP.dim }}>
+                          {tx.who}
+                        </span>
+                        <span class="font-metric font-medium text-right whitespace-nowrap">
+                          {mask(tx.amount)}
+                        </span>
+                        <span class="font-metric text-right" style={{ color: SP.faint }}>
+                          {tx.time}
                         </span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Right Fuse Panel + Fused Entries Table */}
-                <div class="lg:col-span-8 flex flex-col gap-3">
-                  {/* Top Summary Strip */}
+                {/* Right Rail Cards: To Collect + Pending + Tokens */}
+                <div class="lg:col-span-4 flex flex-col gap-3">
                   <div
-                    class="rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                    class="rounded-[10px] p-3.5 flex items-center justify-between gap-2"
                     style={{
-                      backgroundColor: palette.card,
-                      border: `1px solid ${palette.line}`,
+                      backgroundColor: SP.card,
+                      border: `1px solid ${SP.line}`,
                     }}
                   >
-                    <div class="flex flex-wrap items-center gap-6">
-                      <div>
-                        <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                          Available
-                        </div>
-                        <div class="font-metric text-base font-medium">
-                          12,880{' '}
-                          <span class="font-mono text-xs font-semibold" style={{ color: palette.qsrInk }}>
-                            QSR
-                          </span>
-                        </div>
-                      </div>
-                      <div>
-                        <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                          Fused by you
-                        </div>
-                        <div class="font-metric text-base font-medium">
-                          {totalFusedQsr}{' '}
-                          <span class="font-mono text-xs font-semibold" style={{ color: palette.qsrInk }}>
-                            QSR
-                          </span>{' '}
-                          <span class="font-sans text-xs font-normal" style={{ color: palette.dim }}>
-                            in {fuses.length} entries
-                          </span>
-                        </div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold">To collect</div>
+                      <div class="mt-0.5 font-metric text-[11px] truncate" style={{ color: SP.dim }}>
+                        {collected ? '0 ZNN · 0 QSR' : mask('3.214 ZNN · 18.4 QSR')}
                       </div>
                     </div>
-
                     <button
                       type="button"
-                      onClick={() => setFuseFormOpen((prev) => !prev)}
-                      class="btn-primary btn-primary-sm"
+                      disabled={collected}
+                      onClick={() => {
+                        setCollected(true);
+                        triggerToast('Collected 3.214 ZNN + 18.4 QSR feelessly');
+                      }}
+                      class="shrink-0 rounded-full min-h-[32px] px-3 py-1.5 text-[11px] font-semibold transition-opacity cursor-pointer disabled:opacity-50"
+                      style={{
+                        backgroundColor: SP.card2,
+                        border: `1px solid ${SP.line}`,
+                        color: collected ? SP.znnInk : SP.fg,
+                      }}
                     >
-                      <Zap size={13} strokeWidth={2.2} />
-                      {fuseFormOpen ? 'Close' : 'Fuse'}
+                      {collected ? 'Collected' : 'Collect all'}
                     </button>
                   </div>
 
-                  {/* Collapsible Fuse Form (Syrius 22-plasma-fuse pattern) */}
-                  {fuseFormOpen && (
-                    <div
-                      class="rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3"
-                      style={{
-                        backgroundColor: palette.card2,
-                        border: `1px solid ${palette.line}`,
-                      }}
-                    >
-                      <div class="space-y-0.5">
-                        <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                          Simulate Fusion · Address 2
-                        </div>
-                        <div class="text-xs" style={{ color: palette.dim }}>
-                          Fuse <strong class="font-metric" style={{ color: palette.fg }}>100 QSR</strong> for +210,000 regenerating Plasma. Cancelable after 10h.
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleSimulateFuse}
-                        class="btn-primary btn-primary-sm"
-                      >
-                        Fuse 100 QSR
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Fused Entries Table */}
                   <div
-                    class="rounded-[10px] overflow-hidden flex-1"
+                    class="rounded-[10px] p-3.5"
                     style={{
-                      backgroundColor: palette.card,
-                      border: `1px solid ${palette.line}`,
+                      backgroundColor: SP.card,
+                      border: `1px solid ${SP.line}`,
                     }}
                   >
-                    <div
-                      class="flex items-center justify-between px-4 py-2.5 text-xs font-semibold"
-                      style={{ borderBottom: `1px solid ${palette.line}` }}
-                    >
+                    <div class="flex items-center justify-between text-xs font-semibold mb-2">
                       <span>
-                        Fused{' '}
-                        <span class="font-mono text-[11px] font-normal ml-1" style={{ color: palette.faint }}>
-                          {fuses.length}
-                        </span>
-                      </span>
-                      <span class="text-[11px] font-normal" style={{ color: palette.dim }}>
-                        Refundable after 10h lock
+                        Pending <span class="font-mono text-[11px] font-normal ml-1" style={{ color: SP.faint }}>1</span>
                       </span>
                     </div>
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <span class="inline-flex items-center gap-1.5 truncate" style={{ color: SP.dim }}>
+                        <Send size={12} />
+                        Sending {mask('12.5 ZNN')}
+                      </span>
+                      <span
+                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0"
+                        style={{
+                          backgroundColor: SP.qsrTint,
+                          color: SP.qsrInk,
+                        }}
+                      >
+                        <Clock size={11} />
+                        momentum
+                      </span>
+                    </div>
+                  </div>
 
-                    <div class="overflow-x-auto">
-                      <table class="w-full text-left text-xs border-collapse">
-                        <thead>
-                          <tr
-                            class="font-mono text-[10px] uppercase tracking-[0.08em]"
-                            style={{
-                              color: palette.faint,
-                              borderBottom: `1px solid ${palette.line}`,
-                            }}
-                          >
-                            <th class="px-4 py-2 font-normal">Amount</th>
-                            <th class="px-4 py-2 font-normal">Beneficiary</th>
-                            <th class="px-4 py-2 font-normal">Expires</th>
-                            <th class="px-4 py-2 font-normal text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {fuses.map((entry) => (
-                            <tr
-                              key={entry.id}
-                              style={{ borderBottom: `1px solid ${palette.line}` }}
+                  <div
+                    class="rounded-[10px] p-3.5 flex-1"
+                    style={{
+                      backgroundColor: SP.card,
+                      border: `1px solid ${SP.line}`,
+                    }}
+                  >
+                    <div class="flex items-center justify-between text-xs font-semibold mb-2">
+                      <span>
+                        ZTS Tokens{' '}
+                        <span class="font-mono text-[11px] font-normal ml-1" style={{ color: SP.faint }}>
+                          3
+                        </span>
+                      </span>
+                    </div>
+                    <div class="space-y-1.5 text-xs">
+                      {[
+                        { sym: 'PP', color: SP.pink, bal: '40' },
+                        { sym: 'WBTC', color: SP.faint, bal: '0.0021' },
+                        { sym: 'ZNN-ETH LP', color: SP.blue, bal: '12.4' },
+                      ].map((tok) => (
+                        <div key={tok.sym} class="flex items-center justify-between">
+                          <span class="inline-flex items-center gap-2">
+                            <span
+                              class="inline-flex h-5 w-5 items-center justify-center rounded-full font-mono text-[9px] font-bold text-white"
+                              style={{ backgroundColor: tok.color }}
                             >
-                              <td class="px-4 py-2.5 font-metric font-medium whitespace-nowrap">
-                                {entry.amount} QSR
-                              </td>
-                              <td class="px-4 py-2.5 whitespace-nowrap" style={{ color: palette.dim }}>
-                                <span>{entry.beneficiary}</span>
-                                {entry.tag && (
-                                  <span
-                                    class="ml-2 rounded-full px-2 py-0.5 font-mono text-[10px]"
-                                    style={{
-                                      border: `1px solid ${palette.line}`,
-                                      color: palette.faint,
-                                    }}
-                                  >
-                                    {entry.tag}
-                                  </span>
-                                )}
-                              </td>
-                              <td class="px-4 py-2.5 whitespace-nowrap">
-                                {entry.status === 'cancelable' ? (
-                                  <span
-                                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                                    style={{
-                                      backgroundColor: 'rgba(0, 213, 87, 0.14)',
-                                      color: palette.znnInk,
-                                    }}
-                                  >
-                                    <Check size={11} />
-                                    {entry.expires}
-                                  </span>
-                                ) : (
-                                  <span
-                                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium font-metric"
-                                    style={{
-                                      backgroundColor: 'rgba(0, 97, 235, 0.14)',
-                                      color: palette.qsrInk,
-                                    }}
-                                  >
-                                    <Lock size={10} />
-                                    {entry.expires}
-                                  </span>
-                                )}
-                              </td>
-                              <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  disabled={entry.status === 'locked'}
-                                  onClick={() => {
-                                    setFuses((prev) => prev.filter((f) => f.id !== entry.id));
-                                    triggerToast(`Reclaimed ${entry.amount} QSR back to available balance`);
-                                  }}
-                                  class="rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-default"
-                                  style={{
-                                    backgroundColor: palette.card2,
-                                    border: `1px solid ${palette.line}`,
-                                    color: palette.fg,
-                                  }}
-                                >
-                                  Cancel
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                              {tok.sym[0]}
+                            </span>
+                            <span style={{ color: SP.dim }}>{tok.sym}</span>
+                          </span>
+                          <span class="font-metric">{mask(tok.bal)}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
               </div>
-            )}
+            </div>
 
-            {/* ==================== TAB 3: PILLARS ==================== */}
-            {activeTab === 'pillars' && (
-              <div class="flex flex-1 flex-col gap-3">
-                {/* Delegation Strip */}
+            {/* ==================== TAB 2: PLASMA ==================== */}
+            <div
+              id="syrius-panel-plasma"
+              role="tabpanel"
+              aria-labelledby="syrius-tab-plasma"
+              tabIndex={0}
+              hidden={activeTab !== 'plasma'}
+              class={activeTab === 'plasma' ? 'grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1' : 'hidden'}
+            >
+              {/* Left Plasma Orb Card */}
+              <div
+                class="lg:col-span-4 rounded-[10px] p-5 flex flex-col items-center justify-between text-center"
+                style={{
+                  backgroundColor: SP.card,
+                  border: `1px solid ${SP.line}`,
+                }}
+              >
+                <div class="w-full flex flex-col items-center pt-2">
+                  <div class="relative flex h-24 w-24 items-center justify-center">
+                    <span
+                      class="pointer-events-none absolute inset-1 rounded-full blur-lg motion-safe:animate-pulse"
+                      style={{
+                        background: SP.orbBg,
+                        opacity: 0.95,
+                      }}
+                    />
+                    <Zap
+                      size={32}
+                      strokeWidth={1.9}
+                      class="relative text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.35)]"
+                    />
+                  </div>
+                  <div class="mt-2 font-metric text-2xl font-medium">
+                    {totalPlasma.toLocaleString('en-US')}
+                  </div>
+                  <div
+                    class="mt-1 font-mono text-[10px] uppercase tracking-[0.08em]"
+                    style={{ color: SP.faint }}
+                  >
+                    Plasma · High
+                  </div>
+                  <div
+                    class="mt-4 h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: SP.line }}
+                  >
+                    <div class="h-full w-[72%] rounded-full plasma-bar-flow" />
+                  </div>
+                  <div
+                    class="mt-2 flex w-full items-center justify-between text-[11px]"
+                    style={{ color: SP.dim }}
+                  >
+                    <span>
+                      Fused <strong class="font-metric">{totalFusedQsr}</strong> QSR
+                    </span>
+                    <span class="font-metric">
+                      ~{Math.floor(totalPlasma / 21000)} sends
+                    </span>
+                  </div>
+                </div>
+
                 <div
-                  class="rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-4"
+                  class="mt-5 w-full pt-3 space-y-2 text-left text-[11px]"
+                  style={{ borderTop: `1px solid ${SP.line}` }}
+                >
+                  <div class="font-semibold text-xs mb-1.5">Other addresses</div>
+                  {[
+                    { label: 'Address 1', pct: '74%', level: 'HIGH', col: SP.dim },
+                    { label: 'Address 3', pct: '0%', level: 'NONE', col: SP.faint },
+                    { label: 'Address 4', pct: '18%', level: 'LOW', col: SP.warnInk },
+                  ].map((a) => (
+                    <div key={a.label} class="grid grid-cols-[72px_1fr_36px] items-center gap-2">
+                      <span style={{ color: SP.dim }}>{a.label}</span>
+                      <div class="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: SP.line }}>
+                        <div
+                          class="h-full rounded-full"
+                          style={{ width: a.pct, backgroundColor: SP.blue }}
+                        />
+                      </div>
+                      <span class="font-mono text-[10px] text-right" style={{ color: a.col }}>
+                        {a.level}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right Fuse Panel + Fused Entries Table */}
+              <div class="lg:col-span-8 flex flex-col gap-3">
+                {/* Top Summary Strip */}
+                <div
+                  class="rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                   style={{
-                    backgroundColor: palette.card,
-                    border: `1px solid ${palette.line}`,
+                    backgroundColor: SP.card,
+                    border: `1px solid ${SP.line}`,
                   }}
                 >
                   <div class="flex flex-wrap items-center gap-6">
                     <div>
-                      <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                        Delegated to
+                      <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                        Available
                       </div>
-                      <div class="mt-0.5 text-sm font-semibold">
-                        {delegatedPillar}{' '}
-                        <span class="font-metric text-xs font-normal" style={{ color: palette.dim }}>
-                          · 1,204.5 ZNN weight
+                      <div class="font-metric text-base font-medium">
+                        12,880{' '}
+                        <span class="font-mono text-xs font-semibold" style={{ color: SP.qsrInk }}>
+                          QSR
                         </span>
                       </div>
                     </div>
                     <div>
-                      <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                        To collect
+                      <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                        Fused by you
                       </div>
-                      <div class="mt-0.5 font-metric text-sm font-medium">
-                        {collected ? '0' : '3.214'}{' '}
-                        <span class="font-mono text-xs font-semibold" style={{ color: palette.znnInk }}>
-                          ZNN
+                      <div class="font-metric text-base font-medium">
+                        {totalFusedQsr}{' '}
+                        <span class="font-mono text-xs font-semibold" style={{ color: SP.qsrInk }}>
+                          QSR
+                        </span>{' '}
+                        <span class="font-sans text-xs font-normal" style={{ color: SP.dim }}>
+                          in {fuses.length} entries
                         </span>
                       </div>
                     </div>
@@ -1157,52 +1023,61 @@ export default function SyriusShowcase({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setCollected(true);
-                      triggerToast('Delegation rewards collected · 0 ZNN fee');
-                    }}
-                    class="rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: palette.card2,
-                      border: `1px solid ${palette.line}`,
-                      color: palette.fg,
-                    }}
+                    onClick={() => setFuseFormOpen((prev) => !prev)}
+                    class="btn-primary btn-primary-sm"
                   >
-                    {collected ? 'Collected' : 'Collect'}
+                    <Zap size={13} strokeWidth={2.2} />
+                    {fuseFormOpen ? 'Close' : 'Fuse'}
                   </button>
                 </div>
 
-                {/* Expandable Pillars Table */}
+                {/* Collapsible Fuse Form (Syrius 22-plasma-fuse pattern) */}
+                {fuseFormOpen && (
+                  <div
+                    class="rounded-[10px] p-4 flex flex-wrap items-center justify-between gap-3"
+                    style={{
+                      backgroundColor: SP.card2,
+                      border: `1px solid ${SP.line}`,
+                    }}
+                  >
+                    <div class="space-y-0.5">
+                      <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                        Simulate Fusion · Address 2
+                      </div>
+                      <div class="text-xs" style={{ color: SP.dim }}>
+                        Fuse <strong class="font-metric" style={{ color: SP.fg }}>100 QSR</strong> for +210,000 regenerating Plasma. Cancelable after 10h.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSimulateFuse}
+                      class="btn-primary btn-primary-sm"
+                    >
+                      Fuse 100 QSR
+                    </button>
+                  </div>
+                )}
+
+                {/* Fused Entries Table */}
                 <div
                   class="rounded-[10px] overflow-hidden flex-1"
                   style={{
-                    backgroundColor: palette.card,
-                    border: `1px solid ${palette.line}`,
+                    backgroundColor: SP.card,
+                    border: `1px solid ${SP.line}`,
                   }}
                 >
                   <div
-                    class="flex items-center justify-between px-4"
-                    style={{ borderBottom: `1px solid ${palette.line}` }}
+                    class="flex items-center justify-between px-4 py-2.5 text-xs font-semibold"
+                    style={{ borderBottom: `1px solid ${SP.line}` }}
                   >
-                    <div class="flex items-center gap-4 text-xs font-medium">
-                      <span
-                        class="py-2.5 border-b-2"
-                        style={{ borderColor: '#00d557', color: palette.fg }}
-                      >
-                        Pillars{' '}
-                        <span class="font-mono text-[10px] ml-1" style={{ color: palette.faint }}>
-                          97
-                        </span>
+                    <span>
+                      Fused{' '}
+                      <span class="font-mono text-[11px] font-normal ml-1" style={{ color: SP.faint }}>
+                        {fuses.length}
                       </span>
-                      <span class="py-2.5" style={{ color: palette.dim }}>
-                        Sentinels{' '}
-                        <span class="font-mono text-[10px] ml-1" style={{ color: palette.faint }}>
-                          12
-                        </span>
-                      </span>
-                    </div>
-                    <span class="text-[11px] hidden sm:inline" style={{ color: palette.faint }}>
-                      Click any row to inspect producer details
+                    </span>
+                    <span class="text-[11px] font-normal" style={{ color: SP.dim }}>
+                      Refundable after 10h lock
                     </span>
                   </div>
 
@@ -1212,350 +1087,538 @@ export default function SyriusShowcase({
                         <tr
                           class="font-mono text-[10px] uppercase tracking-[0.08em]"
                           style={{
-                            color: palette.faint,
-                            borderBottom: `1px solid ${palette.line}`,
+                            color: SP.faint,
+                            borderBottom: `1px solid ${SP.line}`,
                           }}
                         >
-                          <th class="px-4 py-2 font-normal">Name</th>
-                          <th class="px-4 py-2 font-normal text-right">Weight</th>
-                          <th class="px-4 py-2 font-normal text-right hidden md:table-cell">Shares</th>
-                          <th class="px-4 py-2 font-normal text-right">Uptime</th>
+                          <th class="px-4 py-2 font-normal">Amount</th>
+                          <th class="px-4 py-2 font-normal">Beneficiary</th>
+                          <th class="px-4 py-2 font-normal">Expires</th>
                           <th class="px-4 py-2 font-normal text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {PILLARS_DATA.map((p) => {
-                          const isOpen = expandedPillar === p.name;
-                          const isDelegated = delegatedPillar === p.name;
-                          return (
-                            <Fragment key={p.name}>
-                              <tr
-                                onClick={() => setExpandedPillar(isOpen ? '' : p.name)}
-                                class="cursor-pointer transition-colors"
+                        {fuses.map((entry) => (
+                          <tr
+                            key={entry.id}
+                            style={{ borderBottom: `1px solid ${SP.line}` }}
+                          >
+                            <td class="px-4 py-2.5 font-metric font-medium whitespace-nowrap">
+                              {entry.amount} QSR
+                            </td>
+                            <td class="px-4 py-2.5 whitespace-nowrap" style={{ color: SP.dim }}>
+                              <span>{entry.beneficiary}</span>
+                              {entry.tag && (
+                                <span
+                                  class="ml-2 rounded-full px-2 py-0.5 font-mono text-[10px]"
+                                  style={{
+                                    border: `1px solid ${SP.line}`,
+                                    color: SP.faint,
+                                  }}
+                                >
+                                  {entry.tag}
+                                </span>
+                              )}
+                            </td>
+                            <td class="px-4 py-2.5 whitespace-nowrap">
+                              {entry.status === 'cancelable' ? (
+                                <span
+                                  class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                                  style={{
+                                    backgroundColor: SP.znnTint,
+                                    color: SP.znnInk,
+                                  }}
+                                >
+                                  <Check size={11} />
+                                  {entry.expires}
+                                </span>
+                              ) : (
+                                <span
+                                  class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium font-metric"
+                                  style={{
+                                    backgroundColor: SP.qsrTint,
+                                    color: SP.qsrInk,
+                                  }}
+                                >
+                                  <Lock size={10} />
+                                  {entry.expires}
+                                </span>
+                              )}
+                            </td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                disabled={entry.status === 'locked'}
+                                onClick={() => {
+                                  setFuses((prev) => prev.filter((f) => f.id !== entry.id));
+                                  triggerToast(`Reclaimed ${entry.amount} QSR back to available balance`);
+                                }}
+                                class="rounded-full min-h-[30px] px-3 py-1 text-[11px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-default"
                                 style={{
-                                  backgroundColor: isOpen ? palette.card2 : 'transparent',
-                                  borderTop: `1px solid ${palette.line}`,
+                                  backgroundColor: SP.card2,
+                                  border: `1px solid ${SP.line}`,
+                                  color: SP.fg,
                                 }}
                               >
-                                <td class="px-4 py-2.5 font-medium whitespace-nowrap">
-                                  <button
-                                    type="button"
-                                    aria-expanded={isOpen}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setExpandedPillar(isOpen ? '' : p.name);
-                                    }}
-                                    class="inline-flex items-center gap-2 text-left cursor-pointer"
-                                  >
-                                    {isOpen ? (
-                                      <ChevronDown size={13} style={{ color: palette.faint }} />
-                                    ) : (
-                                      <ChevronRight size={13} style={{ color: palette.faint }} />
-                                    )}
-                                    <span>{p.name}</span>
-                                    {p.isYours && (
-                                      <span
-                                        class="rounded-full px-2 py-0.5 text-[10px] font-medium"
-                                        style={{
-                                          backgroundColor: 'rgba(0, 213, 87, 0.14)',
-                                          color: palette.znnInk,
-                                        }}
-                                      >
-                                        Yours
-                                      </span>
-                                    )}
-                                  </button>
-                                </td>
-                                <td class="px-4 py-2.5 font-metric text-right whitespace-nowrap">
-                                  {p.weight}
-                                </td>
-                                <td class="px-4 py-2.5 font-metric text-right whitespace-nowrap hidden md:table-cell" style={{ color: palette.dim }}>
-                                  {p.shares}
-                                </td>
-                                <td class="px-4 py-2.5 font-metric text-right whitespace-nowrap">
-                                  {p.uptime}
-                                </td>
-                                <td
-                                  class="px-4 py-2.5 text-right whitespace-nowrap"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setDelegatedPillar(p.name);
-                                      triggerToast(`Delegated liquid weight to ${p.name}`);
-                                    }}
-                                    class="rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer"
-                                    style={{
-                                      backgroundColor: isDelegated ? 'rgba(0, 213, 87, 0.14)' : palette.card2,
-                                      border: `1px solid ${isDelegated ? 'transparent' : palette.line}`,
-                                      color: isDelegated ? palette.znnInk : palette.fg,
-                                    }}
-                                  >
-                                    {isDelegated ? 'Delegated' : 'Delegate'}
-                                  </button>
-                                </td>
-                              </tr>
-                              {isOpen && (
-                                <tr style={{ backgroundColor: palette.card2 }}>
-                                  <td colSpan={5} class="px-9 pb-3 pt-0.5">
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[11px]">
-                                      <div class="flex items-center gap-3">
-                                        <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: palette.faint }}>
-                                          Producer
-                                        </span>
-                                        <span class="font-mono" style={{ color: palette.dim }}>
-                                          {p.producer}
-                                        </span>
-                                      </div>
-                                      <div class="flex items-center gap-3">
-                                        <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: palette.faint }}>
-                                          Momentums
-                                        </span>
-                                        <span class="font-metric">{p.momentums}</span>
-                                      </div>
-                                      <div class="flex items-center gap-3">
-                                        <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: palette.faint }}>
-                                          Reward
-                                        </span>
-                                        <span class="font-mono" style={{ color: palette.dim }}>
-                                          {p.reward}
-                                        </span>
-                                      </div>
-                                      <div class="flex items-center gap-3">
-                                        <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: palette.faint }}>
-                                          Registered
-                                        </span>
-                                        <span style={{ color: palette.dim }}>{p.registered}</span>
-                                      </div>
-                                    </div>
-                                  </td>
-                                </tr>
-                              )}
-                            </Fragment>
-                          );
-                        })}
+                                Cancel
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
                 </div>
               </div>
-            )}
+            </div>
+
+            {/* ==================== TAB 3: PILLARS ==================== */}
+            <div
+              id="syrius-panel-pillars"
+              role="tabpanel"
+              aria-labelledby="syrius-tab-pillars"
+              tabIndex={0}
+              hidden={activeTab !== 'pillars'}
+              class={activeTab === 'pillars' ? 'flex flex-1 flex-col gap-3' : 'hidden'}
+            >
+              {/* Delegation Strip */}
+              <div
+                class="rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-4"
+                style={{
+                  backgroundColor: SP.card,
+                  border: `1px solid ${SP.line}`,
+                }}
+              >
+                <div class="flex flex-wrap items-center gap-6">
+                  <div>
+                    <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                      Delegated to
+                    </div>
+                    <div class="mt-0.5 text-sm font-semibold">
+                      {delegatedPillar}{' '}
+                      <span class="font-metric text-xs font-normal" style={{ color: SP.dim }}>
+                        · 1,204.5 ZNN weight
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                      To collect
+                    </div>
+                    <div class="mt-0.5 font-metric text-sm font-medium">
+                      {collected ? '0' : '3.214'}{' '}
+                      <span class="font-mono text-xs font-semibold" style={{ color: SP.znnInk }}>
+                        ZNN
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCollected(true);
+                    triggerToast('Delegation rewards collected · 0 ZNN fee');
+                  }}
+                  class="rounded-full min-h-[34px] px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: SP.card2,
+                    border: `1px solid ${SP.line}`,
+                    color: SP.fg,
+                  }}
+                >
+                  {collected ? 'Collected' : 'Collect'}
+                </button>
+              </div>
+
+              {/* Expandable Pillars Table */}
+              <div
+                class="rounded-[10px] overflow-hidden flex-1"
+                style={{
+                  backgroundColor: SP.card,
+                  border: `1px solid ${SP.line}`,
+                }}
+              >
+                <div
+                  class="flex items-center justify-between px-4"
+                  style={{ borderBottom: `1px solid ${SP.line}` }}
+                >
+                  <div class="flex items-center gap-4 text-xs font-medium">
+                    <span
+                      class="py-2.5 border-b-2"
+                      style={{ borderColor: SP.green, color: SP.fg }}
+                    >
+                      Pillars{' '}
+                      <span class="font-mono text-[10px] ml-1" style={{ color: SP.faint }}>
+                        97
+                      </span>
+                    </span>
+                    <span class="py-2.5" style={{ color: SP.dim }}>
+                      Sentinels{' '}
+                      <span class="font-mono text-[10px] ml-1" style={{ color: SP.faint }}>
+                        12
+                      </span>
+                    </span>
+                  </div>
+                  <span class="text-[11px] hidden sm:inline" style={{ color: SP.faint }}>
+                    Select any row to inspect producer details
+                  </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr
+                        class="font-mono text-[10px] uppercase tracking-[0.08em]"
+                        style={{
+                          color: SP.faint,
+                          borderBottom: `1px solid ${SP.line}`,
+                        }}
+                      >
+                        <th class="px-4 py-2 font-normal">Name</th>
+                        <th class="px-4 py-2 font-normal text-right">Weight</th>
+                        <th class="px-4 py-2 font-normal text-right hidden md:table-cell">Shares</th>
+                        <th class="px-4 py-2 font-normal text-right">Uptime</th>
+                        <th class="px-4 py-2 font-normal text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {PILLARS_DATA.map((p) => {
+                        const isOpen = expandedPillar === p.name;
+                        const isDelegated = delegatedPillar === p.name;
+                        return (
+                          <Fragment key={p.name}>
+                            <tr
+                              onClick={() => setExpandedPillar(isOpen ? '' : p.name)}
+                              class="cursor-pointer transition-colors"
+                              style={{
+                                backgroundColor: isOpen ? SP.card2 : 'transparent',
+                                borderTop: `1px solid ${SP.line}`,
+                              }}
+                            >
+                              <td class="px-4 py-2.5 font-medium whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  aria-expanded={isOpen}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setExpandedPillar(isOpen ? '' : p.name);
+                                  }}
+                                  class="inline-flex items-center gap-2 text-left cursor-pointer"
+                                >
+                                  {isOpen ? (
+                                    <ChevronDown size={13} style={{ color: SP.faint }} />
+                                  ) : (
+                                    <ChevronRight size={13} style={{ color: SP.faint }} />
+                                  )}
+                                  <span>{p.name}</span>
+                                  {p.isYours && (
+                                    <span
+                                      class="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                                      style={{
+                                        backgroundColor: SP.znnTint,
+                                        color: SP.znnInk,
+                                      }}
+                                    >
+                                      Yours
+                                    </span>
+                                  )}
+                                </button>
+                              </td>
+                              <td class="px-4 py-2.5 font-metric text-right whitespace-nowrap">
+                                {p.weight}
+                              </td>
+                              <td class="px-4 py-2.5 font-metric text-right whitespace-nowrap hidden md:table-cell" style={{ color: SP.dim }}>
+                                {p.shares}
+                              </td>
+                              <td class="px-4 py-2.5 font-metric text-right whitespace-nowrap">
+                                {p.uptime}
+                              </td>
+                              <td
+                                class="px-4 py-2.5 text-right whitespace-nowrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDelegatedPillar(p.name);
+                                    triggerToast(`Delegated liquid weight to ${p.name}`);
+                                  }}
+                                  class="rounded-full min-h-[30px] px-3 py-1 text-[11px] font-medium cursor-pointer"
+                                  style={{
+                                    backgroundColor: isDelegated ? SP.znnTint : SP.card2,
+                                    border: `1px solid ${isDelegated ? 'transparent' : SP.line}`,
+                                    color: isDelegated ? SP.znnInk : SP.fg,
+                                  }}
+                                >
+                                  {isDelegated ? 'Delegated' : 'Delegate'}
+                                </button>
+                              </td>
+                            </tr>
+                            {isOpen && (
+                              <tr style={{ backgroundColor: SP.card2 }}>
+                                <td colSpan={5} class="px-9 pb-3 pt-0.5">
+                                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[11px]">
+                                    <div class="flex items-center gap-3">
+                                      <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: SP.faint }}>
+                                        Producer
+                                      </span>
+                                      <span class="font-mono" style={{ color: SP.dim }}>
+                                        {p.producer}
+                                      </span>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                      <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: SP.faint }}>
+                                        Momentums
+                                      </span>
+                                      <span class="font-metric">{p.momentums}</span>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                      <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: SP.faint }}>
+                                        Reward
+                                      </span>
+                                      <span class="font-mono" style={{ color: SP.dim }}>
+                                        {p.reward}
+                                      </span>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                      <span class="font-mono uppercase tracking-[0.06em] w-20" style={{ color: SP.faint }}>
+                                        Registered
+                                      </span>
+                                      <span style={{ color: SP.dim }}>{p.registered}</span>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
 
             {/* ==================== TAB 4: ACCELERATOR-Z ==================== */}
-            {activeTab === 'az' && (
-              <div class="flex flex-1 flex-col gap-3">
-                {/* Fund Strip */}
-                <div
-                  class="rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-                  style={{
-                    backgroundColor: palette.card,
-                    border: `1px solid ${palette.line}`,
-                  }}
-                >
-                  <div class="flex flex-wrap items-center gap-6">
-                    <div>
-                      <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                        On-chain Fund
-                      </div>
-                      <div class="mt-0.5 font-metric text-sm font-medium">
-                        1,000,000{' '}
-                        <span class="font-mono text-xs font-semibold" style={{ color: palette.znnInk }}>
-                          ZNN
-                        </span>{' '}
-                        <span style={{ color: palette.faint }}>·</span> 10,000,000{' '}
-                        <span class="font-mono text-xs font-semibold" style={{ color: palette.qsrInk }}>
-                          QSR
-                        </span>
-                      </div>
+            <div
+              id="syrius-panel-az"
+              role="tabpanel"
+              aria-labelledby="syrius-tab-az"
+              tabIndex={0}
+              hidden={activeTab !== 'az'}
+              class={activeTab === 'az' ? 'flex flex-1 flex-col gap-3' : 'hidden'}
+            >
+              {/* Fund Strip */}
+              <div
+                class="rounded-[10px] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                style={{
+                  backgroundColor: SP.card,
+                  border: `1px solid ${SP.line}`,
+                }}
+              >
+                <div class="flex flex-wrap items-center gap-6">
+                  <div>
+                    <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                      On-chain Fund
                     </div>
-                    <div>
-                      <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: palette.faint }}>
-                        Governance
-                      </div>
-                      <div class="mt-0.5 text-xs" style={{ color: palette.dim }}>
-                        <strong class="font-metric" style={{ color: palette.fg }}>4</strong>{' '}
-                        proposals tracked
-                      </div>
+                    <div class="mt-0.5 font-metric text-sm font-medium">
+                      1,000,000{' '}
+                      <span class="font-mono text-xs font-semibold" style={{ color: SP.znnInk }}>
+                        ZNN
+                      </span>{' '}
+                      <span style={{ color: SP.faint }}>·</span> 10,000,000{' '}
+                      <span class="font-mono text-xs font-semibold" style={{ color: SP.qsrInk }}>
+                        QSR
+                      </span>
                     </div>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      triggerToast('Submit Accelerator-Z proposals directly in Syrius')
-                    }
-                    class="btn-primary btn-primary-sm"
-                  >
-                    <Plus size={14} strokeWidth={2.2} />
-                    Create project
-                  </button>
+                  <div>
+                    <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
+                      Governance
+                    </div>
+                    <div class="mt-0.5 text-xs" style={{ color: SP.dim }}>
+                      <strong class="font-metric" style={{ color: SP.fg }}>4</strong>{' '}
+                      proposals tracked
+                    </div>
+                  </div>
                 </div>
 
-                {/* AZ Proposals Table with 3-Segment Quorum Bars */}
-                <div
-                  class="rounded-[10px] overflow-hidden flex-1"
-                  style={{
-                    backgroundColor: palette.card,
-                    border: `1px solid ${palette.line}`,
-                  }}
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerToast('Submit Accelerator-Z proposals directly in Syrius')
+                  }
+                  class="btn-primary btn-primary-sm"
                 >
-                  <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse">
-                      <thead>
-                        <tr
-                          class="font-mono text-[10px] uppercase tracking-[0.08em]"
-                          style={{
-                            color: palette.faint,
-                            borderBottom: `1px solid ${palette.line}`,
-                          }}
-                        >
-                          <th class="px-4 py-2.5 font-normal">Project</th>
-                          <th class="px-4 py-2.5 font-normal text-right">Budget</th>
-                          <th class="px-4 py-2.5 font-normal">Votes (Y · N · A)</th>
-                          <th class="px-4 py-2.5 font-normal hidden sm:table-cell">Quorum</th>
-                          <th class="px-4 py-2.5 font-normal text-right">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {AZ_PROPOSALS.map((prop) => {
-                          const total = Math.max(1, prop.yes + prop.no + prop.abstain);
-                          const yesPct = (prop.yes / total) * 100;
-                          const noPct = (prop.no / total) * 100;
-                          const absPct = (prop.abstain / total) * 100;
-                          const isOpen = expandedProposal === prop.id;
+                  <Plus size={14} strokeWidth={2.2} />
+                  Create project
+                </button>
+              </div>
 
-                          const statusStyle =
-                            prop.status === 'Accepted'
-                              ? { bg: 'rgba(0, 213, 87, 0.14)', fg: palette.znnInk }
-                              : prop.status === 'Voting'
-                                ? { bg: 'rgba(0, 97, 235, 0.14)', fg: palette.qsrInk }
-                                : { bg: 'rgba(218, 181, 68, 0.16)', fg: palette.warnInk };
+              {/* AZ Proposals Table with 3-Segment Quorum Bars */}
+              <div
+                class="rounded-[10px] overflow-hidden flex-1"
+                style={{
+                  backgroundColor: SP.card,
+                  border: `1px solid ${SP.line}`,
+                }}
+              >
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr
+                        class="font-mono text-[10px] uppercase tracking-[0.08em]"
+                        style={{
+                          color: SP.faint,
+                          borderBottom: `1px solid ${SP.line}`,
+                        }}
+                      >
+                        <th class="px-4 py-2.5 font-normal">Project</th>
+                        <th class="px-4 py-2.5 font-normal text-right">Budget</th>
+                        <th class="px-4 py-2.5 font-normal">Votes (Y · N · A)</th>
+                        <th class="px-4 py-2.5 font-normal hidden sm:table-cell">Quorum</th>
+                        <th class="px-4 py-2.5 font-normal text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {AZ_PROPOSALS.map((prop) => {
+                        const total = Math.max(1, prop.yes + prop.no + prop.abstain);
+                        const yesPct = (prop.yes / total) * 100;
+                        const noPct = (prop.no / total) * 100;
+                        const absPct = (prop.abstain / total) * 100;
+                        const isOpen = expandedProposal === prop.id;
 
-                          return (
-                            <Fragment key={prop.id}>
-                              <tr
-                                onClick={() => setExpandedProposal(isOpen ? '' : prop.id)}
-                                class="cursor-pointer transition-colors"
-                                style={{
-                                  backgroundColor: isOpen ? palette.card2 : 'transparent',
-                                  borderTop: `1px solid ${palette.line}`,
-                                }}
-                              >
-                                <td class="px-4 py-2.5">
-                                  <button
-                                    type="button"
-                                    aria-expanded={isOpen}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setExpandedProposal(isOpen ? '' : prop.id);
-                                    }}
-                                    class="text-left cursor-pointer"
-                                  >
-                                    <div class="font-medium">{prop.title}</div>
-                                    <div class="font-mono text-[10px] mt-0.5" style={{ color: palette.faint }}>
-                                      by {prop.owner} · {prop.age}
-                                    </div>
-                                  </button>
-                                </td>
-                                <td class="px-4 py-2.5 text-right font-metric whitespace-nowrap">
-                                  <div>{prop.znn}</div>
-                                  <div class="text-[10px]" style={{ color: palette.faint }}>
-                                    {prop.qsr}
+                        const statusStyle =
+                          prop.status === 'Accepted'
+                            ? { bg: SP.znnTint, fg: SP.znnInk }
+                            : prop.status === 'Voting'
+                              ? { bg: SP.qsrTint, fg: SP.qsrInk }
+                              : { bg: SP.warnTint, fg: SP.warnInk };
+
+                        return (
+                          <Fragment key={prop.id}>
+                            <tr
+                              onClick={() => setExpandedProposal(isOpen ? '' : prop.id)}
+                              class="cursor-pointer transition-colors"
+                              style={{
+                                backgroundColor: isOpen ? SP.card2 : 'transparent',
+                                borderTop: `1px solid ${SP.line}`,
+                              }}
+                            >
+                              <td class="px-4 py-2.5">
+                                <button
+                                  type="button"
+                                  aria-expanded={isOpen}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setExpandedProposal(isOpen ? '' : prop.id);
+                                  }}
+                                  class="text-left cursor-pointer"
+                                >
+                                  <div class="font-medium">{prop.title}</div>
+                                  <div class="font-mono text-[10px] mt-0.5" style={{ color: SP.faint }}>
+                                    by {prop.owner} · {prop.age}
                                   </div>
-                                </td>
-                                <td class="px-4 py-2.5 whitespace-nowrap">
-                                  <div class="flex items-center gap-2.5">
-                                    {/* Syrius 3-Segment Slim Vote Bar */}
-                                    <div
-                                      class="flex h-1.5 w-24 sm:w-28 overflow-hidden rounded-full"
-                                      style={{ backgroundColor: palette.line }}
-                                      aria-label={`${prop.yes} yes, ${prop.no} no, ${prop.abstain} abstain`}
-                                    >
-                                      <span
-                                        class="h-full"
-                                        style={{ width: `${yesPct}%`, backgroundColor: '#00d557' }}
-                                      />
-                                      <span
-                                        class="h-full"
-                                        style={{ width: `${noPct}%`, backgroundColor: '#f40442' }}
-                                      />
-                                      <span
-                                        class="h-full"
-                                        style={{ width: `${absPct}%`, backgroundColor: '#717671' }}
-                                      />
-                                    </div>
-                                    <span class="font-metric text-[11px]" style={{ color: palette.dim }}>
-                                      {prop.yes} · {prop.no} · {prop.abstain}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td class="px-4 py-2.5 font-metric whitespace-nowrap hidden sm:table-cell">
-                                  {prop.quorumCurrent} of {prop.quorumTarget}
-                                </td>
-                                <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                                  <span
-                                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                                    style={{
-                                      backgroundColor: statusStyle.bg,
-                                      color: statusStyle.fg,
-                                    }}
+                                </button>
+                              </td>
+                              <td class="px-4 py-2.5 text-right font-metric whitespace-nowrap">
+                                <div>{prop.znn}</div>
+                                <div class="text-[10px]" style={{ color: SP.faint }}>
+                                  {prop.qsr}
+                                </div>
+                              </td>
+                              <td class="px-4 py-2.5 whitespace-nowrap">
+                                <div class="flex items-center gap-2.5">
+                                  {/* Syrius 3-Segment Slim Vote Bar */}
+                                  <div
+                                    class="flex h-1.5 w-24 sm:w-28 overflow-hidden rounded-full"
+                                    style={{ backgroundColor: SP.line }}
+                                    aria-label={`${prop.yes} yes, ${prop.no} no, ${prop.abstain} abstain`}
                                   >
-                                    {prop.status === 'Accepted' ? (
-                                      <Check size={11} />
-                                    ) : prop.status === 'Voting' ? (
-                                      <Clock size={11} />
-                                    ) : (
-                                      <Vote size={11} />
-                                    )}
-                                    {prop.status}
+                                    <span
+                                      class="h-full"
+                                      style={{ width: `${yesPct}%`, backgroundColor: SP.green }}
+                                    />
+                                    <span
+                                      class="h-full"
+                                      style={{ width: `${noPct}%`, backgroundColor: SP.errInk }}
+                                    />
+                                    <span
+                                      class="h-full"
+                                      style={{ width: `${absPct}%`, backgroundColor: SP.faint }}
+                                    />
+                                  </div>
+                                  <span class="font-metric text-[11px]" style={{ color: SP.dim }}>
+                                    {prop.yes} · {prop.no} · {prop.abstain}
                                   </span>
+                                </div>
+                              </td>
+                              <td class="px-4 py-2.5 font-metric whitespace-nowrap hidden sm:table-cell">
+                                {prop.quorumCurrent} of {prop.quorumTarget}
+                              </td>
+                              <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                <span
+                                  class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                                  style={{
+                                    backgroundColor: statusStyle.bg,
+                                    color: statusStyle.fg,
+                                  }}
+                                >
+                                  {prop.status === 'Accepted' ? (
+                                    <Check size={11} />
+                                  ) : prop.status === 'Voting' ? (
+                                    <Clock size={11} />
+                                  ) : (
+                                    <Vote size={11} />
+                                  )}
+                                  {prop.status}
+                                </span>
+                              </td>
+                            </tr>
+                            {isOpen && (
+                              <tr style={{ backgroundColor: SP.card2 }}>
+                                <td colSpan={5} class="px-4 pb-3 pt-0.5">
+                                  <p class="text-[11px] leading-relaxed" style={{ color: SP.dim }}>
+                                    {prop.summary}{' '}
+                                    <span class="font-mono ml-1" style={{ color: SP.faint }}>
+                                      ({prop.phases})
+                                    </span>
+                                  </p>
                                 </td>
                               </tr>
-                              {isOpen && (
-                                <tr style={{ backgroundColor: palette.card2 }}>
-                                  <td colSpan={5} class="px-4 pb-3 pt-0.5">
-                                    <p class="text-[11px] leading-relaxed" style={{ color: palette.dim }}>
-                                      {prop.summary}{' '}
-                                      <span class="font-mono ml-1" style={{ color: palette.faint }}>
-                                        ({prop.phases})
-                                      </span>
-                                    </p>
-                                  </td>
-                                </tr>
-                              )}
-                            </Fragment>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            )}
+            </div>
 
             {/* Syrius Bottom Telemetry Status Strip */}
             <div
               class="rounded-[8px] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
               style={{
-                backgroundColor: palette.card,
-                border: `1px solid ${palette.line}`,
-                color: palette.dim,
+                backgroundColor: SP.card,
+                border: `1px solid ${SP.line}`,
+                color: SP.dim,
               }}
             >
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span class="inline-flex items-center gap-2 font-metric" style={{ color: palette.fg }}>
+                <span class="inline-flex items-center gap-2 font-metric" style={{ color: SP.fg }}>
                   <span class="pulse-dot" />
                   #14,281,904
                 </span>
                 <span class="hidden md:inline">Node ws://127.0.0.1:35998</span>
-                <span>Chain 1</span>
+                <span>Sample preview</span>
                 <span class="hidden sm:inline">Peers 23</span>
               </div>
               <div class="flex items-center gap-2">
                 <span
                   class="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: '#0061eb' }}
+                  style={{ backgroundColor: SP.blue }}
                 />
                 <span>0 ZNN fee · Plasma ready</span>
               </div>
@@ -1567,13 +1630,14 @@ export default function SyriusShowcase({
       {/* Transparent Preview Caption */}
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)] px-1">
         <p>
-          Interactive recreation previewing the community Syrius redesign direction with sample wallet data. Official verified desktop binaries (<span class="font-mono text-[var(--fg-secondary)]">{stableTag}</span>) are available below.
+          Interactive mockup previewing the unreleased Syrius redesign direction with sample wallet data. Official desktop downloads below install current stable{' '}
+          <span class="font-mono text-[var(--fg-secondary)]">{stableTag}</span>.
         </p>
         <a
           href="https://syrius.zenon.foo/"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 font-mono text-[var(--qsr-ink)] hover:underline underline-offset-4 shrink-0"
+          class="inline-flex min-h-[32px] items-center gap-1 font-mono text-[var(--qsr-ink)] hover:underline underline-offset-4 shrink-0"
         >
           47-screen redesign preview
           <ExternalLink size={12} strokeWidth={1.8} />

@@ -73,8 +73,8 @@ interface RawGitHubEvent {
 const LIVE_CACHE_KEY = 'zenon_gh_live_v1';
 const LIVE_CACHE_TTL_MS = 15 * 60 * 1000;
 const ORG_EVENTS_URL = 'https://api.github.com/orgs/zenon-network/events?per_page=20';
-const INITIAL_FEED_COUNT = 8;
-const INITIAL_REPO_COUNT_ALL = 6;
+const INITIAL_FEED_COUNT = 6;
+const INITIAL_REPO_COUNT = 4;
 
 const CATEGORY_FILTERS: readonly CategoryFilter[] = ['All', ...GITHUB_CATEGORIES];
 
@@ -468,10 +468,9 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
     return initialSnapshot.repos.filter((repo) => repo.category === category);
   }, [initialSnapshot.repos, category]);
 
-  const visibleRepos =
-    category === 'All' && !showAllRepos
-      ? filteredRepos.slice(0, INITIAL_REPO_COUNT_ALL)
-      : filteredRepos;
+  const visibleRepos = showAllRepos
+    ? filteredRepos
+    : filteredRepos.slice(0, INITIAL_REPO_COUNT);
 
   const liveCommitDelta = useMemo(
     () => liveEvents.filter((e) => e.type === 'commit').length,
@@ -526,13 +525,13 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
   };
 
   return (
-    <div class="space-y-6">
-      {/* Top KPI Strip (.strip-card) */}
-      <div class="strip-card">
-        <div class="strip-card-item flex flex-col justify-between gap-1">
+    <div class="space-y-5 sm:space-y-6">
+      {/* Top KPI Strip — 2x2 compact grid on mobile, 4-column bar on desktop */}
+      <div class="surface-card overflow-hidden grid grid-cols-2 md:grid-cols-4">
+        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4 border-r border-b md:border-b-0 border-[var(--border-subtle)]">
           <span class="text-ledger">Active Repos</span>
           <div class="flex items-baseline gap-2">
-            <span class="font-metric text-2xl font-semibold text-[var(--fg-primary)]">
+            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
               {initialSnapshot.summary.activeReposCount}
             </span>
             <span class="font-mono text-xs text-[var(--znn-ink)]">tracked</span>
@@ -542,10 +541,10 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           </span>
         </div>
 
-        <div class="strip-card-item flex flex-col justify-between gap-1">
+        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]">
           <span class="text-ledger">30d Commits</span>
           <div class="flex items-baseline gap-2">
-            <span class="font-metric text-2xl font-semibold text-[var(--fg-primary)]">
+            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
               {initialSnapshot.summary.commits30d + liveCommitDelta}+
             </span>
             <span class="font-mono text-xs text-[var(--fg-secondary)]">dev / main</span>
@@ -555,10 +554,10 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           </span>
         </div>
 
-        <div class="strip-card-item flex flex-col justify-between gap-1">
+        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4 border-r border-[var(--border-subtle)]">
           <span class="text-ledger">30d Merged PRs</span>
           <div class="flex items-baseline gap-2">
-            <span class="font-metric text-2xl font-semibold text-[var(--fg-primary)]">
+            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
               {initialSnapshot.summary.mergedPRs30d + livePrMergedDelta}+
             </span>
             <span class="font-mono text-xs text-[var(--qsr-ink)]">merged</span>
@@ -568,10 +567,10 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           </span>
         </div>
 
-        <div class="strip-card-item flex flex-col justify-between gap-1">
+        <div class="flex flex-col justify-between gap-1 p-3.5 sm:p-4">
           <span class="text-ledger">Releases Tracked</span>
           <div class="flex items-baseline gap-2">
-            <span class="font-metric text-2xl font-semibold text-[var(--fg-primary)]">
+            <span class="font-metric text-xl sm:text-2xl font-semibold text-[var(--fg-primary)]">
               {initialSnapshot.summary.latestReleasesCount}
             </span>
             <span class="font-mono text-xs text-[var(--znn-ink)]">tagged</span>
@@ -583,7 +582,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
       </div>
 
       {/* Category Filter Pills (.seg) + Live Freshness Status & Refresh Control */}
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div class="overflow-x-auto pb-1 md:pb-0 -mx-1 px-1">
           <div class="seg" role="group" aria-label="Filter GitHub activity by category">
             {CATEGORY_FILTERS.map((cat) => {
@@ -594,7 +593,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                   type="button"
                   aria-pressed={active ? 'true' : 'false'}
                   onClick={() => handleCategoryChange(cat)}
-                  class="seg-btn"
+                  class="seg-btn !min-h-[36px] sm:!min-h-[32px] !px-3"
                 >
                   <span>{cat}</span>
                   <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
@@ -626,7 +625,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
             type="button"
             onClick={() => void fetchLiveEvents(true)}
             disabled={isRefreshing}
-            class="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer disabled:opacity-60"
+            class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer disabled:opacity-60"
             aria-label="Refresh live GitHub activity"
           >
             <RefreshCw
@@ -641,10 +640,10 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
       </div>
 
       {/* Split Layout: Desktop 60/40 (7/5 on 12-col grid), stacks cleanly on mobile */}
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* Left — Engineering Stream */}
         <div class="lg:col-span-7 surface-card overflow-hidden">
-          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <div class="flex items-center gap-2.5">
               <span class="text-ledger">Engineering Stream</span>
               {liveEvents.length > 0 && (
@@ -674,7 +673,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                       href={ev.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="group block px-5 py-3.5 hover:bg-[var(--bg-elevated)] transition-colors no-underline"
+                      class="group block px-4 py-3 sm:px-5 sm:py-3.5 hover:bg-[var(--bg-elevated)] transition-colors no-underline"
                     >
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-2 min-w-0">
@@ -706,11 +705,11 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                         </div>
                       </div>
 
-                      <p class="mt-2 text-sm font-medium leading-snug text-[var(--fg-primary)] group-hover:text-[var(--info)] transition-colors line-clamp-2">
+                      <p class="mt-1.5 sm:mt-2 text-sm font-medium leading-snug text-[var(--fg-primary)] group-hover:text-[var(--info)] transition-colors line-clamp-2">
                         {ev.title}
                       </p>
 
-                      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--fg-muted)]">
+                      <div class="mt-1.5 sm:mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--fg-muted)]">
                         <span class="inline-flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--fg-secondary)]">
                           {ev.authorAvatar ? (
                             <img
@@ -747,7 +746,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           )}
 
           {filteredFeed.length > INITIAL_FEED_COUNT && (
-            <div class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3 flex items-center justify-between">
+            <div class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
               <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
                 {showAllFeed
                   ? `All ${filteredFeed.length} events shown`
@@ -756,7 +755,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
               <button
                 type="button"
                 onClick={() => setShowAllFeed((prev) => !prev)}
-                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[var(--fg-primary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 rounded-full px-3.5 py-2 sm:py-1.5 text-xs font-medium text-[var(--fg-primary)] bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
               >
                 {showAllFeed ? (
                   <>
@@ -775,7 +774,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
         </div>
 
         {/* Right — Active Repositories Grid */}
-        <div class="lg:col-span-5 flex flex-col gap-3.5">
+        <div class="lg:col-span-5 flex flex-col gap-3">
           <div class="flex items-center justify-between px-1">
             <span class="text-ledger">Active Repositories</span>
             <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
@@ -783,7 +782,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
             </span>
           </div>
 
-          <div class="grid grid-cols-1 gap-3">
+          <div class="grid grid-cols-1 gap-2.5 sm:gap-3">
             {visibleRepos.map((repo: GitHubRepoSummary) => {
               const langColor = repo.language
                 ? LANGUAGE_COLORS[repo.language] || 'var(--fg-muted)'
@@ -797,7 +796,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                   href={repo.htmlUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="surface-card surface-card-interactive group block p-4 no-underline"
+                  class="surface-card surface-card-interactive group block p-3.5 sm:p-4 no-underline"
                 >
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
@@ -821,7 +820,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                   </p>
 
                   {/* Tags & Branch Row */}
-                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                  <div class="mt-2.5 sm:mt-3 flex flex-wrap items-center gap-1.5">
                     {repo.latestRelease && (
                       <span
                         class={`chip !h-5 !px-2 !text-[0.6875rem] font-mono ${
@@ -857,7 +856,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                   </div>
 
                   {/* Bottom Meta Row: Language, Stars, Last Push */}
-                  <div class="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[0.75rem] text-[var(--fg-muted)]">
+                  <div class="mt-2.5 sm:mt-3 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-[0.75rem] text-[var(--fg-muted)]">
                     <div class="flex items-center gap-3">
                       {repo.language && (
                         <span class="inline-flex items-center gap-1.5">
@@ -881,11 +880,11 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
             })}
           </div>
 
-          {category === 'All' && filteredRepos.length > INITIAL_REPO_COUNT_ALL && (
+          {filteredRepos.length > INITIAL_REPO_COUNT && (
             <button
               type="button"
               onClick={() => setShowAllRepos((prev) => !prev)}
-              class="surface-card surface-card-interactive flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer"
+              class="surface-card surface-card-interactive flex min-h-[40px] sm:min-h-[36px] items-center justify-center gap-2 py-2.5 px-4 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer"
             >
               {showAllRepos ? (
                 <>
@@ -894,7 +893,9 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                 </>
               ) : (
                 <>
-                  <span>Show all {filteredRepos.length} tracked repositories</span>
+                  <span>
+                    Show all {filteredRepos.length} {category === 'All' ? 'tracked ' : ''}repositories
+                  </span>
                   <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
                 </>
               )}
