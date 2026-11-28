@@ -1,13 +1,98 @@
 ---
-// Phase 2B section stub — Filterable Ecosystem Directory
+import EcosystemDirectory from '../islands/EcosystemDirectory';
+import { LINKS } from '../../data/links';
+
+const COMMUNITY_CHANNELS = [
+  { label: 'Forum', href: LINKS.forumCommunity, meta: 'forum.zenon.org' },
+  { label: 'Dev Forum', href: LINKS.forumDev, meta: 'forum.hypercore.one' },
+  { label: 'Telegram', href: LINKS.telegram, meta: 't.me/zenonnetwork' },
+  { label: 'Discord', href: LINKS.discord, meta: 'Builder Chat' },
+  { label: 'X', href: LINKS.twitter, meta: '@Zenon_Network' },
+  { label: 'GitHub', href: LINKS.githubOrg, meta: 'zenon-network' },
+  { label: 'BitcoinTalk', href: LINKS.bitcointalk, meta: '2019 Heritage' },
+  { label: 'YouTube', href: LINKS.youtube, meta: 'Talks & Demos' },
+] as const;
 ---
 
-<section id="ecosystem" class="border-t border-[var(--border-subtle)] py-16 sm:py-24">
+<section
+  id="ecosystem"
+  class="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-20 sm:py-28"
+  aria-labelledby="ecosystem-heading"
+>
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <p class="text-ledger mb-3">Ecosystem Directory</p>
-    <h2 class="heading-section">Explore the Network of Momentum</h2>
-    <p class="text-lead mt-3 max-w-2xl">
-      Filterable ecosystem directory placeholder.
-    </p>
+    <!-- Section Header -->
+    <div class="max-w-3xl">
+      <p class="text-ledger mb-3">Ecosystem Directory · Verified &amp; Open Source</p>
+      <h2 id="ecosystem-heading" class="heading-section">
+        Explore the Network of Momentum.
+      </h2>
+      <p class="text-lead mt-4">
+        Filter verified wallets, explorers, trustless atomic swaps, multichain bridges, Zeno L2
+        engineering, and open community tools—zero dead placeholders, every link audited live.
+      </p>
+    </div>
+
+    <!-- Interactive Filterable Directory Island -->
+    <EcosystemDirectory client:visible />
+
+    <!-- Fair-Launch Ethos & Community Band -->
+    <div class="ambient-field relative mt-14 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-[var(--shadow-md)]">
+      <div
+        class="dot-matrix-bg pointer-events-none absolute inset-0 opacity-75"
+        aria-hidden="true"
+      ></div>
+
+      <div class="relative z-10 flex flex-col gap-7">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 mb-3">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <p class="text-ledger">Fair-Launch Ethos · Open Community</p>
+          </div>
+          <h3 class="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[var(--fg-primary)] leading-tight">
+            No VC. No pre-mine. Community-driven.
+          </h3>
+          <p class="mt-3 text-sm sm:text-base text-[var(--fg-secondary)] leading-relaxed">
+            Born from Bitcoin’s cypherpunk ethos with zero venture allocation or corporate
+            gatekeepers. Every protocol upgrade, wallet, explorer, bridge, and L2 specification is
+            built openly by independent contributors and funded transparently through Accelerator-Z.
+          </p>
+        </div>
+
+        <!-- Direct Social & Community Pills -->
+        <div
+          class="flex flex-wrap items-center gap-2.5"
+          aria-label="Official Zenon community channels"
+        >
+          {COMMUNITY_CHANNELS.map((channel) => (
+            <a
+              href={channel.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)]/90 px-4 py-2 text-sm font-medium text-[var(--fg-primary)] hover:border-[var(--border-accent)] hover:bg-[var(--bg-hover)] transition-colors"
+            >
+              <span>{channel.label}</span>
+              <span class="hidden sm:inline font-mono text-[0.6875rem] text-[var(--fg-muted)] group-hover:text-[var(--fg-secondary)] transition-colors">
+                {channel.meta}
+              </span>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="text-[var(--fg-muted)] group-hover:text-[var(--znn-ink)] transition-colors"
+                aria-hidden="true"
+              >
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
   </div>
 </section>

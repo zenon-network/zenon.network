@@ -4,119 +4,165 @@ export type EcosystemCategory =
   | 'Wallets'
   | 'Explorers'
   | 'Exchanges & Bridges'
-  | 'Tools & Infrastructure'
-  | 'Community & Governance';
+  | 'L2 & Protocol'
+  | 'Tools & Community';
 
 export const ECOSYSTEM_CATEGORIES: readonly EcosystemCategory[] = [
   'Wallets',
   'Explorers',
   'Exchanges & Bridges',
-  'Tools & Infrastructure',
-  'Community & Governance',
+  'L2 & Protocol',
+  'Tools & Community',
 ] as const;
 
 export type EcosystemBadgeTone = 'znn' | 'qsr' | 'pink' | 'neutral';
+
+export type EcosystemStatus = 'Live' | 'Devnet' | 'Active' | 'R&D';
+
+export type EcosystemIconKey =
+  | 'wallet'
+  | 'globe'
+  | 'puzzle'
+  | 'terminal'
+  | 'compass'
+  | 'activity'
+  | 'arrow-left-right'
+  | 'coins'
+  | 'calculator'
+  | 'server'
+  | 'layers'
+  | 'cpu'
+  | 'book-open'
+  | 'message-square'
+  | 'users'
+  | 'shield'
+  | 'blocks'
+  | 'palette'
+  | 'vote'
+  | 'key-round'
+  | 'wrench'
+  | 'sparkles';
+
+export interface EcosystemQuickLink {
+  label: string;
+  href: string;
+}
 
 export interface EcosystemItem {
   id: string;
   name: string;
   category: EcosystemCategory;
+  status: EcosystemStatus;
   tagline: string;
   description: string;
   url: string;
   repoUrl?: string;
   badge: string;
   badgeTone: EcosystemBadgeTone;
+  tags: readonly string[];
+  quickLinks?: readonly EcosystemQuickLink[];
   logoSrc?: string;
-  iconKey:
-    | 'wallet'
-    | 'globe'
-    | 'puzzle'
-    | 'terminal'
-    | 'compass'
-    | 'activity'
-    | 'arrow-left-right'
-    | 'coins'
-    | 'calculator'
-    | 'server'
-    | 'layers'
-    | 'cpu'
-    | 'book-open'
-    | 'message-square'
-    | 'users'
-    | 'shield'
-    | 'blocks';
+  iconKey: EcosystemIconKey;
   featured?: boolean;
 }
 
 export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
-  // Wallets
+  // =========================================================================
+  // Wallets (5)
+  // =========================================================================
   {
     id: 'syrius-desktop',
     name: 'Syrius Desktop',
     category: 'Wallets',
-    tagline: 'Official cross-platform wallet',
+    status: 'Live',
+    tagline: 'Official cross-platform wallet (v0.2.4 / v0.2.5-rc)',
     description:
-      'Reference desktop wallet for macOS, Windows, and Linux with embedded node mode, Plasma fusion, Pillar delegation, ZTS tokens, and Accelerator-Z governance.',
+      'Reference non-custodial desktop wallet for macOS, Windows, and Linux with embedded node mode, Plasma fusion, Pillar delegation, ZTS tokens, and Accelerator-Z governance.',
     url: LINKS.syriusReleases,
     repoUrl: LINKS.syriusRepo,
-    badge: 'Official',
+    badge: 'Live',
     badgeTone: 'znn',
+    tags: ['wallet', 'desktop', 'official', 'plasma', 'pillars', 'staking'],
     iconKey: 'wallet',
     featured: true,
+  },
+  {
+    id: 'syrius-redesign-preview',
+    name: 'Syrius Redesign Preview',
+    category: 'Wallets',
+    status: 'Active',
+    tagline: 'Next-gen architectural Syrius UI prototype',
+    description:
+      'Interactive showcase of the modernized Syrius desktop design direction featuring dark/light parity, streamlined Plasma controls, and Pillar/AZ workflows.',
+    url: 'https://syrius.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/syrius',
+    badge: 'Active',
+    badgeTone: 'qsr',
+    tags: ['wallet', 'syrius', 'redesign', 'ui', 'preview'],
+    iconKey: 'sparkles',
+  },
+  {
+    id: 'syrius-extension',
+    name: 'Syrius Browser Extension',
+    category: 'Wallets',
+    status: 'Live',
+    tagline: 'Manifest V3 browser & mobile wallet (v0.3.9)',
+    description:
+      'Non-custodial Chrome, Firefox, Android, and iOS wallet injecting the window.zenon dApp provider with Plasma fusion, staking, ZTS management, and operator modes.',
+    url: 'https://github.com/sol-znn/syrius-extension',
+    repoUrl: 'https://github.com/sol-znn/syrius-extension',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['wallet', 'extension', 'mv3', 'browser', 'mobile', 'dapp'],
+    iconKey: 'puzzle',
   },
   {
     id: 'nom-webwallet',
     name: 'NoM Web Wallet',
     category: 'Wallets',
-    tagline: 'Browser wallet & dApp provider',
+    status: 'Live',
+    tagline: 'Browser wallet & WalletConnect signer',
     description:
-      'Open-source web wallet featuring WalletConnect support, in-browser PoW generation, and dApp provider integration.',
+      'Open-source browser wallet supporting WalletConnect sessions, in-browser PoW generation, and direct signing with web zApps and Zeno Console.',
     url: LINKS.webWalletRepo,
     repoUrl: LINKS.webWalletRepo,
-    badge: 'Community',
-    badgeTone: 'qsr',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['wallet', 'web', 'walletconnect', 'browser', 'pow'],
     iconKey: 'globe',
   },
   {
-    id: 'syrius-extension',
-    name: 'Syrius Extension (MV3)',
-    category: 'Wallets',
-    tagline: 'Browser extension wallet',
-    description:
-      'Manifest V3 browser extension enabling direct signing and ZTS interactions with web zApps.',
-    url: LINKS.syriusExtensionRepo,
-    repoUrl: LINKS.syriusExtensionRepo,
-    badge: 'Community',
-    badgeTone: 'qsr',
-    iconKey: 'puzzle',
-  },
-  {
     id: 'go-syrius',
-    name: 'go-syrius',
+    name: 'Go Syrius',
     category: 'Wallets',
-    tagline: 'Go wallet & lightweight client',
+    status: 'Active',
+    tagline: 'Native Go wallet & lightweight client',
     description:
-      'Native Go implementation of a Syrius-compatible client and wallet toolkit for headless and power-user workflows.',
+      'Go implementation of a Syrius-compatible wallet and lightweight client toolkit built for headless operations and power-user automation.',
     url: LINKS.goSyriusRepo,
     repoUrl: LINKS.goSyriusRepo,
-    badge: 'Open Source',
-    badgeTone: 'neutral',
+    badge: 'Active',
+    badgeTone: 'qsr',
+    tags: ['wallet', 'go', 'cli', 'headless', 'client'],
     iconKey: 'terminal',
   },
 
-  // Explorers
+  // =========================================================================
+  // Explorers (6)
+  // =========================================================================
   {
     id: 'zenonhub',
     name: 'Zenon Hub',
     category: 'Explorers',
-    tagline: 'Block explorer, Pillars & AZ tracker',
+    status: 'Live',
+    tagline: 'Mainnet explorer, Pillars & AZ tracker',
     description:
-      'Full-featured NoM explorer tracking live Momentums, Account Blocks, Pillar rankings, ZTS assets, and Accelerator-Z proposals.',
+      'Full-featured Network of Momentum explorer tracking live Momentums, Account Blocks, Pillar rankings, ZTS assets, and Accelerator-Z proposals.',
     url: LINKS.zenonHub,
     repoUrl: 'https://github.com/zenonhub-io/zenonhub',
-    badge: 'Live Mainnet',
+    badge: 'Live',
     badgeTone: 'znn',
+    tags: ['explorer', 'pillars', 'accelerator-z', 'zts', 'mainnet'],
     iconKey: 'compass',
     featured: true,
   },
@@ -124,65 +170,137 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     id: 'explorer-official',
     name: 'Zenon Explorer',
     category: 'Explorers',
-    tagline: 'Official network explorer',
+    status: 'Live',
+    tagline: 'Official zenon.network explorer',
     description:
-      'Inspect real-time Momentums, account chains, embedded contract transactions, and token balances directly on zenon.network.',
+      'Inspect live Momentums, parallel account-chain blocks, embedded contract calls, and token balances directly on explorer.zenon.network.',
     url: LINKS.explorerOfficial,
-    badge: 'Official',
+    badge: 'Live',
     badgeTone: 'znn',
+    tags: ['explorer', 'official', 'momentums', 'mainnet'],
     iconKey: 'activity',
   },
   {
     id: 'explorer-info',
     name: 'Zenon.info Explorer',
     category: 'Explorers',
-    tagline: 'Independent explorer & ecosystem blog',
+    status: 'Live',
+    tagline: 'Independent explorer & technical blog',
     description:
-      'Community-operated explorer and technical blog covering network telemetry, protocol upgrades, and ecosystem deep dives.',
+      'Community-operated mainnet explorer and ecosystem research blog covering network telemetry, protocol upgrades, and validator health.',
     url: LINKS.explorerInfo,
-    badge: 'Community',
-    badgeTone: 'neutral',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['explorer', 'community', 'telemetry', 'blog'],
     iconKey: 'compass',
   },
   {
     id: 'loupe',
-    name: 'Loupe Dual-Ledger',
+    name: 'Loupe Dual-Ledger Pitch',
     category: 'Explorers',
-    tagline: 'SPV verification & architecture demo',
+    status: 'Live',
+    tagline: 'Dual-ledger & SPV verification explainer',
     description:
-      'Interactive explainer showcasing Zenon dual-ledger mechanics and lightweight client SPV header verification.',
+      'Interactive architecture showcase demonstrating how Zenon separates asynchronous account chains from Momentum ordering for lightweight verification.',
     url: LINKS.loupe,
     repoUrl: LINKS.loupeRepo,
-    badge: 'Visualizer',
-    badgeTone: 'qsr',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['visualizer', 'dual-ledger', 'spv', 'architecture'],
     iconKey: 'layers',
   },
-
-  // Exchanges & Bridges
   {
-    id: 'zenon-bridge',
-    name: 'Zenon Bridge',
-    category: 'Exchanges & Bridges',
-    tagline: 'Native NoM ↔ Ethereum bridge',
+    id: 'metronom',
+    name: 'MetroNoM Live Visualizer',
+    category: 'Explorers',
+    status: 'Live',
+    tagline: 'Real-time Momentum & block-lattice visualizer',
     description:
-      'Wrap and unwrap native ZNN and QSR to ERC-20 wZNN and wQSR via Pillar-orchestrated cross-chain threshold signing.',
-    url: LINKS.bridge,
-    repoUrl: LINKS.bridgeHealthRepo,
-    badge: 'Live Bridge',
+      'Open-source live network visualizer rendering Zenon Momentums and account-chain traffic in real time for operators and researchers.',
+    url: LINKS.metroNomRepo,
+    repoUrl: LINKS.metroNomRepo,
+    badge: 'Live',
     badgeTone: 'znn',
+    tags: ['visualizer', 'live', 'momentums', 'telemetry', 'analytics'],
+    iconKey: 'activity',
+  },
+  {
+    id: 'zenon-tools',
+    name: 'Zenon Tools Calculator',
+    category: 'Explorers',
+    status: 'Live',
+    tagline: 'Live Pillar, Sentinel & staking yield calculator',
+    description:
+      'Dynamic analytics calculator estimating live Pillar, Sentinel, delegation, and QSR staking yields directly from mainnet emission parameters.',
+    url: LINKS.zenonToolsCalculator,
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['calculator', 'analytics', 'yield', 'pillars', 'sentinel', 'staking'],
+    iconKey: 'calculator',
+  },
+
+  // =========================================================================
+  // Exchanges & Bridges (6)
+  // =========================================================================
+  {
+    id: 'ferry',
+    name: 'Ferry Atomic Swaps',
+    category: 'Exchanges & Bridges',
+    status: 'Live',
+    tagline: 'Trustless BTC ↔ ZNN & SOL WASM atomic swaps',
+    description:
+      'Zero-backend browser-WASM client executing trustless mainnet HTLC atomic swaps between Bitcoin, Zenon, and Solana without running a full node.',
+    url: 'https://ferry.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/ferry-web',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['bitcoin', 'btc', 'atomic-swap', 'htlc', 'wasm', 'solana'],
     iconKey: 'arrow-left-right',
     featured: true,
+  },
+  {
+    id: 'zenon-bridge',
+    name: 'Zenon Multichain Bridge',
+    category: 'Exchanges & Bridges',
+    status: 'Live',
+    tagline: 'Official NoM ↔ Ethereum threshold bridge',
+    description:
+      'Wrap and unwrap native ZNN and QSR to ERC-20 wZNN and wQSR via Pillar-orchestrated cross-chain threshold signing on bridge.zenon.network.',
+    url: LINKS.bridge,
+    repoUrl: LINKS.bridgeHealthRepo,
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['bridge', 'ethereum', 'wznn', 'wqsr', 'multichain'],
+    iconKey: 'arrow-left-right',
+    featured: true,
+  },
+  {
+    id: 'bridge-v2-static',
+    name: 'Bridge v2 Static Frontend',
+    category: 'Exchanges & Bridges',
+    status: 'Live',
+    tagline: 'Rebuilt static bridge UI (ETH & BNB Chain)',
+    description:
+      'Community-maintained static frontend for the Zenon Multichain Bridge supporting ZNN, QSR, and LP transfers across Ethereum and BNB Chain with orchestrator status.',
+    url: 'https://bridge.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/bridge.mainnet.zenon.community',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['bridge', 'ethereum', 'bnb', 'static', 'orchestrator'],
+    iconKey: 'shield',
   },
   {
     id: 'uniswap',
     name: 'Uniswap (wZNN / wQSR)',
     category: 'Exchanges & Bridges',
-    tagline: 'Ethereum DEX liquidity',
+    status: 'Live',
+    tagline: 'Ethereum mainnet DEX liquidity',
     description:
-      'Swap ETH, wZNN, and wQSR directly on Ethereum mainnet with non-custodial automated market making.',
+      'Swap ETH, wZNN, and wQSR directly on Ethereum mainnet via non-custodial automated market making pools.',
     url: LINKS.uniswapWznn,
-    badge: 'DEX · ETH',
-    badgeTone: 'pink',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['dex', 'uniswap', 'ethereum', 'wznn', 'wqsr', 'liquidity'],
     logoSrc: '/img/uniswap-card.svg',
     iconKey: 'coins',
   },
@@ -190,12 +308,14 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     id: 'oneinch',
     name: '1inch Aggregator',
     category: 'Exchanges & Bridges',
-    tagline: 'Multi-venue DEX routing',
+    status: 'Live',
+    tagline: 'Multi-venue Ethereum DEX routing',
     description:
-      'Route wZNN and wQSR swaps across Ethereum liquidity pools for optimized execution.',
+      'Aggregate wZNN and wQSR swap routes across Ethereum liquidity pools for optimized execution and reduced slippage.',
     url: LINKS.oneInch,
-    badge: 'Aggregator',
-    badgeTone: 'qsr',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['dex', 'aggregator', 'ethereum', 'wznn', 'swap'],
     logoSrc: '/img/1inch-card.svg',
     iconKey: 'coins',
   },
@@ -203,157 +323,304 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     id: 'thorswap',
     name: 'THORSwap',
     category: 'Exchanges & Bridges',
-    tagline: 'Cross-chain DEX routing',
+    status: 'Live',
+    tagline: 'Cross-chain native BTC & ETH routing',
     description:
-      'Cross-chain liquidity interface supporting native BTC and ETH routes into Ethereum wZNN markets.',
+      'Cross-chain decentralized exchange routing native Bitcoin and Ethereum assets directly into Ethereum wZNN liquidity.',
     url: LINKS.thorSwap,
-    badge: 'Cross-Chain',
+    badge: 'Live',
     badgeTone: 'znn',
+    tags: ['cross-chain', 'dex', 'btc', 'eth', 'swap'],
     logoSrc: '/img/thorswap.svg',
     iconKey: 'arrow-left-right',
   },
 
-  // Tools & Infrastructure
-  {
-    id: 'go-zenon',
-    name: 'go-zenon (znnd)',
-    category: 'Tools & Infrastructure',
-    tagline: 'Reference Layer-1 full node',
-    description:
-      'Canonical Go implementation of the Network of Momentum protocol powering Pillars, Sentinels, and public RPC nodes.',
-    url: LINKS.goZenon,
-    repoUrl: LINKS.goZenon,
-    badge: 'Core L1',
-    badgeTone: 'znn',
-    iconKey: 'server',
-    featured: true,
-  },
-  {
-    id: 'zenon-tools',
-    name: 'Zenon Tools Calculator',
-    category: 'Tools & Infrastructure',
-    tagline: 'Live Pillar, Sentinel & staking yields',
-    description:
-      'Dynamic network calculator computing live delegation, staking, Sentinel, and Pillar reward estimates directly from mainnet data.',
-    url: LINKS.zenonToolsCalculator,
-    badge: 'Analytics',
-    badgeTone: 'qsr',
-    iconKey: 'calculator',
-  },
-  {
-    id: 'nomctl',
-    name: 'nomctl CLI',
-    category: 'Tools & Infrastructure',
-    tagline: 'Developer CLI & node toolkit',
-    description:
-      'Actively maintained Go command-line toolkit for querying NoM nodes, managing transactions, and automating operations.',
-    url: LINKS.nomctlRepo,
-    repoUrl: LINKS.nomctlRepo,
-    badge: 'CLI',
-    badgeTone: 'neutral',
-    iconKey: 'terminal',
-  },
-  {
-    id: 'hypercore-deployment',
-    name: 'HyperCore Node Deployer',
-    category: 'Tools & Infrastructure',
-    tagline: 'Interactive TUI node installer',
-    description:
-      'Streamlined terminal installer for deploying and managing production znnd full nodes, Pillars, and Sentinels.',
-    url: LINKS.nodeDeployerRepo,
-    repoUrl: LINKS.nodeDeployerRepo,
-    badge: 'DevOps',
-    badgeTone: 'neutral',
-    iconKey: 'server',
-  },
+  // =========================================================================
+  // L2 & Protocol (9)
+  // =========================================================================
   {
     id: 'zeno-l2',
-    name: 'Project Zeno (WASM L2)',
-    category: 'Tools & Infrastructure',
-    tagline: 'Off-chain execution anchored on NoM',
+    name: 'Zeno L2 Sidechain',
+    category: 'L2 & Protocol',
+    status: 'Devnet',
+    tagline: 'Proof-first WASM execution layer anchored on NoM',
     description:
-      'Experimental Rust/WASM execution layer combining high-throughput smart contracts with Zenon Layer-1 settlement.',
-    url: LINKS.zenoExecutorRepo,
-    repoUrl: LINKS.zenoL2Org,
-    badge: 'L2 R&D',
-    badgeTone: 'pink',
+      '6-repo off-chain execution stack (zeno-executor, zeno-devnet, zeno-console, Rust #[contract] SDK) with 10 passing E2E devnet flows, browser-verified SMT reads, and direct-to-ZK Phase 2 spec.',
+    url: LINKS.zenoL2Org,
+    repoUrl: 'https://github.com/Zeno-L2/zeno-docs',
+    badge: 'Devnet',
+    badgeTone: 'qsr',
+    tags: ['l2', 'wasm', 'zk', 'rollup', 'sidechain', 'rust', 'smt'],
+    quickLinks: [
+      { label: 'Devnet', href: 'https://github.com/Zeno-L2/zeno-devnet' },
+      { label: 'Specs', href: 'https://github.com/Zeno-L2/zeno-docs' },
+      { label: 'Rust SDK', href: 'https://github.com/Zeno-L2/zeno-contract-sdk-rs' },
+    ],
     iconKey: 'cpu',
-  },
-  {
-    id: 'zenon-btc-vault',
-    name: 'BTC Vault & x402 R&D',
-    category: 'Tools & Infrastructure',
-    tagline: 'Bitcoin SPV, PTLCs & agentic settlement',
-    description:
-      'Open-source research prototypes for Bitcoin-native vaults, Taproot/PTLC interoperability, and feeless x402 settlement.',
-    url: LINKS.btcVaultRepo,
-    repoUrl: LINKS.btcVaultRepo,
-    badge: 'BTC R&D',
-    badgeTone: 'pink',
-    iconKey: 'blocks',
-  },
-
-  // Community & Governance
-  {
-    id: 'zenon-org',
-    name: 'Zenon.org Portal',
-    category: 'Community & Governance',
-    tagline: 'Roles, docs & Accelerator-Z guides',
-    description:
-      'Community-curated onboarding portal documenting Pillar operations, Sentinel setup, staking, and Accelerator-Z grant workflows.',
-    url: LINKS.rolesGuide,
-    badge: 'Docs',
-    badgeTone: 'znn',
-    iconKey: 'book-open',
     featured: true,
   },
   {
     id: 'developer-commons',
     name: 'Zenon Developer Commons',
-    category: 'Community & Governance',
-    tagline: 'Architecture specs & technical papers',
+    category: 'L2 & Protocol',
+    status: 'Active',
+    tagline: 'Proof-First architecture specs & protocol research',
     description:
-      'Deep protocol essays, NoM architecture specifications, and open research papers maintained by core ecosystem contributors.',
+      'Open technical commons covering The Empty Quadrant, Momentum v3 StateRoot (~1.4 KB SMT proofs), GALV Bitcoin-anchored lineage, Dynamic Plasma, and additive libp2p specs.',
     url: LINKS.developerCommons,
     repoUrl: LINKS.developerCommons,
-    badge: 'Research',
+    badge: 'Active',
     badgeTone: 'qsr',
+    tags: ['research', 'specs', 'proof-first', 'stateroot', 'galv', 'libp2p'],
+    iconKey: 'book-open',
+    featured: true,
+  },
+  {
+    id: 'bigidea-zbtc-spec',
+    name: 'bigidea & zBTC Spec',
+    category: 'L2 & Protocol',
+    status: 'R&D',
+    tagline: 'Feeless Bitcoin payments vision & zBTC v1 RFC',
+    description:
+      'Open Bitcoin interoperability RFC specifying direct-on-L1 Bitcoin SPV verification (K=14), capped Tier F Tapscript HSM vault pilot, and trust-minimized v2 covenant research.',
+    url: 'https://btc-moonshot.github.io/bigidea/',
+    repoUrl: 'https://github.com/btc-moonshot/spec',
+    badge: 'R&D',
+    badgeTone: 'neutral',
+    tags: ['bitcoin', 'zbtc', 'spv', 'taproot', 'rfc', 'payments'],
+    quickLinks: [
+      { label: 'v1 RFC Spec', href: 'https://btc-moonshot.github.io/spec/' },
+    ],
+    iconKey: 'blocks',
+  },
+  {
+    id: 'ptlc-console',
+    name: 'PTLC Test Console',
+    category: 'L2 & Protocol',
+    status: 'Active',
+    tagline: 'Interactive console for merged PTLC contracts',
+    description:
+      'Test and inspect Point Time Locked Contracts (ED25519/BIP340/secp256k1) merged in go-zenon#138 for private, adaptor-signature BTC ↔ ZNN swaps.',
+    url: 'https://ptlc.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/ptlc-console',
+    badge: 'Active',
+    badgeTone: 'qsr',
+    tags: ['ptlc', 'bitcoin', 'atomic-swap', 'go-zenon', 'spork'],
+    iconKey: 'key-round',
+  },
+  {
+    id: 'zvm-devnet',
+    name: 'ZVM EVM Devnet',
+    category: 'L2 & Protocol',
+    status: 'Devnet',
+    tagline: 'Sovereign EVM rollup reading batches from NoM',
+    description:
+      'Live EVM rollup devnet anchored to Zenon featuring ZVM Explorer, Glyphswap AMM, Karum NFTs, Spark launchpad, and .znn ZNS naming.',
+    url: 'https://devnet.zenon.foo/',
+    repoUrl: 'https://github.com/Zenoglyphs-VM',
+    badge: 'Devnet',
+    badgeTone: 'qsr',
+    tags: ['evm', 'rollup', 'devnet', 'zvm', 'glyphswap', 'zns'],
+    quickLinks: [
+      { label: 'Explorer', href: 'https://devnet.zenon.foo/explorer/' },
+      { label: 'Glyphswap', href: 'https://devnet.zenon.foo/glyphswap/' },
+      { label: 'Status', href: 'https://devnet.zenon.foo/status/' },
+    ],
+    iconKey: 'layers',
+  },
+  {
+    id: 'sentinel-poc',
+    name: 'Sentinel Archival PoC',
+    category: 'L2 & Protocol',
+    status: 'R&D',
+    tagline: 'Incentivized archival snapshots & BTC PoW relay',
+    description:
+      'Live proof-of-concept for Sentinels publishing cryptographic service identities to serve verified snapshots, archive data, and Bitcoin PoW headers with zero custody keys.',
+    url: 'https://sentinel.zenon.foo/poc/',
+    badge: 'R&D',
+    badgeTone: 'neutral',
+    tags: ['sentinel', 'archival', 'snapshots', 'relay', 'bitcoin'],
+    iconKey: 'server',
+  },
+  {
+    id: 'pillar-transfer',
+    name: 'Pillar Atomic Transfer',
+    category: 'L2 & Protocol',
+    status: 'R&D',
+    tagline: 'Secret-swapped atomic Pillar ownership console',
+    description:
+      'Protocol prototype and live console demonstrating non-custodial atomic Pillar ownership transfer to a named buyer against a cryptographic secret.',
+    url: 'https://pillar.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/pillar-transfer-console',
+    badge: 'R&D',
+    badgeTone: 'neutral',
+    tags: ['pillar', 'atomic', 'transfer', 'governance', 'prototype'],
+    iconKey: 'shield',
+  },
+  {
+    id: 'foundry-bounties',
+    name: 'Foundry Bounties',
+    category: 'L2 & Protocol',
+    status: 'R&D',
+    tagline: 'GitHub-linked quorum treasury bounty board',
+    description:
+      'Prototype contributor bounty board linking open-source GitHub deliverables directly to on-chain quorum treasury payouts.',
+    url: 'https://foundry-demo.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/zenon-foundry-demo',
+    badge: 'R&D',
+    badgeTone: 'neutral',
+    tags: ['bounties', 'github', 'quorum', 'treasury', 'grants'],
+    iconKey: 'wrench',
+  },
+  {
+    id: 'nft-standard',
+    name: 'Native NFT Standard Spec',
+    category: 'L2 & Protocol',
+    status: 'R&D',
+    tagline: 'Spec & WASM threshold-release browser demo',
+    description:
+      'Specification and interactive WebAssembly browser demo exploring threshold-release mechanics for Zenon’s native NFT standard.',
+    url: 'https://nft.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/zenon-nft',
+    badge: 'R&D',
+    badgeTone: 'neutral',
+    tags: ['nft', 'spec', 'wasm', 'zts', 'standard'],
+    iconKey: 'blocks',
+  },
+
+  // =========================================================================
+  // Tools & Community (9)
+  // =========================================================================
+  {
+    id: 'roadmap-zenon-foo',
+    name: 'Phase 1 Community Roadmap',
+    category: 'Tools & Community',
+    status: 'Live',
+    tagline: 'Living Phase 1 engineering plan & decision gates',
+    description:
+      'Thoroughly cited community roadmap (23 primary sources) with live mainnet momentum telemetry, 4 ordered stages, and explicit go/no-go decision gates.',
+    url: 'https://roadmap.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/zenon-roadmap',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['roadmap', 'phase-1', 'planning', 'governance', 'community'],
+    iconKey: 'compass',
+  },
+  {
+    id: 'zenon-foo-projects',
+    name: 'Zenon.foo 40-Project Index',
+    category: 'Tools & Community',
+    status: 'Live',
+    tagline: 'Community builder catalog & status tracker',
+    description:
+      'Open community index showcasing 40+ active Zenon builder projects across protocol prototypes, atomic swaps, ZVM devnet dApps, and CLI utilities.',
+    url: 'https://www.zenon.foo/projects/',
+    repoUrl: 'https://github.com/sol-znn/landing_page',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['directory', 'projects', 'builders', 'zenon.foo', 'index'],
+    iconKey: 'layers',
+  },
+  {
+    id: 'az-dashboard',
+    name: 'Accelerator-Z Dashboard',
+    category: 'Tools & Community',
+    status: 'Live',
+    tagline: 'Mainnet AZ grant tracker & Pillar voting',
+    description:
+      'Live mainnet dashboard tracking Accelerator-Z proposals by phase completion, treasury disbursements, and direct Syrius Pillar voting.',
+    url: 'https://az.zenon.foo/',
+    repoUrl: 'https://github.com/sol-znn/az-dashboard',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['accelerator-z', 'grants', 'governance', 'voting', 'pillars'],
+    iconKey: 'vote',
+  },
+  {
+    id: 'nomctl',
+    name: 'nomctl CLI',
+    category: 'Tools & Community',
+    status: 'Active',
+    tagline: 'Go developer CLI & node automation toolkit',
+    description:
+      'Actively maintained Go command-line toolkit for querying NoM full nodes, constructing transactions, and automating validator workflows.',
+    url: LINKS.nomctlRepo,
+    repoUrl: LINKS.nomctlRepo,
+    badge: 'Active',
+    badgeTone: 'qsr',
+    tags: ['cli', 'go', 'developer', 'node', 'tooling'],
+    iconKey: 'terminal',
+  },
+  {
+    id: 'hypercore-deployment',
+    name: 'HyperCore Node Deployer',
+    category: 'Tools & Community',
+    status: 'Active',
+    tagline: 'Interactive TUI installer for znnd nodes',
+    description:
+      'Streamlined terminal installer for deploying, hardening, and managing production go-zenon full nodes, Pillars, and Sentinels.',
+    url: LINKS.nodeDeployerRepo,
+    repoUrl: LINKS.nodeDeployerRepo,
+    badge: 'Active',
+    badgeTone: 'qsr',
+    tags: ['devops', 'znnd', 'node', 'pillar', 'sentinel', 'tui'],
+    iconKey: 'server',
+  },
+  {
+    id: 'zenon-design-system',
+    name: 'Zenon Design System',
+    category: 'Tools & Community',
+    status: 'Active',
+    tagline: 'MIT design tokens, typography & brand SVGs',
+    description:
+      'Open-source MIT design system establishing semantic CSS tokens, Space Grotesk + JetBrains Mono hierarchy, and canonical ZNN/QSR/network glyphs.',
+    url: LINKS.designSystemRepo,
+    repoUrl: LINKS.designSystemRepo,
+    badge: 'Active',
+    badgeTone: 'qsr',
+    tags: ['design', 'tokens', 'ui', 'svg', 'mit', 'brand'],
+    iconKey: 'palette',
+  },
+  {
+    id: 'zenon-org-docs',
+    name: 'Zenon.org Docs',
+    category: 'Tools & Community',
+    status: 'Live',
+    tagline: 'Onboarding guides, roles & AZ handbooks',
+    description:
+      'Community-curated onboarding portal documenting Pillar operations, Sentinel setup, QSR staking, and Accelerator-Z grant submissions.',
+    url: LINKS.rolesGuide,
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['docs', 'guides', 'onboarding', 'roles', 'staking'],
     iconKey: 'book-open',
   },
   {
     id: 'forum-zenon',
-    name: 'Zenon Community Forum',
-    category: 'Community & Governance',
-    tagline: 'Governance & AZ proposal discussions',
+    name: 'Community Forum',
+    category: 'Tools & Community',
+    status: 'Live',
+    tagline: 'Governance & Accelerator-Z discussions',
     description:
-      'Primary long-form forum for Accelerator-Z grant proposals, Pillar governance debates, and ecosystem coordination.',
+      'Primary long-form community forum for Accelerator-Z grant reviews, Pillar governance debates, and ecosystem coordination.',
     url: LINKS.forumCommunity,
-    badge: 'Governance',
+    badge: 'Live',
     badgeTone: 'znn',
+    tags: ['forum', 'community', 'governance', 'accelerator-z'],
     iconKey: 'message-square',
   },
   {
     id: 'forum-hypercore',
-    name: 'HyperCore Developer Forum',
-    category: 'Community & Governance',
-    tagline: 'Core engineering & protocol R&D',
+    name: 'Dev Forum',
+    category: 'Tools & Community',
+    status: 'Live',
+    tagline: 'Core engineering & ZIP discussions',
     description:
-      'Technical forum focused on go-zenon protocol upgrades, extension chains, bridge security, and SDK engineering.',
+      'Technical engineering forum focused on go-zenon upgrades, Zenon Improvement Proposals (ZIPs), bridge security, and SDK design.',
     url: LINKS.forumDev,
-    badge: 'Dev Forum',
-    badgeTone: 'qsr',
-    iconKey: 'shield',
-  },
-  {
-    id: 'community-channels',
-    name: 'Telegram & Discord',
-    category: 'Community & Governance',
-    tagline: 'Real-time community & builder chat',
-    description:
-      'Join builders, node operators, and community members across Telegram and Discord to collaborate on NoM.',
-    url: LINKS.telegram,
-    badge: 'Community',
-    badgeTone: 'neutral',
+    badge: 'Live',
+    badgeTone: 'znn',
+    tags: ['forum', 'developers', 'zip', 'protocol', 'engineering'],
     iconKey: 'users',
   },
 ] as const;
