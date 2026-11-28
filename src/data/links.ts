@@ -1,0 +1,180 @@
+/**
+ * Canonical, audited URLs, RPC endpoints, and protocol constants for zenon.network.
+ * All external links verified live during the site-refresh audit.
+ */
+
+export const SITE = {
+  name: 'Zenon — Network of Momentum',
+  shortName: 'Zenon',
+  url: 'https://zenon.network',
+  description:
+    'Feeless dual-ledger Layer-1 combining an asynchronous Block-Lattice with a Meta-DAG Momentum chain, powered by reversible Plasma and Bitcoin fair-launch principles.',
+  contactEmail: 'portal@zenon.network',
+  contactMailto: 'mailto:portal@zenon.network',
+} as const;
+
+export const RPC_ENDPOINTS = {
+  wss: [
+    {
+      name: 'hc1node',
+      url: 'wss://my.hc1node.com:35998',
+      region: 'Global Primary',
+      priority: 1,
+    },
+    {
+      name: 'zenonhub',
+      url: 'wss://node.zenonhub.io:35998',
+      region: 'Global Backup',
+      priority: 2,
+    },
+  ],
+  http: [
+    {
+      name: 'hc1node',
+      url: 'https://my.hc1node.com:35997',
+      priority: 1,
+    },
+    {
+      name: 'zenonhub',
+      url: 'https://node.zenonhub.io:35997',
+      priority: 2,
+    },
+    {
+      name: 'atsocy',
+      url: 'https://node.atsocy.com:35997',
+      priority: 3,
+    },
+  ],
+  primaryWss: 'wss://my.hc1node.com:35998',
+  primaryHttp: 'https://my.hc1node.com:35997',
+} as const;
+
+export const PROTOCOL_CONSTANTS = {
+  momentumCadenceSeconds: 10,
+  baseTxPlasma: 21_000,
+  plasmaPerQsr: 2_100,
+  minFuseQsr: 10,
+  maxFuseQsr: 5_000,
+  fuseLockHours: 10,
+  powBaseDifficulty: 31_500_000,
+  dailyEmissionZnn: 4_320,
+  dailyEmissionQsr: 5_000,
+  pillarCollateralZnn: 15_000,
+  sentinelCollateralZnn: 5_000,
+  sentinelCollateralQsr: 50_000,
+  embeddedContracts: {
+    pillar: 'z1qxemdeddedxpyllarxxxxxxxxxxxxxxxsy3fmg',
+    stake: 'z1qxemdeddedxstakexxxxxxxxxxxxxxxxjv8v62',
+    plasma: 'z1qxemdeddedxplasmaxxxxxxxxxxxxxxxxsyrhct',
+    sentinel: 'z1qxemdeddedxsentinelxxxxxxxxxxxxxwy0r2r',
+    token: 'z1qxemdeddedxtokensxxxxxxxxxxxxxxx646x3f',
+    accelerator: 'z1qxemdeddedxaccelerat0rxxxxxxxxxxp4g2k5',
+  },
+} as const;
+
+export const TOKEN_CONTRACTS = {
+  wznn: {
+    symbol: 'wZNN',
+    network: 'Ethereum Mainnet (ERC-20)',
+    address: '0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3',
+    etherscanUrl:
+      'https://etherscan.io/token/0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3',
+  },
+  wqsr: {
+    symbol: 'wQSR',
+    network: 'Ethereum Mainnet (ERC-20)',
+    address: '0x96546AFE4a21515A3a30CD3fd64A70eB478DC174',
+    etherscanUrl:
+      'https://etherscan.io/token/0x96546AFE4a21515A3a30CD3fd64A70eB478DC174',
+  },
+} as const;
+
+export const LINKS = {
+  // Core Software & Repositories
+  githubOrg: 'https://github.com/zenon-network',
+  goZenon: 'https://github.com/zenon-network/go-zenon',
+  goZenonBuild: 'https://github.com/zenon-network/go-zenon#building-from-source',
+  syriusRepo: 'https://github.com/zenon-network/syrius',
+  syriusReleases: 'https://github.com/zenon-network/syrius/releases',
+  siteRepo: 'https://github.com/zenon-network/zenon.network',
+  loupe: 'https://loupe.zenon.network/',
+  loupeRepo: 'https://github.com/zenon-network/loupe',
+  designSystemRepo: 'https://github.com/digitalSloth/zenon-design-system',
+
+  // Community Wallets
+  webWalletRepo: 'https://github.com/digitalSloth/nom-webwallet',
+  syriusExtensionRepo: 'https://github.com/MichZNN/Syrius-Extension',
+  goSyriusRepo: 'https://github.com/0x3639/go-syrius',
+
+  // Active SDKs & Developer Tools
+  sdks: {
+    dart: 'https://github.com/zenon-network/znn_sdk_dart',
+    typescript: 'https://github.com/digitalSloth/znn-typescript-sdk',
+    go: 'https://github.com/0x3639/znn-sdk-go',
+    rust: 'https://github.com/coinselor/znn-sdk-rust',
+    csharp: 'https://github.com/hypercore-one/znn_sdk_csharp',
+    java: 'https://github.com/KingGorrin/znn_sdk_java',
+    python: 'https://github.com/millerships/pyznn',
+    kotlin: 'https://github.com/ItsChaceD/zenon-android',
+  },
+  nomctlRepo: 'https://github.com/0x3639/nomctl',
+  nomIndexerRepo: 'https://github.com/digitalSloth/nom-ts-indexer',
+  nodeDeployerRepo: 'https://github.com/hypercore-one/deployment',
+  bridgeHealthRepo: 'https://github.com/0x3639/bridge-health',
+
+  // L2, Research & Documentation
+  whitepaperLocal: '/download/whitepaper.pdf',
+  whitepaperRelease:
+    'https://github.com/zenon-network/zenon.network/releases/download/whitepaper/whitepaper.pdf',
+  developerCommons: 'https://github.com/TminusZ/zenon-developer-commons',
+  zenoL2Org: 'https://github.com/Zeno-L2',
+  zenoExecutorRepo: 'https://github.com/Zeno-L2/zeno-executor',
+  btcVaultRepo: 'https://github.com/edgepillar/zenon-btc-vault',
+  x402PocRepo: 'https://github.com/edgepillar/zenon-x402-poc',
+  metroNomRepo: 'https://github.com/edgepillar/metroNoM',
+
+  // Docs, Guides & Governance
+  zenonOrg: 'https://www.zenon.org/',
+  rolesGuide: 'https://www.zenon.org/en/roles/getting-started',
+  fundingProcess: 'https://www.zenon.org/en/funding/process',
+
+  // Explorers & Tools
+  zenonHub: 'https://zenonhub.io/explorer',
+  zenonHubAz: 'https://zenonhub.io/accelerator-z',
+  zenonHubPillars: 'https://zenonhub.io/pillars',
+  explorerOfficial: 'https://explorer.zenon.network/',
+  explorerInfo: 'https://explorer.zenon.info/',
+  blogInfo: 'https://blog.zenon.info/',
+  zenonToolsCalculator: 'https://zenon.tools/calculator',
+
+  // Bridge & Exchanges
+  bridge: 'https://bridge.zenon.network/',
+  uniswapWznn:
+    'https://app.uniswap.org/#/swap?inputCurrency=ETH&outputCurrency=0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3',
+  uniswapWqsr:
+    'https://app.uniswap.org/swap?inputCurrency=0x96546AFE4a21515A3a30CD3fd64A70eB478DC174&outputCurrency=0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3',
+  oneInch: 'https://1inch.com/',
+  thorSwap: 'https://thorswap.finance/',
+
+  // Market Trackers
+  coinMarketCap: 'https://coinmarketcap.com/currencies/zenon/',
+  coinGecko: 'https://www.coingecko.com/en/coins/zenon',
+  cryptoCompare: 'https://www.cryptocompare.com/coins/znn/overview',
+
+  // Price APIs (optional client-side fetch with silent fallback)
+  priceApis: {
+    znn: 'https://api.coingecko.com/api/v3/simple/price?ids=zenon-2&vs_currencies=usd',
+    qsr: 'https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x96546afe4a21515a3a30cd3fd64a70eb478dc174',
+  },
+
+  // Community & Socials
+  forumCommunity: 'https://forum.zenon.org/',
+  forumDev: 'https://forum.hypercore.one/',
+  twitter: 'https://x.com/Zenon_Network',
+  telegram: 'https://t.me/zenonnetwork',
+  discord: 'https://discord.gg/8TvWx4HdXS',
+  bitcointalk:
+    'https://bitcointalk.org/index.php?topic=5279643.msg55303681#msg55303681',
+  youtube: 'https://www.youtube.com/channel/UCDb8ZtqBt6l5l4HugCnJwhQ',
+  medium: 'https://medium.com/@zenon.network',
+} as const;
