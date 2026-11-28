@@ -1,13 +1,323 @@
 ---
-// Phase 2B section stub — Extension Chains & Bitcoin Interoperability
+import BtcProofStack from '../islands/BtcProofStack';
+import BridgeGlyph from '../../assets/brand/glyphs/bridge.svg';
+
+const PRIMARY_SOURCES = [
+  {
+    label: 'Vision Essay (bigidea)',
+    tag: 'BTC Moonshot',
+    href: 'https://btc-moonshot.github.io/bigidea/',
+  },
+  {
+    label: 'zBTC v1 Protocol RFC',
+    tag: 'v3.0.0-rfc',
+    href: 'https://btc-moonshot.github.io/spec/',
+  },
+  {
+    label: 'zenon-developer-commons',
+    tag: 'Proof-First',
+    href: 'https://github.com/TminusZ/zenon-developer-commons',
+  },
+  {
+    label: 'Zeno-L2 Org (6 Repos)',
+    tag: 'Devnet Live',
+    href: 'https://github.com/Zeno-L2',
+  },
+  {
+    label: 'Zeno-L2 Specs',
+    tag: 'v1.17.10 · ZK',
+    href: 'https://github.com/Zeno-L2/zeno-docs',
+  },
+  {
+    label: 'Zenon–ETH Bridge',
+    tag: 'Mainnet Live',
+    href: 'https://bridge.zenon.network',
+  },
+  {
+    label: 'Spiral Payments Thread',
+    tag: 'Bitcoin Open Call',
+    href: 'https://github.com/spiralxyz/bitcoin-payments/discussions/1',
+  },
+] as const;
 ---
 
-<section id="interoperability" class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-24">
+<section
+  id="interoperability"
+  class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-20 sm:py-28"
+>
+  <span id="bitcoin" class="sr-only" aria-hidden="true"></span>
+
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <p class="text-ledger mb-3">Interoperability &amp; Extension Chains</p>
-    <h2 class="heading-section">Bitcoin Interoperability &amp; Modular Layers</h2>
-    <p class="text-lead mt-3 max-w-2xl">
-      Extension Chains, Project Zeno, and Bitcoin SPV/PTLC interoperability overview placeholder.
-    </p>
+    <!-- Section Header -->
+    <div class="max-w-3xl">
+      <div class="mb-3 flex flex-wrap items-center gap-2.5">
+        <p class="text-ledger">
+          Proof-First Architecture · Bitcoin Interop &amp; Zeno L2
+        </p>
+        <span class="rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[0.6875rem] text-[var(--fg-muted)]">
+          ~/proof-first · zBTC v1 RFC · Zeno L2
+        </span>
+      </div>
+
+      <h2 class="heading-section">
+        Base chain orders proofs. Phones verify them. Anchored to Bitcoin.
+      </h2>
+
+      <p class="text-lead mt-4">
+        <strong class="font-semibold text-[var(--fg-primary)]">
+          Consensus orders. Executors compute. Settlement anchors.
+        </strong>{' '}
+        Instead of forcing every validator to re-execute every program, Zenon keeps Layer 1 minimal—pairing live feeless Block-Lattice accounts and 10-second Momentums with Zeno L2 off-chain execution, compact phone-verifiable SMT proofs, and Bitcoin SPV and vault rails.
+      </p>
+
+      <!-- Honest Status Legend -->
+      <div class="mt-5 flex flex-wrap items-center gap-2">
+        <span class="chip chip-znn">Live Mainnet · NoM, Plasma &amp; BTC #710,968</span>
+        <span class="chip chip-qsr">Devnet Complete · Zeno L2 Phase 1</span>
+        <span class="chip btc-chip">Public RFC · zBTC v1 Tier F &amp; L1 SPV</span>
+        <span class="chip">Target R&amp;D · Phase 2 ZK &amp; v2 Covenants</span>
+      </div>
+    </div>
+
+    <!-- Interactive 3-Layer Proof Stack Island -->
+    <div class="mt-10 sm:mt-12">
+      <BtcProofStack client:visible />
+    </div>
+
+    <!-- 2x2 Technical Pillars Grid -->
+    <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      <!-- Card 1: Client-Side Phone Proofs -->
+      <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="icon-well text-[var(--qsr-ink)]" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                <path d="m9 11 2 2 4-4" />
+                <path d="M12 18h.01" />
+              </svg>
+            </div>
+            <span class="chip chip-qsr">Spork-Gated · Devnet Live</span>
+          </div>
+
+          <h3 class="heading-card mt-4">~1.4 KB Client-Side Phone Proofs</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Momentum v3 <code class="text-xs text-[var(--fg-primary)]">StateRoot</code> and Zeno L2 share one SHA3-256 Sparse Merkle Tree (<code class="text-xs text-[var(--fg-primary)]">common/trie</code>). Phones and browsers run zero-DB <code class="text-xs text-[var(--fg-primary)]">verifyProofByPath</code> checks locally against signed headers and L1 Settlement roots—surfacing explicit <span class="text-[var(--znn-ink)] font-mono text-xs">Verified</span> status with zero RPC or gateway trust.
+          </p>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--fg-muted)]">
+          <span>Momentum v3 StateRoot · SHA3-256 SMT</span>
+          <a
+            href="https://github.com/TminusZ/zenon-developer-commons/blob/main/Project%20Zeno/merkle-state/MERKLE_STATE_GUIDE.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+          >
+            Proof guide ↗
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 2: Zeno L2 Direct-to-ZK Sidechain -->
+      <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="icon-well text-[var(--znn-ink)]" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="16" height="16" x="4" y="4" rx="2" />
+                <rect width="6" height="6" x="9" y="9" rx="1" />
+                <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
+              </svg>
+            </div>
+            <span class="chip chip-znn">Phase 1 Devnet · Phase 2 ZK</span>
+          </div>
+
+          <h3 class="heading-card mt-4">Zeno L2 — Direct-to-ZK Sidechain</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Six active repositories (<code class="text-xs text-[var(--fg-primary)]">Zeno-L2</code>) execute deterministic WASM contracts off-chain across 10 passing E2E devnet flows, pairing feeless user calls with a <span class="font-metric text-[var(--fg-primary)]">30%</span> ZNN burn / <span class="font-metric text-[var(--fg-primary)]">70%</span> Pillar storage fee split. Zeno skips an optimistic fraud-proof phase entirely, moving straight to Phase 2 SNARK validity proofs verified on L1 for mainnet—unlocking future EVM (<code class="text-xs text-[var(--fg-primary)]">revm</code>) and Move domains without L1 VM bloat.
+          </p>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--fg-muted)]">
+          <span>6 repos · 10 E2E flows · zero optimistic lag</span>
+          <a
+            href="https://github.com/Zeno-L2/zeno-docs/blob/main/architecture.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+          >
+            Architecture ↗
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 3: Direct-on-L1 Bitcoin SPV & Auditable Vaults -->
+      <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="icon-well btc-icon-well" aria-hidden="true">
+              <svg width="16" height="18" viewBox="0 0 9 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M8.97721 4.81925C9.16087 3.56077 8.21319 2.8797 6.90554 2.42813L7.33163 0.718075L6.30315 0.458976L5.89175 2.12461C5.61994 2.05799 5.34078 1.99136 5.06162 1.93214L5.47301 0.259099L4.44453 0L4.02579 1.70265C3.79805 1.65083 3.57766 1.59901 3.36462 1.54719V1.53979L1.93943 1.18445L1.66762 2.29488C1.66762 2.29488 2.43163 2.47255 2.41694 2.47995C2.83568 2.58359 2.90914 2.8649 2.89445 3.08698L2.40959 5.03393C2.43898 5.04133 2.47571 5.04874 2.51979 5.07094C2.48306 5.06354 2.44633 5.05614 2.40959 5.04133L1.73373 7.76558C1.68231 7.89143 1.55007 8.0839 1.26357 8.00987C1.27091 8.02468 0.514243 7.8248 0.514243 7.8248L0 9.01666L1.34438 9.35719C1.59415 9.42381 1.83658 9.48303 2.07901 9.54966L1.65292 11.2745L2.68141 11.5336L3.1075 9.82356C3.38666 9.89759 3.66582 9.97162 3.93028 10.0382L3.51154 11.7409L4.54003 12L4.96612 10.2751C6.72923 10.6083 8.05157 10.475 8.60255 8.8686C9.05067 7.58051 8.58051 6.83282 7.65487 6.34423C8.33808 6.18877 8.84498 5.7372 8.97721 4.81925ZM6.61904 8.15052C6.30315 9.43862 4.14333 8.74275 3.44543 8.56508L4.01109 6.27761C4.70899 6.45527 6.95697 6.80321 6.61904 8.15052ZM6.94228 4.79704C6.64842 5.97409 4.85592 5.37446 4.27556 5.2264L4.7898 3.15361C5.37016 3.30167 7.24348 3.57557 6.94228 4.79704Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <span class="chip btc-chip">v1 RFC Tier F · v2 R&amp;D</span>
+          </div>
+
+          <h3 class="heading-card mt-4">Direct-on-L1 Bitcoin SPV &amp; Auditable Vaults</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            The <code class="text-xs text-[var(--fg-primary)]">zBTC v1</code> RFC verifies Bitcoin PoW headers, coinbase midstate, and Merkle inclusion to <span class="font-metric text-[var(--fg-primary)]">K = 14</span> confirmations directly inside <code class="text-xs text-[var(--fg-primary)]">go-zenon</code>, paired honestly with a capped <span class="font-metric text-[var(--fg-primary)]">7-of-10</span> Tapscript HSM federation (<span class="font-metric text-[var(--fg-primary)]">5.0 BTC</span> pilot cap, <span class="font-metric text-[var(--fg-primary)]">52,560</span>-block recovery leaf, 6h Proof-of-Reserves, zero ZNN in the BTC safety path). Deleted-key BitVM / garbled circuits and native covenants live cleanly on the <code class="text-xs text-[var(--fg-primary)]">v2</code> research track.
+          </p>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--fg-muted)]">
+          <span>SPEC.md §8 aligned · pre-implementation RFC</span>
+          <a
+            href="https://btc-moonshot.github.io/spec/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+          >
+            Read RFC ↗
+          </a>
+        </div>
+      </article>
+
+      <!-- Card 4: Peg-Free PTLC Swaps, Lightning & Live ETH Bridge -->
+      <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="icon-well text-[var(--znn-ink)]" aria-hidden="true">
+              <BridgeGlyph class="h-5 w-5" aria-hidden="true" />
+            </div>
+            <span class="chip chip-znn">Bridge Live · PTLC Merged</span>
+          </div>
+
+          <h3 class="heading-card mt-4">Peg-Free PTLC Swaps, Lightning &amp; Live ETH Bridge</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Live HTLC atomic swaps, the merged Taproot PTLC embedded contract (<code class="text-xs text-[var(--fg-primary)]">go-zenon#138</code>), and Lightning submarine-swap gateways enable peg-free entry and exit while turning Lightning into the last mile. Alongside Bitcoin rails, Zenon operates a production Ethereum Bridge for <code class="text-xs text-[var(--fg-primary)]">wZNN</code> and <code class="text-xs text-[var(--fg-primary)]">wQSR</code> today.
+          </p>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs">
+          <a
+            href="https://bridge.zenon.network"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+          >
+            bridge.zenon.network ↗
+          </a>
+          <a
+            href="https://ferry.zenon.foo"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+          >
+            ferry.zenon.foo ↗
+          </a>
+          <a
+            href="https://ptlc.zenon.foo"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
+          >
+            ptlc.zenon.foo ↗
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <!-- Signature Amber Callout Strip (echoing bigidea) -->
+    <div class="btc-callout mt-6 rounded-[var(--radius-md)] p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="max-w-3xl">
+          <p class="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[var(--btc-ink)]">
+            !! Why feeless matters for Bitcoin payments
+          </p>
+          <p class="mt-2 text-sm sm:text-[0.9375rem] leading-relaxed text-[var(--fg-secondary)]">
+            Any per-transaction fee floor kills sub-cent payments—<span class="text-[var(--fg-primary)] font-medium">1-sat AI-agent calls, per-second streams, and global micro-payouts</span>—before they start. By metering spam with refundable QSR Plasma capacity (and SHA3-256 PoW fallback) instead of skimming satoshis, Zenon pairs <span class="font-metric text-[var(--fg-primary)]">0 sat</span> transfers with offline receive and zero inbound-liquidity burden.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a
+            href="https://btc-moonshot.github.io/bigidea/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary btn-secondary-sm"
+          >
+            Read Vision Essay ↗
+          </a>
+          <a
+            href="https://btc-moonshot.github.io/spec/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary btn-secondary-sm"
+          >
+            Inspect zBTC RFC ↗
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verified Primary Sources & Research Bar -->
+    <div class="mt-8 border-t border-[var(--border-subtle)] pt-6">
+      <p class="text-ledger mb-3">Primary Sources, Open Specs &amp; Live Interop</p>
+      <div class="flex flex-wrap gap-2">
+        {PRIMARY_SOURCES.map((source) => (
+          <a
+            href={source.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--fg-primary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
+          >
+            <span>{source.label}</span>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">{source.tag}</span>
+            <span aria-hidden="true" class="text-[var(--fg-muted)]">↗</span>
+          </a>
+        ))}
+      </div>
+
+      <!-- Prior Art Footnote -->
+      <p class="mt-4 font-mono text-xs leading-relaxed text-[var(--fg-muted)]">
+        Standing on prior work by Satoshi Nakamoto (SPV &amp; Timestamp Server), Adam Back (Hashcash), Peter Todd (OpenTimestamps &amp; Single-Use Seals), and Gregory Maxwell (Taproot, Covenants &amp; CoinSwap).
+      </p>
+    </div>
   </div>
 </section>
+
+<style>
+  #interoperability {
+    --btc-amber: #f7931a;
+    --btc-ink: #ffab40;
+    --btc-tint: rgba(247, 147, 26, 0.1);
+    --btc-border: rgba(247, 147, 26, 0.36);
+  }
+
+  :global([data-theme='light']) #interoperability {
+    --btc-amber: #b85c00;
+    --btc-ink: #9a4a00;
+    --btc-tint: rgba(184, 92, 0, 0.08);
+    --btc-border: rgba(184, 92, 0, 0.32);
+  }
+
+  #interoperability :global(.btc-chip) {
+    background: var(--btc-tint);
+    color: var(--btc-ink);
+  }
+
+  .btc-icon-well {
+    color: var(--btc-ink);
+    border-color: var(--btc-border);
+    background: radial-gradient(circle at 35% 30%, var(--btc-tint), var(--bg-subtle));
+  }
+
+  .btc-callout {
+    background: var(--btc-tint);
+    border: 1px solid var(--btc-border);
+  }
+</style>
