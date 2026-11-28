@@ -9,6 +9,13 @@ import {
   type RoadmapStatus,
   type RoadmapTrackAccent,
 } from '../../data/roadmap';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
 
 function getStatusClasses(status: RoadmapStatus): string {
   switch (status) {
@@ -55,17 +62,29 @@ function getMetricValueColor(tone: 'znn' | 'qsr' | 'warning' | 'neutral'): strin
 
 <section
   id="roadmap"
-  class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-20 sm:py-28"
+  class:list={[
+    'bg-[var(--bg-subtle)]',
+    isPage
+      ? 'pt-10 pb-20 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
+  ]}
   aria-labelledby="roadmap-heading"
 >
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Section Header -->
     <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
       <div class="max-w-3xl">
+        {isPage && <PageBreadcrumb current="Community Roadmap" />}
         <p class="text-ledger mb-3">Roadmap · Proof-First Evolution</p>
-        <h2 id="roadmap-heading" class="heading-section">
-          Engineered for the long horizon.
-        </h2>
+        {isPage ? (
+          <h1 id="roadmap-heading" class="heading-section">
+            Engineered for the long horizon.
+          </h1>
+        ) : (
+          <h2 id="roadmap-heading" class="heading-section">
+            Engineered for the long horizon.
+          </h2>
+        )}
         <p class="text-lead mt-4">
           Zenon ships through security-hardened releases, verifiable devnets, and Pillar-voted
           protocol upgrades—evolving from live feeless dual-ledger settlement into a proof-first

@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InteroperabilitySection from '../components/sections/InteroperabilitySection.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Bitcoin Interoperability & Zeno L2 | Zenon"
+  description="Inspect Zenon's three-layer proof stack: ~1.4 KB client-side SMT phone proofs, Zeno L2 direct-to-ZK WASM sidechain, direct-on-L1 Bitcoin SPV & zBTC v1 RFC, PTLC swaps, and live ETH bridge."
+>
+  <InteroperabilitySection isPage={true} />
+  <PagePager
+    prev={{
+      label: 'Architecture',
+      href: '/architecture/',
+      description: 'Dual-Ledger visualizer & Proof-First overview',
+    }}
+    next={{
+      label: 'Economy & Plasma',
+      href: '/economy/',
+      description: 'ZNN/QSR dual-coin model, Plasma calculator & participation roles',
+    }}
+  />
+</BaseLayout>

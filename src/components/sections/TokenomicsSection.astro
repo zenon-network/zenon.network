@@ -1,9 +1,16 @@
 ---
 import PlasmaCalculator from '../islands/PlasmaCalculator';
 import { LINKS, PROTOCOL_CONSTANTS, TOKEN_CONTRACTS, withBase } from '../../data/links';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
 import znnLogoSvg from '../../assets/brand/znn-logo.svg?raw';
 import qsrLogoSvg from '../../assets/brand/qsr-logo.svg?raw';
 import bridgeGlyphSvg from '../../assets/brand/glyphs/bridge.svg?raw';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
 
 const marketVenues = [
   {
@@ -46,17 +53,46 @@ function truncateAddress(addr: string): string {
 }
 ---
 
-<section id="tokenomics" class="border-t border-[var(--border-subtle)] py-16 sm:py-24">
+<section
+  id="tokenomics"
+  class:list={[
+    'bg-[var(--bg-canvas)]',
+    isPage
+      ? 'pt-10 pb-16 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
+  ]}
+>
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Section Header -->
-    <div class="max-w-3xl">
-      <p class="text-ledger mb-3">Dual-Coin Economy · Zero Gas Fees</p>
-      <h2 class="heading-section">
-        Consensus secured by ZNN. Throughput powered by QSR Plasma.
-      </h2>
-      <p class="text-lead mt-3">
-        Zenon separates protocol security and governance from transaction bandwidth. Fuse QSR for continuously regenerating Plasma so everyday transfers and contract calls settle at <span class="font-metric text-[var(--fg-primary)]">$0.00</span> without burning coins.
-      </p>
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+      <div class="max-w-3xl">
+        {isPage && <PageBreadcrumb current="Economy & Plasma" />}
+        <p class="text-ledger mb-3">Dual-Coin Economy · Zero Gas Fees</p>
+        {isPage ? (
+          <h1 class="heading-section">
+            Consensus secured by ZNN. Throughput powered by QSR Plasma.
+          </h1>
+        ) : (
+          <h2 class="heading-section">
+            Consensus secured by ZNN. Throughput powered by QSR Plasma.
+          </h2>
+        )}
+        <p class="text-lead mt-3">
+          Zenon separates protocol security and governance from transaction bandwidth. Fuse QSR for continuously regenerating Plasma so everyday transfers and contract calls settle at <span class="font-metric text-[var(--fg-primary)]">$0.00</span> without burning coins.
+        </p>
+      </div>
+
+      {isPage && (
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a
+            href="#participation"
+            class="btn-secondary btn-secondary-sm"
+          >
+            <span>Jump to Network Participation</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      )}
     </div>
 
     <!-- Two-Column Architectural Bento -->

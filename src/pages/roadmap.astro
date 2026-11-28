@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RoadmapSection from '../components/sections/RoadmapSection.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Community Roadmap & Proof-First Evolution | Zenon"
+  description="Track Zenon's four-track Phase 1 and Proof-First evolution across go-zenon v0.0.10, mainnet spork upgrades, Zeno L2 direct-to-ZK devnet, Bitcoin interoperability, and Sentinels."
+>
+  <RoadmapSection isPage={true} />
+  <PagePager
+    prev={{
+      label: 'Syrius Wallet',
+      href: '/syrius/',
+      description: 'Self-custodial desktop & community wallets',
+    }}
+    next={{
+      label: 'Build & GitHub Pulse',
+      href: '/build/',
+      description: 'Multi-language SDKs, Zeno L2 Rust contracts, grants & live commits',
+    }}
+  />
+</BaseLayout>

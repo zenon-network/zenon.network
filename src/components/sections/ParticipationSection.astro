@@ -1,5 +1,5 @@
 ---
-import { LINKS, PROTOCOL_CONSTANTS } from '../../data/links';
+import { LINKS, PROTOCOL_CONSTANTS, withBase } from '../../data/links';
 import pillarGlyph from '../../assets/brand/glyphs/pillar.svg?raw';
 import sentinelGlyph from '../../assets/brand/glyphs/sentinel.svg?raw';
 import azGlyph from '../../assets/brand/glyphs/az.svg?raw';
@@ -63,7 +63,7 @@ const ROLES: ParticipationRole[] = [
     embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.pillar,
     embeddedName: 'Embedded Pillar Contract',
     accent: 'znn',
-    ctaPrimary: { label: 'Deploy Pillar in Syrius', href: '#syrius' },
+    ctaPrimary: { label: 'Deploy Pillar in Syrius', href: withBase('/syrius/') },
     ctaSecondary: {
       label: 'View Active Pillars',
       href: LINKS.zenonHubPillars,
@@ -98,7 +98,7 @@ const ROLES: ParticipationRole[] = [
     embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.sentinel,
     embeddedName: 'Embedded Sentinel Contract',
     accent: 'qsr',
-    ctaPrimary: { label: 'Register in Syrius', href: '#syrius' },
+    ctaPrimary: { label: 'Register in Syrius', href: withBase('/syrius/') },
     ctaSecondary: {
       label: 'Build & Run znnd',
       href: LINKS.goZenonBuild,
@@ -131,7 +131,7 @@ const ROLES: ParticipationRole[] = [
     embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.pillar,
     embeddedName: 'Embedded Pillar Contract',
     accent: 'znn',
-    ctaPrimary: { label: 'Delegate in Syrius', href: '#syrius' },
+    ctaPrimary: { label: 'Delegate in Syrius', href: withBase('/syrius/') },
     ctaSecondary: {
       label: 'Compare Pillars',
       href: LINKS.zenonHubPillars,
@@ -164,7 +164,7 @@ const ROLES: ParticipationRole[] = [
     embeddedContract: PROTOCOL_CONSTANTS.embeddedContracts.stake,
     embeddedName: 'Embedded Stake Contract',
     accent: 'qsr',
-    ctaPrimary: { label: 'Stake in Syrius', href: '#syrius' },
+    ctaPrimary: { label: 'Stake in Syrius', href: withBase('/syrius/') },
     ctaSecondary: {
       label: 'Estimate QSR Output',
       href: LINKS.zenonToolsCalculator,
@@ -180,7 +180,7 @@ function truncateAddress(addr: string): string {
 
 <section
   id="participation"
-  class="border-t border-[var(--border-subtle)] py-16 sm:py-24"
+  class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-24"
   aria-labelledby="participation-heading"
 >
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -243,7 +243,7 @@ function truncateAddress(addr: string): string {
             <path d="M7 17 17 7"></path>
           </svg>
         </a>
-        <a href="#syrius" class="btn-primary btn-primary-sm">
+        <a href={withBase('/syrius/')} class="btn-primary btn-primary-sm">
           <span>Participate in Syrius</span>
         </a>
       </div>

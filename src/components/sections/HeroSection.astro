@@ -1,6 +1,6 @@
 ---
 import NetworkTelemetry from '../islands/NetworkTelemetry';
-import { LINKS } from '../../data/links';
+import { LINKS, withBase } from '../../data/links';
 
 // Lightweight Syrius-inspired dot-matrix world map (56 x 22 grid)
 // '#' = continental dot, 'P' = softly pulsing Pillar node highlight, '.' = ocean
@@ -166,7 +166,7 @@ const HERO_PILLS = [
 
       <!-- Primary & Secondary CTAs + Whitepaper Link -->
       <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
-        <a href="#syrius" class="btn-primary">
+        <a href={withBase('/syrius/')} class="btn-primary">
           <span>Get Syrius Wallet</span>
           <svg
             width="16"

@@ -1,20 +1,39 @@
 ---
-import { LINKS } from '../../data/links';
+import { LINKS, withBase } from '../../data/links';
 import DualLedgerVisualizer from '../islands/dual-ledger/DualLedgerVisualizer';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
 ---
 
 <section
   id="architecture"
-  class="relative overflow-x-clip border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-24"
+  class:list={[
+    'relative overflow-x-clip bg-[var(--bg-subtle)]',
+    isPage
+      ? 'pt-10 pb-16 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
+  ]}
 >
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Proof-First Architectural Header -->
     <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10">
       <div class="max-w-3xl">
+        {isPage && <PageBreadcrumb current="Architecture" />}
         <p class="text-ledger mb-3">Dual-Ledger Architecture · Proof-First Verification</p>
-        <h2 class="heading-section">
-          Asynchronous account chains. One lightweight Momentum spine.
-        </h2>
+        {isPage ? (
+          <h1 class="heading-section">
+            Asynchronous account chains. One lightweight Momentum spine.
+          </h1>
+        ) : (
+          <h2 class="heading-section">
+            Asynchronous account chains. One lightweight Momentum spine.
+          </h2>
+        )}
         <p class="text-lead mt-3.5">
           Every Zenon address writes feeless transactions on its own independent{' '}
           <span class="text-[var(--fg-primary)] font-medium">Block-Lattice</span> chain while Pillars
@@ -26,6 +45,23 @@ import DualLedgerVisualizer from '../islands/dual-ledger/DualLedgerVisualizer';
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        {isPage ? (
+          <a
+            href="#proof-first"
+            class="chip chip-qsr border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors"
+          >
+            <span>Jump to Proof-First Overview</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        ) : (
+          <a
+            href={withBase('/architecture/')}
+            class="btn-secondary btn-secondary-sm"
+          >
+            <span>Explore Proof-First Architecture</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
         <a
           href={LINKS.loupe}
           target="_blank"

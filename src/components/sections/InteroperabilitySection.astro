@@ -1,6 +1,13 @@
 ---
 import BtcProofStack from '../islands/BtcProofStack';
 import BridgeGlyph from '../../assets/brand/glyphs/bridge.svg';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
 
 const PRIMARY_SOURCES = [
   {
@@ -43,13 +50,19 @@ const PRIMARY_SOURCES = [
 
 <section
   id="interoperability"
-  class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-20 sm:py-28"
+  class:list={[
+    'bg-[var(--bg-subtle)]',
+    isPage
+      ? 'pt-10 pb-20 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
+  ]}
 >
   <span id="bitcoin" class="sr-only" aria-hidden="true"></span>
 
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Section Header -->
     <div class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="BTC & Zeno L2" />}
       <div class="mb-3 flex flex-wrap items-center gap-2.5">
         <p class="text-ledger">
           Proof-First Architecture · Bitcoin Interop &amp; Zeno L2
@@ -59,9 +72,15 @@ const PRIMARY_SOURCES = [
         </span>
       </div>
 
-      <h2 class="heading-section">
-        Base chain orders proofs. Phones verify them. Anchored to Bitcoin.
-      </h2>
+      {isPage ? (
+        <h1 class="heading-section">
+          Base chain orders proofs. Phones verify them. Anchored to Bitcoin.
+        </h1>
+      ) : (
+        <h2 class="heading-section">
+          Base chain orders proofs. Phones verify them. Anchored to Bitcoin.
+        </h2>
+      )}
 
       <p class="text-lead mt-4">
         <strong class="font-semibold text-[var(--fg-primary)]">

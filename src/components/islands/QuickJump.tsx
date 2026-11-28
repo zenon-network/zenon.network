@@ -24,9 +24,9 @@ import {
   X,
 } from 'lucide-preact';
 import { githubSnapshot } from '../../data/github';
-import { LINKS, RPC_ENDPOINTS } from '../../data/links';
+import { LINKS, RPC_ENDPOINTS, withBase } from '../../data/links';
 
-type CommandGroup = 'Sections' | 'Quick Actions' | 'External Links';
+type CommandGroup = 'Pages & Sections' | 'Quick Actions' | 'External Links';
 
 type IconKind =
   | 'hash'
@@ -64,107 +64,106 @@ interface PaletteItem {
 const SYRIUS_VERSION = githubSnapshot.syriusRelease.stable?.tagName || 'v0.2.4-alphanet';
 
 const PALETTE_ITEMS: readonly PaletteItem[] = [
-  // Page Sections
+  // Site Pages & Key Anchors
   {
-    id: 'sec-hero',
-    group: 'Sections',
-    label: 'Hero',
-    subtitle: '#hero · Overview & live network pulse',
-    keywords: 'home top overview telemetry momentum layer-1 feeless',
+    id: 'page-home',
+    group: 'Pages & Sections',
+    label: 'Home',
+    subtitle: '/ · Overview, live telemetry & Dual-Ledger sandbox',
+    keywords: 'home top hero overview telemetry momentum layer-1 feeless',
     icon: 'hash',
     kind: 'section',
-    href: '#hero',
+    href: withBase('/'),
   },
   {
-    id: 'sec-architecture',
-    group: 'Sections',
-    label: 'Dual Ledger Visualizer',
-    subtitle: '#architecture · Block-Lattice + Meta-DAG live sandbox',
-    keywords: 'dual ledger block lattice meta-dag visualizer canvas loupe live sandbox',
+    id: 'page-architecture',
+    group: 'Pages & Sections',
+    label: 'Architecture & Dual Ledger',
+    subtitle: '/architecture/ · Block-Lattice, Meta-DAG & Proof-First overview',
+    keywords: 'dual ledger block lattice meta-dag visualizer canvas loupe proof-first empty quadrant galv smt',
     icon: 'layers',
     kind: 'section',
-    href: '#architecture',
+    href: withBase('/architecture/'),
   },
   {
-    id: 'sec-tokenomics',
-    group: 'Sections',
-    label: 'Dual-Coin & Plasma',
-    subtitle: '#tokenomics · ZNN, QSR & feeless Plasma simulator',
-    keywords: 'znn qsr plasma fuse calculator zero gas fee pow tokenomics',
+    id: 'page-btc-zeno',
+    group: 'Pages & Sections',
+    label: 'BTC & Zeno L2',
+    subtitle: '/btc-zeno/ · Bitcoin SPV, zBTC RFC, vaults & Zeno-L2 sidechain',
+    keywords: 'bitcoin btc interoperability proof-first spv ptlc vault zbtc extension chains zeno sidechain zk',
+    icon: 'btc',
+    kind: 'section',
+    href: withBase('/btc-zeno/'),
+  },
+  {
+    id: 'page-economy',
+    group: 'Pages & Sections',
+    label: 'Economy & Plasma',
+    subtitle: '/economy/ · ZNN, QSR & interactive feeless Plasma calculator',
+    keywords: 'economy znn qsr plasma fuse calculator zero gas fee pow tokenomics',
     icon: 'coins',
     kind: 'section',
-    href: '#tokenomics',
-  },
-  {
-    id: 'sec-syrius',
-    group: 'Sections',
-    label: 'Syrius Wallet',
-    subtitle: `#syrius · Desktop wallet showcase & ${SYRIUS_VERSION}`,
-    keywords: 'syrius desktop wallet macos windows linux ledger download',
-    icon: 'wallet',
-    kind: 'section',
-    href: '#syrius',
+    href: withBase('/economy/'),
   },
   {
     id: 'sec-participation',
-    group: 'Sections',
-    label: 'Participation',
-    subtitle: '#participation · Pillar, Sentinel, Delegate & Stake',
-    keywords: 'pillar sentinel delegate stake consensus rewards emission utc 12:00',
+    group: 'Pages & Sections',
+    label: 'Network Participation',
+    subtitle: '/economy/#participation · Pillar, Sentinel, Delegate & Stake',
+    keywords: 'pillar sentinel delegate stake consensus rewards emission utc 12:00 participation',
     icon: 'shield',
     kind: 'section',
-    href: '#participation',
+    href: withBase('/economy/#participation'),
   },
   {
-    id: 'sec-interoperability',
-    group: 'Sections',
-    label: 'Proof-First & Bitcoin Interop',
-    subtitle: '#interoperability · SPV, zBTC, vaults & Zeno-L2',
-    keywords: 'bitcoin btc proof-first spv ptlc vault zbtc extension chains zeno sidechain',
-    icon: 'btc',
+    id: 'page-syrius',
+    group: 'Pages & Sections',
+    label: 'Syrius Wallet',
+    subtitle: `/syrius/ · Desktop preview, ${SYRIUS_VERSION} & community wallets`,
+    keywords: 'syrius desktop wallet macos windows linux ledger download extension web',
+    icon: 'wallet',
     kind: 'section',
-    href: '#interoperability',
+    href: withBase('/syrius/'),
   },
   {
-    id: 'sec-roadmap',
-    group: 'Sections',
-    label: 'Roadmap',
-    subtitle: '#roadmap · Phase 1 milestones & shipping status',
-    keywords: 'roadmap milestones phase 1 horizon shipped progress zenon.foo',
+    id: 'page-roadmap',
+    group: 'Pages & Sections',
+    label: 'Community Roadmap',
+    subtitle: '/roadmap/ · Phase 1 milestones, sporks & Proof-First evolution',
+    keywords: 'roadmap milestones phase 1 horizon shipped progress zenon.foo spork',
     icon: 'roadmap',
     kind: 'section',
-    href: '#roadmap',
-    fallbackHref: '#interoperability',
+    href: withBase('/roadmap/'),
   },
   {
-    id: 'sec-developers',
-    group: 'Sections',
-    label: 'Developers & Accelerator-Z',
-    subtitle: '#developers · Multi-language SDKs, RPC & grants',
-    keywords: 'developers sdks dart go typescript rust c# rpc accelerator-z grants dao',
+    id: 'page-build',
+    group: 'Pages & Sections',
+    label: 'Build, SDKs & Accelerator-Z',
+    subtitle: '/build/ · Multi-language SDKs, Zeno Rust contracts & grants',
+    keywords: 'build developers sdks dart go typescript rust c# rpc accelerator-z grants dao',
     icon: 'terminal',
     kind: 'section',
-    href: '#developers',
+    href: withBase('/build/'),
   },
   {
     id: 'sec-github',
-    group: 'Sections',
-    label: 'GitHub Activity',
-    subtitle: '#github · Live engineering commits, PRs & releases',
-    keywords: 'github engineering pulse commits prs releases repos dev develop',
+    group: 'Pages & Sections',
+    label: 'Live GitHub Pulse',
+    subtitle: '/build/#github · Engineering commits, PRs & releases across active repos',
+    keywords: 'github engineering pulse commits prs releases repos dev develop velocity',
     icon: 'activity',
     kind: 'section',
-    href: '#github',
+    href: withBase('/build/#github'),
   },
   {
-    id: 'sec-ecosystem',
-    group: 'Sections',
+    id: 'page-ecosystem',
+    group: 'Pages & Sections',
     label: 'Ecosystem Directory',
-    subtitle: '#ecosystem · Wallets, explorers, tools & bridges',
-    keywords: 'ecosystem directory projects apps explorers exchanges bridges tools',
+    subtitle: '/ecosystem/ · Verified wallets, explorers, swaps, bridges & tools',
+    keywords: 'ecosystem directory projects apps explorers exchanges bridges tools zenon.foo',
     icon: 'compass',
     kind: 'section',
-    href: '#ecosystem',
+    href: withBase('/ecosystem/'),
   },
 
   // Quick Actions
@@ -322,7 +321,7 @@ const PALETTE_ITEMS: readonly PaletteItem[] = [
 ];
 
 const GROUP_ORDER: readonly CommandGroup[] = [
-  'Sections',
+  'Pages & Sections',
   'Quick Actions',
   'External Links',
 ];
@@ -647,16 +646,31 @@ export default function QuickJump() {
   const executeItem = useCallback(
     async (item: PaletteItem) => {
       if (item.kind === 'section' && item.href) {
-        const target =
-          document.querySelector(item.href) ||
-          (item.fallbackHref ? document.querySelector(item.fallbackHref) : null);
+        const targetUrl = new URL(item.href, window.location.origin);
+        const normalizePath = (p: string) => p.replace(/\/+$/, '') || '/';
+        const isSamePage =
+          normalizePath(targetUrl.pathname) === normalizePath(window.location.pathname);
+
         closePalette();
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          window.history.replaceState(null, '', item.href);
-        } else {
-          window.location.hash = item.href;
+
+        if (isSamePage) {
+          if (targetUrl.hash) {
+            const target = document.querySelector(targetUrl.hash);
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              window.history.replaceState(null, '', `${targetUrl.pathname}${targetUrl.hash}`);
+              return;
+            }
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (window.location.hash) {
+              window.history.replaceState(null, '', targetUrl.pathname);
+            }
+            return;
+          }
         }
+
+        window.location.href = item.href;
         return;
       }
 
@@ -747,8 +761,8 @@ export default function QuickJump() {
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Jump to section, copy RPC, toggle theme, or open docs…"
-            aria-label="Search sections, actions, and links"
+            placeholder="Jump to page, section, copy RPC, toggle theme, or open docs…"
+            aria-label="Search pages, sections, actions, and links"
             role="combobox"
             aria-expanded="true"
             aria-controls="quickjump-listbox"

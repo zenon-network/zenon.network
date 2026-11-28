@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DualLedgerSection from '../components/sections/DualLedgerSection.astro';
+import ProofFirstOverview from '../components/sections/ProofFirstOverview.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Dual-Ledger & Proof-First Architecture | Zenon"
+  description="Explore Zenon's interactive Block-Lattice + Momentum Meta-DAG architecture, The Empty Quadrant verification-first model, ~1.4 KB SHA3-256 SMT phone proofs, and GALV Bitcoin genesis lineage (#710,968)."
+>
+  <DualLedgerSection isPage={true} />
+  <ProofFirstOverview />
+  <PagePager
+    prev={{
+      label: 'Home',
+      href: '/',
+      description: 'Live mainnet telemetry & overview',
+    }}
+    next={{
+      label: 'BTC & Zeno L2',
+      href: '/btc-zeno/',
+      description: 'Bitcoin interoperability, zBTC RFC & Zeno L2 sidechain',
+    }}
+  />
+</BaseLayout>

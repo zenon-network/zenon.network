@@ -212,6 +212,10 @@
   samp {
     font-family: var(--font-mono);
   }
+
+  section[id] {
+    scroll-margin-top: 4.5rem;
+  }
 }
 
 /* ==========================================================================

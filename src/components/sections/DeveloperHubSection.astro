@@ -2,6 +2,13 @@
 import { LINKS, RPC_ENDPOINTS } from '../../data/links';
 import { SDK_SNIPPETS } from '../../data/sdk-snippets';
 import AzGlyph from '../../assets/brand/glyphs/az.svg';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
 
 const ZENO_CONTRACT_SNIPPET = `#![no_std]
 use zeno_contract::prelude::*;
@@ -87,19 +94,41 @@ const CORE_DOCS = [
 ] as const;
 ---
 
-<section id="developers" class="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-20 sm:py-28">
+<section
+  id="developers"
+  class:list={[
+    'bg-[var(--bg-canvas)]',
+    isPage
+      ? 'pt-10 pb-16 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
+  ]}
+>
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
     <!-- Section Header -->
     <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
       <div class="max-w-3xl">
+        {isPage && <PageBreadcrumb current="Build & GitHub Pulse" />}
         <p class="text-ledger mb-3">Build on NoM · SDKs, Zeno L2 &amp; Accelerator-Z</p>
-        <h2 class="heading-section">Ship on feeless L1 or off-chain WASM.</h2>
+        {isPage ? (
+          <h1 class="heading-section">Ship on feeless L1 or off-chain WASM.</h1>
+        ) : (
+          <h2 class="heading-section">Ship on feeless L1 or off-chain WASM.</h2>
+        )}
         <p class="text-lead mt-4">
           Connect directly to public mainnet JSON-RPC endpoints across five maintained SDKs, write Rust WASM contracts with locally verified state proofs on Zeno L2, and fund open-source infrastructure on-chain through Accelerator-Z.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        {isPage && (
+          <a
+            href="#github"
+            class="btn-secondary btn-secondary-sm"
+          >
+            <span>Jump to Live GitHub Pulse</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        )}
         <a
           href={LINKS.goZenon}
           target="_blank"

@@ -2,25 +2,16 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import HeroSection from '../components/sections/HeroSection.astro';
 import DualLedgerSection from '../components/sections/DualLedgerSection.astro';
-import InteroperabilitySection from '../components/sections/InteroperabilitySection.astro';
-import TokenomicsSection from '../components/sections/TokenomicsSection.astro';
-import SyriusSection from '../components/sections/SyriusSection.astro';
-import ParticipationSection from '../components/sections/ParticipationSection.astro';
-import RoadmapSection from '../components/sections/RoadmapSection.astro';
-import DeveloperHubSection from '../components/sections/DeveloperHubSection.astro';
-import GitHubSection from '../components/sections/GitHubSection.astro';
-import EcosystemSection from '../components/sections/EcosystemSection.astro';
+import HomeGatewaySection from '../components/sections/HomeGatewaySection.astro';
+import CommunityStrip from '../components/sections/CommunityStrip.astro';
 ---
 
-<BaseLayout>
+<BaseLayout
+  title="Zenon — Proof-First, Feeless Dual-Ledger Layer-1 | Network of Momentum"
+  description="Zenon separates parallel feeless Block-Lattice accounts from 10-second Momentum ordering—evolving into a proof-first Layer-1 for ~1.4 KB phone verification, Zeno L2 execution, and Bitcoin interoperability."
+>
   <HeroSection />
-  <DualLedgerSection />
-  <InteroperabilitySection />
-  <TokenomicsSection />
-  <SyriusSection />
-  <ParticipationSection />
-  <RoadmapSection />
-  <DeveloperHubSection />
-  <GitHubSection />
-  <EcosystemSection />
+  <DualLedgerSection isPage={false} />
+  <HomeGatewaySection />
+  <CommunityStrip tone="canvas" compactTop={true} />
 </BaseLayout>

@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TokenomicsSection from '../components/sections/TokenomicsSection.astro';
+import ParticipationSection from '../components/sections/ParticipationSection.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Dual-Coin Economy, Plasma & Network Participation | Zenon"
+  description="Calculate feeless QSR Plasma throughput ($0 gas), explore ZNN and QSR emissions (4,320 ZNN & 5,000 QSR/day), and compare Pillar, Sentinel, Delegation, and Staking roles."
+>
+  <TokenomicsSection isPage={true} />
+  <ParticipationSection />
+  <PagePager
+    prev={{
+      label: 'BTC & Zeno L2',
+      href: '/btc-zeno/',
+      description: 'Bitcoin interoperability & Zeno L2 execution',
+    }}
+    next={{
+      label: 'Syrius Wallet',
+      href: '/syrius/',
+      description: 'Interactive desktop preview, OS installers & community wallets',
+    }}
+  />
+</BaseLayout>
