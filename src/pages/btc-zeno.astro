@@ -5,20 +5,20 @@ import PagePager from '../components/ui/PagePager.astro';
 ---
 
 <BaseLayout
-  title="Bitcoin Interoperability & Zeno L2 | Zenon"
-  description="Inspect Zenon's Bitcoin interoperability and Zeno L2 stack: live BTC #710,968 genesis & HTLC atomic swaps, Zeno L2 WASM devnet, direct-on-L1 Bitcoin SPV & zBTC v1 RFC, and live ETH bridge."
+  title="Bitcoin & Zeno L2 | Zenon"
+  description="What if Bitcoin worked like feeless peer-to-peer cash? Explore how Zenon L1, Zeno L2, and Bitcoin interoperability fit together—and what is live today versus in R&D."
 >
   <InteroperabilitySection isPage={true} />
   <PagePager
     prev={{
       label: 'Architecture',
       href: '/architecture/',
-      description: 'Dual-Ledger specification & Proof-First overview',
+      description: 'Proof-First overview & Dual-Ledger specification',
     }}
     next={{
       label: 'Economy & Plasma',
       href: '/economy/',
-      description: 'ZNN/QSR dual-coin model, Plasma calculator & participation roles',
+      description: 'ZNN/QSR dual-coin model, Plasma calculator & participation',
     }}
   />
 </BaseLayout>
