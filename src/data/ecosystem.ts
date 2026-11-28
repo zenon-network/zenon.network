@@ -1,4 +1,4 @@
-import { LINKS } from './links';
+import { LINKS, withBase } from './links';
 
 export type EcosystemCategory =
   | 'Wallets'
@@ -301,7 +301,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     badge: 'Live',
     badgeTone: 'znn',
     tags: ['dex', 'uniswap', 'ethereum', 'wznn', 'wqsr', 'liquidity'],
-    logoSrc: '/img/uniswap-card.svg',
+    logoSrc: withBase('/img/uniswap-card.svg'),
     iconKey: 'coins',
   },
   {
@@ -316,7 +316,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     badge: 'Live',
     badgeTone: 'znn',
     tags: ['dex', 'aggregator', 'ethereum', 'wznn', 'swap'],
-    logoSrc: '/img/1inch-card.svg',
+    logoSrc: withBase('/img/1inch-card.svg'),
     iconKey: 'coins',
   },
   {
@@ -331,7 +331,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     badge: 'Live',
     badgeTone: 'znn',
     tags: ['cross-chain', 'dex', 'btc', 'eth', 'swap'],
-    logoSrc: '/img/thorswap.svg',
+    logoSrc: withBase('/img/thorswap.svg'),
     iconKey: 'arrow-left-right',
   },
 

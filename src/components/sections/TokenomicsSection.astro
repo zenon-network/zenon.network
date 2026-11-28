@@ -1,6 +1,6 @@
 ---
 import PlasmaCalculator from '../islands/PlasmaCalculator';
-import { LINKS, PROTOCOL_CONSTANTS, TOKEN_CONTRACTS } from '../../data/links';
+import { LINKS, PROTOCOL_CONSTANTS, TOKEN_CONTRACTS, withBase } from '../../data/links';
 import znnLogoSvg from '../../assets/brand/znn-logo.svg?raw';
 import qsrLogoSvg from '../../assets/brand/qsr-logo.svg?raw';
 import bridgeGlyphSvg from '../../assets/brand/glyphs/bridge.svg?raw';
@@ -10,21 +10,21 @@ const marketVenues = [
     name: 'Uniswap',
     subtitle: 'wZNN / wQSR · ETH DEX',
     href: LINKS.uniswapWznn,
-    logo: '/img/uniswap-card.svg',
+    logo: withBase('/img/uniswap-card.svg'),
     logoAlt: 'Uniswap logo',
   },
   {
     name: '1inch',
     subtitle: 'Ethereum DEX aggregator',
     href: LINKS.oneInch,
-    logo: '/img/1inch-card.svg',
+    logo: withBase('/img/1inch-card.svg'),
     logoAlt: '1inch logo',
   },
   {
     name: 'THORSwap',
     subtitle: 'Cross-chain DEX routing',
     href: LINKS.thorSwap,
-    logo: '/img/thorswap.svg',
+    logo: withBase('/img/thorswap.svg'),
     logoAlt: 'THORSwap logo',
   },
   {
@@ -245,7 +245,7 @@ function truncateAddress(addr: string): string {
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1.5 hover:text-[var(--fg-primary)] transition-colors"
             >
-              <img src="/img/CG.svg" alt="" width="14" height="14" class="h-3.5 w-3.5 object-contain" loading="lazy" />
+              <img src={withBase('/img/CG.svg')} alt="" width="14" height="14" class="h-3.5 w-3.5 object-contain" loading="lazy" />
               CoinGecko
             </a>
             <span aria-hidden="true">·</span>
@@ -255,7 +255,7 @@ function truncateAddress(addr: string): string {
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1.5 hover:text-[var(--fg-primary)] transition-colors"
             >
-              <img src="/img/CMC.svg" alt="" width="14" height="14" class="h-3.5 w-3.5 object-contain" loading="lazy" />
+              <img src={withBase('/img/CMC.svg')} alt="" width="14" height="14" class="h-3.5 w-3.5 object-contain" loading="lazy" />
               CoinMarketCap
             </a>
           </div>

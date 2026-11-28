@@ -1,4 +1,4 @@
-import { LINKS, RPC_ENDPOINTS } from './links';
+import { LINKS, RPC_ENDPOINTS, withBase } from './links';
 
 export type SdkLanguageId = 'dart' | 'typescript' | 'go' | 'rust' | 'csharp';
 
@@ -49,7 +49,7 @@ Future<void> main() async {
     repoName: 'digitalSloth/znn-typescript-sdk',
     repoUrl: LINKS.sdks.typescript,
     badge: 'ESM · Browser & Node',
-    iconSrc: '/img/ts.svg',
+    iconSrc: withBase('/img/ts.svg'),
     filename: 'index.ts',
     code: `import { Zenon, Primitives } from 'znn-typescript-sdk';
 
@@ -71,7 +71,7 @@ zenon.clearConnection();`,
     repoName: '0x3639/znn-sdk-go',
     repoUrl: LINKS.sdks.go,
     badge: '100% Embedded API',
-    iconSrc: '/img/go.svg',
+    iconSrc: withBase('/img/go.svg'),
     filename: 'main.go',
     code: `package main
 
@@ -99,7 +99,7 @@ func main() {
     repoName: 'coinselor/znn-sdk-rust',
     repoUrl: LINKS.sdks.rust,
     badge: 'Async Tokio',
-    iconSrc: '/img/rust.svg',
+    iconSrc: withBase('/img/rust.svg'),
     filename: 'main.rs',
     code: `use znn_sdk_rust::{Address, Zenon};
 
@@ -122,7 +122,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     repoName: 'hypercore-one/znn_sdk_csharp',
     repoUrl: LINKS.sdks.csharp,
     badge: '.NET / NuGet',
-    iconSrc: '/img/c.svg',
+    iconSrc: withBase('/img/c.svg'),
     filename: 'Program.cs',
     code: `using Zenon;
 using Zenon.Client;

@@ -2,6 +2,9 @@
  * Canonical, audited URLs, RPC endpoints, and protocol constants for zenon.network.
  * All external links verified live during the site-refresh audit.
  */
+import { withBase } from '../utils/url';
+
+export { withBase };
 
 export const SITE = {
   name: 'Zenon — Network of Momentum',
@@ -129,7 +132,7 @@ export const LINKS = {
   bridgeHealthRepo: 'https://github.com/0x3639/bridge-health',
 
   // L2, Research & Documentation
-  whitepaperLocal: '/download/whitepaper.pdf',
+  whitepaperLocal: withBase('/download/whitepaper.pdf'),
   whitepaperRelease:
     'https://github.com/zenon-network/zenon.network/releases/download/whitepaper/whitepaper.pdf',
   developerCommons: 'https://github.com/TminusZ/zenon-developer-commons',

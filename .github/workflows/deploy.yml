@@ -2,7 +2,7 @@ name: Deploy zenon.network to GitHub Pages
 
 on:
   push:
-    branches: [master]
+    branches: [master, site-refresh]
   workflow_dispatch:
   schedule:
     # Refresh build-time GitHub ecosystem snapshot every 6 hours
@@ -39,8 +39,30 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run fetch:github
 
+      - name: Resolve Pages URL and base path
+        id: pages-env
+        shell: bash
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          if [ "${GITHUB_REPOSITORY}" = "zenon-network/zenon.network" ]; then
+            echo "site_url=https://zenon.network" >> "$GITHUB_OUTPUT"
+            echo "base_path=/" >> "$GITHUB_OUTPUT"
+            echo "is_upstream=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "site_url=https://${GITHUB_REPOSITORY_OWNER}.github.io" >> "$GITHUB_OUTPUT"
+            echo "base_path=/${REPO_NAME}" >> "$GITHUB_OUTPUT"
+            echo "is_upstream=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build static site
+        env:
+          SITE_URL: ${{ steps.pages-env.outputs.site_url }}
+          BASE_PATH: ${{ steps.pages-env.outputs.base_path }}
         run: npm run build
+
+      - name: Strip production CNAME on fork builds
+        if: steps.pages-env.outputs.is_upstream != 'true'
+        run: rm -f dist/CNAME
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

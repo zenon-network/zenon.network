@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { LINKS, SITE } from '../data/links';
+import { LINKS, SITE, withBase } from '../data/links';
 import QuickJump from '../components/islands/QuickJump';
 
 interface Props {
@@ -15,8 +15,9 @@ const {
   ogImage = '/og-image.svg',
 } = Astro.props;
 
-const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
-const ogImageUrl = new URL(ogImage, SITE.url).toString();
+const siteOrigin = Astro.site ?? SITE.url;
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
+const ogImageUrl = new URL(withBase(ogImage), siteOrigin).toString();
 
 const desktopNavLinks = [
   { label: 'Architecture', href: '#architecture' },
@@ -122,14 +123,14 @@ const footerColumns = [
     </script>
 
     <!-- Favicons & App Manifest -->
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#00d557" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href={withBase('/favicon.ico')} sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href={withBase('/favicon-32x32.png')} />
+    <link rel="icon" type="image/png" sizes="16x16" href={withBase('/favicon-16x16.png')} />
+    <link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
+    <link rel="mask-icon" href={withBase('/safari-pinned-tab.svg')} color="#00d557" />
+    <link rel="manifest" href={withBase('/site.webmanifest')} />
     <meta name="msapplication-TileColor" content="#0c0e0d" />
-    <meta name="msapplication-config" content="/browserconfig.xml" />
+    <meta name="msapplication-config" content={withBase('/browserconfig.xml')} />
     <meta name="theme-color" content="#0c0e0d" />
 
     <!-- OpenGraph -->
