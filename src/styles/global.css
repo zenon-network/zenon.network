@@ -182,6 +182,7 @@
     background-color: var(--bg-canvas);
     color: var(--fg-primary);
     font-family: var(--font-sans);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -471,6 +472,7 @@
   color: var(--error);
 }
 
+@layer components {
 .seg {
   display: inline-flex;
   align-items: center;
@@ -510,6 +512,7 @@
   background: var(--bg-hover);
   color: var(--fg-primary);
   box-shadow: inset 0 0 0 1px var(--border-default);
+}
 }
 
 /* ==========================================================================

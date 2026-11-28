@@ -408,7 +408,7 @@ function truncateAddress(addr: string): string {
     <!-- Interactive Role Detail Panels + Comparison Snapshot -->
     <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
       <!-- Left 7 cols: Active Role Deep-Dive -->
-      <div class="lg:col-span-7">
+      <div class="lg:col-span-7 min-w-0">
         {ROLES.map((role, index) => {
           const isDefault = index === 0;
           const iconColor =
@@ -541,7 +541,7 @@ function truncateAddress(addr: string): string {
       </div>
 
       <!-- Right 5 cols: At-a-Glance Comparison Table + Accelerator-Z Callout -->
-      <div class="lg:col-span-5 flex flex-col gap-5">
+      <div class="lg:col-span-5 min-w-0 flex flex-col gap-5">
         <div class="surface-card overflow-hidden flex-1 flex flex-col">
           <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
             <span class="text-ledger">Role Comparison Matrix</span>

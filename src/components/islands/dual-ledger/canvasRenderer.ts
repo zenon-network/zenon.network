@@ -10,6 +10,7 @@ import type {
 
 interface CanvasPalette {
   bg: string;
+  bgTransparent: string;
   dotGrid: string;
   divider: string;
   zoneLabel: string;
@@ -45,6 +46,7 @@ interface CanvasPalette {
 
 const DARK_PALETTE: CanvasPalette = {
   bg: '#121312',
+  bgTransparent: 'rgba(18, 19, 18, 0)',
   dotGrid: 'rgba(255, 255, 255, 0.048)',
   divider: 'rgba(255, 255, 255, 0.08)',
   zoneLabel: '#787f78',
@@ -80,6 +82,7 @@ const DARK_PALETTE: CanvasPalette = {
 
 const LIGHT_PALETTE: CanvasPalette = {
   bg: '#f8faf8',
+  bgTransparent: 'rgba(248, 250, 248, 0)',
   dotGrid: 'rgba(20, 22, 20, 0.065)',
   divider: 'rgba(20, 22, 20, 0.09)',
   zoneLabel: '#5e655e',
@@ -779,11 +782,13 @@ export function renderDualLedger(
   ctx.restore(); // end scrollable content clip
 
   // Soft left fade gradient so scrolled blocks dissolve cleanly behind pinned lane plates
+  // Split around the Commitment Bridge label strip (bridgeY..bridgeY+22) so text is never smeared
   const fadeGrad = ctx.createLinearGradient(contentLeft - 6, 0, contentLeft + 26, 0);
   fadeGrad.addColorStop(0, p.bg);
-  fadeGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  fadeGrad.addColorStop(1, p.bgTransparent);
   ctx.fillStyle = fadeGrad;
-  ctx.fillRect(contentLeft - 6, upperTop - 4, 34, height - upperTop);
+  ctx.fillRect(contentLeft - 6, upperTop - 4, 34, Math.max(0, bridgeY - upperTop + 2));
+  ctx.fillRect(contentLeft - 6, bridgeY + 22, 34, Math.max(0, height - (bridgeY + 22)));
 
   // --- PINNED LEFT LANE PLATES (ALWAYS VISIBLE ON DESKTOP & MOBILE!) ---
   for (const lane of visibleLanes) {
