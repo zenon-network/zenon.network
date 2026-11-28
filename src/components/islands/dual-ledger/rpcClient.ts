@@ -20,10 +20,11 @@ const EMBEDDED_LABELS: Record<string, string> = {
   [PROTOCOL_CONSTANTS.embeddedContracts.sentinel]: 'Sentinel Contract',
   [PROTOCOL_CONSTANTS.embeddedContracts.token]: 'ZTS Token Contract',
   [PROTOCOL_CONSTANTS.embeddedContracts.accelerator]: 'Accelerator-Z',
-  z1qxemdeddedxsp0rkxxxxxxxxxxxxxxxx956u48: 'Spork Contract',
-  z1qxemdeddedxswapxxxxxxxxxxxxxxxxx4y843h: 'Swap Contract',
-  z1qxemdeddedxbridgexxxxxxxxxxxxxxx39522h: 'Bridge Contract',
-  z1qxemdeddedxliquidyxxxxxxxxxxxxxx6p0f4s: 'Liquidity Contract',
+  [PROTOCOL_CONSTANTS.embeddedContracts.spork]: 'Spork Contract',
+  [PROTOCOL_CONSTANTS.embeddedContracts.swap]: 'Swap Contract',
+  [PROTOCOL_CONSTANTS.embeddedContracts.bridge]: 'Bridge Contract',
+  [PROTOCOL_CONSTANTS.embeddedContracts.liquidity]: 'Liquidity Contract',
+  [PROTOCOL_CONSTANTS.embeddedContracts.htlc]: 'HTLC Contract',
 };
 
 let cachedPillarMap: Map<string, PillarMeta> | null = null;

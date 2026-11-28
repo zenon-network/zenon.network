@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-28T11:03:53.270Z",
+  "generatedAt": "2026-11-28T11:20:48.387Z",
   "source": "github-rest-authenticated",
   "summary": {
-    "activeReposCount": 22,
-    "commits30d": 327,
-    "mergedPRs30d": 60,
-    "activeContributors30d": 6,
-    "latestReleasesCount": 11
+    "activeReposCount": 31,
+    "commits30d": 362,
+    "mergedPRs30d": 61,
+    "activeContributors30d": 7,
+    "latestReleasesCount": 12
   },
   "syriusRelease": {
     "releasesPageUrl": "https://github.com/zenon-network/syrius/releases",
@@ -71,6 +71,19 @@
   },
   "activityFeed": [
     {
+      "id": "pr_open:zenon-network/syrius:257",
+      "type": "pr_open",
+      "repo": "zenon-network/syrius",
+      "category": "Core & Wallets",
+      "title": "docs(website): add Docusaurus user, developer, and branding documentation portal",
+      "url": "https://github.com/zenon-network/syrius/pull/257",
+      "author": "0x3639",
+      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
+      "branch": "develop",
+      "timestamp": "2026-11-28T11:15:21Z",
+      "shaOrNumber": "#257"
+    },
+    {
       "id": "pr_open:zenon-network/syrius:256",
       "type": "pr_open",
       "repo": "zenon-network/syrius",
@@ -80,7 +93,7 @@
       "author": "0x3639",
       "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
       "branch": "develop",
-      "timestamp": "2026-11-28T11:00:56Z",
+      "timestamp": "2026-11-28T11:10:32Z",
       "shaOrNumber": "#256"
     },
     {
@@ -279,19 +292,6 @@
       "shaOrNumber": "5df579c"
     },
     {
-      "id": "pr_merged:zenon-network/syrius:253",
-      "type": "pr_merged",
-      "repo": "zenon-network/syrius",
-      "category": "Core & Wallets",
-      "title": "chore: reconcile master history and prepare v0.3.0-alphanet release",
-      "url": "https://github.com/zenon-network/syrius/pull/253",
-      "author": "0x3639",
-      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
-      "branch": "develop",
-      "timestamp": "2026-11-27T21:44:12Z",
-      "shaOrNumber": "#253"
-    },
-    {
       "id": "pr_open:edgepillar/zenon-btc-vault:13",
       "type": "pr_open",
       "repo": "edgepillar/zenon-btc-vault",
@@ -435,6 +435,32 @@
       "shaOrNumber": "04f46b3"
     },
     {
+      "id": "pr_merged:btc-moonshot/spec:1",
+      "type": "pr_merged",
+      "repo": "btc-moonshot/spec",
+      "category": "L2 & BTC R&D",
+      "title": "v1 (v3.0.0-rfc): Tier F federated custody, direct-L1 SPV, v0/v1 version dropdown, changelog & track-changes d…",
+      "url": "https://github.com/btc-moonshot/spec/pull/1",
+      "author": "0x3639",
+      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
+      "branch": "main",
+      "timestamp": "2026-11-27T12:32:56Z",
+      "shaOrNumber": "#1"
+    },
+    {
+      "id": "commit:btc-moonshot/spec:91aabf1e80",
+      "type": "commit",
+      "repo": "btc-moonshot/spec",
+      "category": "L2 & BTC R&D",
+      "title": "feat(spec): publish v1 (v3.0.0-rfc Tier F), freeze v0, add version dropdown, changelog & diff UI",
+      "url": "https://github.com/btc-moonshot/spec/commit/91aabf1e8010f4b7ecfee28ce8e9ac5e9bfa49fa",
+      "author": "0x3639",
+      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
+      "branch": "main",
+      "timestamp": "2026-11-27T12:30:14Z",
+      "shaOrNumber": "91aabf1"
+    },
+    {
       "id": "pr_open:MichZNN/Syrius-Extension:15",
       "type": "pr_open",
       "repo": "MichZNN/Syrius-Extension",
@@ -461,6 +487,45 @@
       "shaOrNumber": "5dcd6d7"
     },
     {
+      "id": "commit:zenon-network/znn_sdk_dart:4ad394db64",
+      "type": "commit",
+      "repo": "zenon-network/znn_sdk_dart",
+      "category": "SDKs & Tools",
+      "title": "chore: release v1.1.0",
+      "url": "https://github.com/zenon-network/znn_sdk_dart/commit/4ad394db64fe39b150f5cbe8a38829aca585bb03",
+      "author": "0x3639",
+      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
+      "branch": "master",
+      "timestamp": "2026-11-24T21:24:31Z",
+      "shaOrNumber": "4ad394d"
+    },
+    {
+      "id": "pr_merged:zenon-network/znn_sdk_dart:25",
+      "type": "pr_merged",
+      "repo": "zenon-network/znn_sdk_dart",
+      "category": "SDKs & Tools",
+      "title": "feat(model): add missing toJson/fromJson and Equatable support",
+      "url": "https://github.com/zenon-network/znn_sdk_dart/pull/25",
+      "author": "0x3639",
+      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
+      "branch": "master",
+      "timestamp": "2026-11-24T20:56:47Z",
+      "shaOrNumber": "#25"
+    },
+    {
+      "id": "commit:btc-moonshot/spec:7b47b8cfc6",
+      "type": "commit",
+      "repo": "btc-moonshot/spec",
+      "category": "L2 & BTC R&D",
+      "title": "Initial public RFC release: zBTC Protocol Specification v2.5.0-rfc",
+      "url": "https://github.com/btc-moonshot/spec/commit/7b47b8cfc6eb214392370faff58d25734b35f4a3",
+      "author": "0x3639",
+      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
+      "branch": "main",
+      "timestamp": "2026-11-24T13:56:06Z",
+      "shaOrNumber": "7b47b8c"
+    },
+    {
       "id": "release:zenon-network/syrius:v0.2.5-alphanet",
       "type": "release",
       "repo": "zenon-network/syrius",
@@ -472,6 +537,19 @@
       "branch": "master",
       "timestamp": "2026-11-24T13:39:50Z",
       "shaOrNumber": "v0.2.5-alphanet"
+    },
+    {
+      "id": "commit:zenon-network/znn_sdk_dart:f2fc08e6ef",
+      "type": "commit",
+      "repo": "zenon-network/znn_sdk_dart",
+      "category": "SDKs & Tools",
+      "title": "feat(model): add missing toJson/fromJson and Equatable support",
+      "url": "https://github.com/zenon-network/znn_sdk_dart/commit/f2fc08e6efd3705e50b3ba27aca93ba1c59cd62d",
+      "author": "0x3639",
+      "authorAvatar": "https://avatars.githubusercontent.com/u/5406130?v=4",
+      "branch": "master",
+      "timestamp": "2026-11-24T13:37:21Z",
+      "shaOrNumber": "f2fc08e"
     },
     {
       "id": "release:0x3639/go-syrius:v0.3.19",
@@ -526,6 +604,19 @@
       "shaOrNumber": "v0.0.10-alphanet"
     },
     {
+      "id": "release:sol-znn/syrius-extension:v0.3.9",
+      "type": "release",
+      "repo": "sol-znn/syrius-extension",
+      "category": "Core & Wallets",
+      "title": "Syrius Extension 0.3.9",
+      "url": "https://github.com/sol-znn/syrius-extension/releases/tag/v0.3.9",
+      "author": "github-actions[bot]",
+      "authorAvatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "branch": "master",
+      "timestamp": "2026-11-03T22:34:16Z",
+      "shaOrNumber": "v0.3.9"
+    },
+    {
       "id": "release:Zeno-L2/zeno-executor:zeno-exec-v0.1.0",
       "type": "release",
       "repo": "Zeno-L2/zeno-executor",
@@ -537,6 +628,19 @@
       "branch": "main",
       "timestamp": "2026-10-29T19:58:56Z",
       "shaOrNumber": "zeno-exec-v0.1.0"
+    },
+    {
+      "id": "release:sol-znn/syrius-extension:v0.3.8",
+      "type": "release",
+      "repo": "sol-znn/syrius-extension",
+      "category": "Core & Wallets",
+      "title": "Syrius Extension 0.3.8",
+      "url": "https://github.com/sol-znn/syrius-extension/releases/tag/v0.3.8",
+      "author": "github-actions[bot]",
+      "authorAvatar": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "branch": "master",
+      "timestamp": "2026-10-29T02:27:50Z",
+      "shaOrNumber": "v0.3.8"
     },
     {
       "id": "release:0x3639/znn-sdk-go:v0.6.0",
@@ -602,11 +706,11 @@
       "language": "Dart",
       "stars": 20,
       "forks": 22,
-      "pushedAt": "2026-11-28T11:00:56.000Z",
+      "pushedAt": "2026-11-28T11:15:21.000Z",
       "defaultBranch": "master",
       "activeBranch": "develop",
       "commits30d": 54,
-      "mergedPRs30d": 6,
+      "mergedPRs30d": 5,
       "latestRelease": {
         "tagName": "v0.2.5-alphanet",
         "publishedAt": "2026-11-24T13:39:50Z",
@@ -693,6 +797,23 @@
       "latestRelease": null
     },
     {
+      "fullName": "btc-moonshot/spec",
+      "name": "spec",
+      "owner": "btc-moonshot",
+      "category": "L2 & BTC R&D",
+      "description": "zBTC: Bitcoin–Zenon Interoperability Protocol Specification (Public RFC, Executable Oracle & Agent-Ready Review Site)",
+      "htmlUrl": "https://github.com/btc-moonshot/spec",
+      "language": "Python",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-27T12:32:56.000Z",
+      "defaultBranch": "main",
+      "activeBranch": "main",
+      "commits30d": 3,
+      "mergedPRs30d": 1,
+      "latestRelease": null
+    },
+    {
       "fullName": "MichZNN/Syrius-Extension",
       "name": "Syrius-Extension",
       "owner": "MichZNN",
@@ -769,6 +890,45 @@
         "prerelease": false,
         "htmlUrl": "https://github.com/digitalSloth/nom-webwallet/releases/tag/v1.0.0"
       }
+    },
+    {
+      "fullName": "sol-znn/syrius-extension",
+      "name": "syrius-extension",
+      "owner": "sol-znn",
+      "category": "Core & Wallets",
+      "description": "Community Syrius browser extension wallet",
+      "htmlUrl": "https://github.com/sol-znn/syrius-extension",
+      "language": "JavaScript",
+      "stars": 2,
+      "forks": 2,
+      "pushedAt": "2026-11-23T16:29:08.000Z",
+      "defaultBranch": "master",
+      "activeBranch": "master",
+      "commits30d": 22,
+      "mergedPRs30d": 1,
+      "latestRelease": {
+        "tagName": "v0.3.9",
+        "publishedAt": "2026-11-03T22:34:16Z",
+        "prerelease": false,
+        "htmlUrl": "https://github.com/sol-znn/syrius-extension/releases/tag/v0.3.9"
+      }
+    },
+    {
+      "fullName": "btc-moonshot/bigidea",
+      "name": "bigidea",
+      "owner": "btc-moonshot",
+      "category": "L2 & BTC R&D",
+      "description": "Feeless settlement lattice vision essay for Bitcoin",
+      "htmlUrl": "https://github.com/btc-moonshot/bigidea",
+      "language": "Astro",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-23T12:29:05.000Z",
+      "defaultBranch": "main",
+      "activeBranch": "main",
+      "commits30d": 2,
+      "mergedPRs30d": 0,
+      "latestRelease": null
     },
     {
       "fullName": "0x3639/go-syrius",
@@ -849,6 +1009,57 @@
       "latestRelease": null
     },
     {
+      "fullName": "Zeno-L2/zeno-devnet",
+      "name": "zeno-devnet",
+      "owner": "Zeno-L2",
+      "category": "L2 & BTC R&D",
+      "description": "One command brings up a local Zeno devnet: Zenon nodes, the executor and gateway, and the console, all configured and ready to use",
+      "htmlUrl": "https://github.com/Zeno-L2/zeno-devnet",
+      "language": "TypeScript",
+      "stars": 2,
+      "forks": 1,
+      "pushedAt": "2026-11-07T20:41:40.000Z",
+      "defaultBranch": "main",
+      "activeBranch": "main",
+      "commits30d": 2,
+      "mergedPRs30d": 0,
+      "latestRelease": null
+    },
+    {
+      "fullName": "Zeno-L2/zeno-client-ts",
+      "name": "zeno-client-ts",
+      "owner": "Zeno-L2",
+      "category": "L2 & BTC R&D",
+      "description": "TypeScript client for Zeno: L2 codec, gateway client with proof verification, and contract interface encoding",
+      "htmlUrl": "https://github.com/Zeno-L2/zeno-client-ts",
+      "language": "TypeScript",
+      "stars": 1,
+      "forks": 1,
+      "pushedAt": "2026-11-07T20:41:38.000Z",
+      "defaultBranch": "main",
+      "activeBranch": "main",
+      "commits30d": 2,
+      "mergedPRs30d": 0,
+      "latestRelease": null
+    },
+    {
+      "fullName": "Zeno-L2/zeno-console",
+      "name": "zeno-console",
+      "owner": "Zeno-L2",
+      "category": "L2 & BTC R&D",
+      "description": "Web app for Zeno: browse domains, batches and contracts, then deploy, call and manage WASM contracts through your browser wallet",
+      "htmlUrl": "https://github.com/Zeno-L2/zeno-console",
+      "language": "TypeScript",
+      "stars": 1,
+      "forks": 1,
+      "pushedAt": "2026-11-07T20:41:29.000Z",
+      "defaultBranch": "main",
+      "activeBranch": "main",
+      "commits30d": 2,
+      "mergedPRs30d": 0,
+      "latestRelease": null
+    },
+    {
       "fullName": "Zeno-L2/zeno-executor",
       "name": "zeno-executor",
       "owner": "Zeno-L2",
@@ -888,6 +1099,40 @@
       "latestRelease": null
     },
     {
+      "fullName": "Zeno-L2/zeno-docs",
+      "name": "zeno-docs",
+      "owner": "Zeno-L2",
+      "category": "L2 & BTC R&D",
+      "description": "Zeno specifications and design docs: architecture, the Settlement contract, the executor, bridges and the phase plans",
+      "htmlUrl": "https://github.com/Zeno-L2/zeno-docs",
+      "language": null,
+      "stars": 0,
+      "forks": 1,
+      "pushedAt": "2026-11-01T11:59:57.000Z",
+      "defaultBranch": "main",
+      "activeBranch": "main",
+      "commits30d": 1,
+      "mergedPRs30d": 0,
+      "latestRelease": null
+    },
+    {
+      "fullName": "Zeno-L2/zeno-contract-sdk-rs",
+      "name": "zeno-contract-sdk-rs",
+      "owner": "Zeno-L2",
+      "category": "L2 & BTC R&D",
+      "description": "Rust SDK for writing Zeno WASM contracts: #[contract] macros, typed storage and the cargo zeno build, test and scaffold tool",
+      "htmlUrl": "https://github.com/Zeno-L2/zeno-contract-sdk-rs",
+      "language": "Rust",
+      "stars": 1,
+      "forks": 1,
+      "pushedAt": "2026-10-29T20:36:23.000Z",
+      "defaultBranch": "main",
+      "activeBranch": "main",
+      "commits30d": 1,
+      "mergedPRs30d": 0,
+      "latestRelease": null
+    },
+    {
       "fullName": "0x3639/znn-sdk-go",
       "name": "znn-sdk-go",
       "owner": "0x3639",
@@ -908,6 +1153,23 @@
         "prerelease": false,
         "htmlUrl": "https://github.com/0x3639/znn-sdk-go/releases/tag/v0.6.0"
       }
+    },
+    {
+      "fullName": "sol-znn/zenon-roadmap",
+      "name": "zenon-roadmap",
+      "owner": "sol-znn",
+      "category": "Ecosystem",
+      "description": "Community-maintained Zenon engineering roadmap",
+      "htmlUrl": "https://github.com/sol-znn/zenon-roadmap",
+      "language": "HTML",
+      "stars": 1,
+      "forks": 1,
+      "pushedAt": "2026-10-06T02:33:41.000Z",
+      "defaultBranch": "master",
+      "activeBranch": "master",
+      "commits30d": 0,
+      "mergedPRs30d": 0,
+      "latestRelease": null
     },
     {
       "fullName": "zenon-network/loupe",

@@ -60,6 +60,11 @@ const CURATED_REPOS = [
     category: 'Core & Wallets',
     summaryNote: 'Manifest V3 browser extension wallet',
   },
+  {
+    fullName: 'sol-znn/syrius-extension',
+    category: 'Core & Wallets',
+    summaryNote: 'Community Syrius browser extension wallet',
+  },
 
   // SDKs & Tools
   {
@@ -109,12 +114,48 @@ const CURATED_REPOS = [
   {
     fullName: 'Zeno-L2/zeno-executor',
     category: 'L2 & BTC R&D',
+    includeReleases: true,
     summaryNote: 'Project Zeno WASM L2 executor anchored on NoM',
+  },
+  {
+    fullName: 'Zeno-L2/zeno-devnet',
+    category: 'L2 & BTC R&D',
+    summaryNote: 'Local & public devnet harness for Project Zeno L2',
+  },
+  {
+    fullName: 'Zeno-L2/zeno-client-ts',
+    category: 'L2 & BTC R&D',
+    summaryNote: 'TypeScript client SDK for Project Zeno L2',
+  },
+  {
+    fullName: 'Zeno-L2/zeno-console',
+    category: 'L2 & BTC R&D',
+    summaryNote: 'Developer explorer & console for Zeno L2',
+  },
+  {
+    fullName: 'Zeno-L2/zeno-docs',
+    category: 'L2 & BTC R&D',
+    summaryNote: 'Project Zeno L2 architecture & contract documentation',
+  },
+  {
+    fullName: 'Zeno-L2/zeno-contract-sdk-rs',
+    category: 'L2 & BTC R&D',
+    summaryNote: 'Rust WASM smart-contract SDK for Zeno L2',
   },
   {
     fullName: 'TminusZ/zenon-developer-commons',
     category: 'L2 & BTC R&D',
-    summaryNote: 'Protocol architecture docs & research essays',
+    summaryNote: 'Proof-first architecture specs & research essays',
+  },
+  {
+    fullName: 'btc-moonshot/bigidea',
+    category: 'L2 & BTC R&D',
+    summaryNote: 'Feeless settlement lattice vision essay for Bitcoin',
+  },
+  {
+    fullName: 'btc-moonshot/spec',
+    category: 'L2 & BTC R&D',
+    summaryNote: 'zBTC Bitcoin–Zenon interoperability protocol RFC',
   },
   {
     fullName: 'edgepillar/zenon-btc-vault',
@@ -132,6 +173,11 @@ const CURATED_REPOS = [
     fullName: 'zenon-network/loupe',
     category: 'Ecosystem',
     summaryNote: 'Dual-Ledger visualizer & SPV verification showcase',
+  },
+  {
+    fullName: 'sol-znn/zenon-roadmap',
+    category: 'Ecosystem',
+    summaryNote: 'Community-maintained Zenon engineering roadmap',
   },
   {
     fullName: 'edgepillar/metroNoM',
@@ -583,7 +629,7 @@ async function main() {
     }
     seenIds.add(ev.id);
     activityFeed.push(ev);
-    if (activityFeed.length >= 40) break;
+    if (activityFeed.length >= 48) break;
   }
 
   // Re-sort final curated feed chronologically newest first

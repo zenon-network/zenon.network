@@ -10,7 +10,7 @@ interface Props {
 }
 
 const {
-  title = 'Zenon — The Feeless Dual-Ledger Layer-1 | Network of Momentum',
+  title = 'Zenon — Proof-First, Feeless Dual-Ledger Layer-1 | Network of Momentum',
   description = SITE.description,
   ogImage = '/og-image.svg',
 } = Astro.props;
@@ -18,13 +18,26 @@ const {
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
 const ogImageUrl = new URL(ogImage, SITE.url).toString();
 
-const navLinks = [
+const desktopNavLinks = [
   { label: 'Architecture', href: '#architecture' },
-  { label: 'Tokenomics', href: '#tokenomics' },
+  { label: 'BTC & Zeno', href: '#interoperability' },
+  { label: 'Plasma', href: '#tokenomics' },
   { label: 'Syrius', href: '#syrius' },
-  { label: 'Developers', href: '#developers' },
+  { label: 'Roadmap', href: '#roadmap' },
   { label: 'GitHub', href: '#github' },
   { label: 'Ecosystem', href: '#ecosystem' },
+] as const;
+
+const mobileNavLinks = [
+  { label: 'Dual-Ledger Architecture', href: '#architecture' },
+  { label: 'BTC Interop & Zeno L2', href: '#interoperability' },
+  { label: 'Dual-Coin & Plasma', href: '#tokenomics' },
+  { label: 'Syrius Wallet', href: '#syrius' },
+  { label: 'Network Participation', href: '#participation' },
+  { label: 'Proof-First Roadmap', href: '#roadmap' },
+  { label: 'Developers & Accelerator-Z', href: '#developers' },
+  { label: 'Live GitHub Pulse', href: '#github' },
+  { label: 'Ecosystem Directory', href: '#ecosystem' },
 ] as const;
 
 const footerColumns = [
@@ -32,17 +45,19 @@ const footerColumns = [
     heading: 'Learn',
     links: [
       { label: 'Dual-Ledger Architecture', href: '#architecture', external: false },
+      { label: 'BTC Interop & Zeno L2', href: '#interoperability', external: false },
       { label: 'Dual-Coin & Plasma', href: '#tokenomics', external: false },
       { label: 'Network Participation', href: '#participation', external: false },
-      { label: 'BTC & Extension Chains', href: '#interoperability', external: false },
+      { label: 'Proof-First Roadmap', href: '#roadmap', external: false },
       { label: 'Onboarding & Roles', href: LINKS.rolesGuide, external: true },
     ],
   },
   {
     heading: 'Build',
     links: [
-      { label: 'Developer Quickstart', href: '#developers', external: false },
+      { label: 'Developer Hub & SDKs', href: '#developers', external: false },
       { label: 'go-zenon Full Node', href: LINKS.goZenon, external: true },
+      { label: 'Zeno L2 (GitHub)', href: LINKS.zenoL2Org, external: true },
       { label: 'Accelerator-Z Grants', href: LINKS.fundingProcess, external: true },
       { label: 'Engineering Pulse', href: '#github', external: false },
       { label: 'Node Deployer TUI', href: LINKS.nodeDeployerRepo, external: true },
@@ -56,16 +71,17 @@ const footerColumns = [
       { label: 'Zenon Explorer', href: LINKS.explorerOfficial, external: true },
       { label: 'Zenon Bridge', href: LINKS.bridge, external: true },
       { label: 'Loupe Visualizer', href: LINKS.loupe, external: true },
-      { label: 'Rewards Calculator', href: LINKS.zenonToolsCalculator, external: true },
+      { label: 'Community Projects', href: LINKS.zenonFooProjects, external: true },
     ],
   },
   {
-    heading: 'Papers',
+    heading: 'Specs & Papers',
     links: [
       { label: 'Whitepaper (PDF)', href: LINKS.whitepaperLocal, external: false },
       { label: 'Developer Commons', href: LINKS.developerCommons, external: true },
-      { label: 'Project Zeno (WASM L2)', href: LINKS.zenoL2Org, external: true },
-      { label: 'BTC Vault R&D', href: LINKS.btcVaultRepo, external: true },
+      { label: 'BTC Settlement Vision', href: LINKS.btcBigIdea, external: true },
+      { label: 'zBTC Protocol RFC', href: LINKS.btcSpec, external: true },
+      { label: 'Live Roadmap Portal', href: LINKS.roadmapSite, external: true },
       { label: 'Design System (MIT)', href: LINKS.designSystemRepo, external: true },
     ],
   },
@@ -145,11 +161,11 @@ const footerColumns = [
     <header
       class="sticky top-0 z-50 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-md"
     >
-      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 xl:gap-4 px-4 sm:px-6 lg:px-8">
         <!-- Brand Mark -->
         <a
           href="#top"
-          class="flex items-center gap-2.5 text-[var(--fg-primary)] no-underline group"
+          class="flex shrink-0 items-center gap-2.5 text-[var(--fg-primary)] no-underline group"
           aria-label="Zenon Network of Momentum home"
         >
           <span class="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-default)] group-hover:border-[var(--border-strong)] transition-colors">
@@ -176,12 +192,12 @@ const footerColumns = [
           </span>
         </a>
 
-        <!-- Desktop Nav Links -->
-        <nav aria-label="Primary" class="hidden lg:flex items-center gap-1">
-          {navLinks.map((item) => (
+        <!-- Desktop Nav Links (Single-Row Crisp Fit >= 1024px) -->
+        <nav aria-label="Primary" class="hidden lg:flex items-center gap-0.5 xl:gap-1">
+          {desktopNavLinks.map((item) => (
             <a
               href={item.href}
-              class="rounded-full px-3 py-1.5 text-sm font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+              class="whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-[0.8125rem] xl:text-sm font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
             >
               {item.label}
             </a>
@@ -189,19 +205,19 @@ const footerColumns = [
         </nav>
 
         <!-- Right Controls -->
-        <div class="flex items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2">
           <!-- Quick-Jump (⌘K) -->
           <button
             type="button"
             id="quickjump-trigger"
-            class="hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+            class="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 xl:px-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
             aria-label="Open quick jump menu (Command or Control K)"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
             </svg>
-            <span class="hidden md:inline">Jump</span>
+            <span class="hidden xl:inline">Jump</span>
             <kbd class="kbd-hint">⌘K</kbd>
           </button>
 
@@ -213,7 +229,6 @@ const footerColumns = [
             aria-label="Toggle color theme"
             title="Switch dark / light theme"
           >
-            <!-- Sun (shown in dark mode to switch to light) -->
             <svg
               class="theme-icon-sun hidden"
               width="15"
@@ -229,7 +244,6 @@ const footerColumns = [
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
-            <!-- Moon (shown in light mode to switch to dark) -->
             <svg
               class="theme-icon-moon hidden"
               width="15"
@@ -273,11 +287,11 @@ const footerColumns = [
         class="hidden lg:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4"
       >
         <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
-          {navLinks.map((item) => (
+          {mobileNavLinks.map((item) => (
             <a
               href={item.href}
               data-mobile-nav-link
-              class="rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]"
+              class="rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]"
             >
               {item.label}
             </a>
@@ -318,7 +332,7 @@ const footerColumns = [
               No VC. No Pre-Mine. Open-Source Infrastructure.
             </h2>
             <p class="mt-2 text-sm text-[var(--fg-secondary)] leading-relaxed">
-              Zenon launched without venture capital or corporate foundation capture. Protocol upgrades, wallets, explorers, and research are built and funded transparently by contributors through Accelerator-Z.
+              Zenon launched without venture capital or corporate foundation capture. Protocol upgrades, wallets, explorers, Zeno L2, and Bitcoin interoperability research are built and funded transparently by contributors through Accelerator-Z.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -331,12 +345,12 @@ const footerColumns = [
               GitHub Org
             </a>
             <a
-              href={LINKS.forumCommunity}
+              href={LINKS.developerCommons}
               target="_blank"
               rel="noopener noreferrer"
               class="btn-secondary btn-secondary-sm"
             >
-              Community Forum
+              Developer Commons
             </a>
             <a
               href={LINKS.whitepaperLocal}

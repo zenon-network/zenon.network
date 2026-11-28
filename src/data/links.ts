@@ -8,7 +8,7 @@ export const SITE = {
   shortName: 'Zenon',
   url: 'https://zenon.network',
   description:
-    'Feeless dual-ledger Layer-1 combining an asynchronous Block-Lattice with a Meta-DAG Momentum chain, powered by reversible Plasma and Bitcoin fair-launch principles.',
+    'Proof-first, feeless Dual-Ledger Layer-1 (Block-Lattice + Meta-DAG) built for phone-verified proofs, Zeno L2 execution, and Bitcoin interoperability.',
   contactEmail: 'portal@zenon.network',
   contactMailto: 'mailto:portal@zenon.network',
 } as const;
@@ -65,10 +65,15 @@ export const PROTOCOL_CONSTANTS = {
   embeddedContracts: {
     pillar: 'z1qxemdeddedxpyllarxxxxxxxxxxxxxxxsy3fmg',
     stake: 'z1qxemdeddedxstakexxxxxxxxxxxxxxxxjv8v62',
-    plasma: 'z1qxemdeddedxplasmaxxxxxxxxxxxxxxxxsyrhct',
-    sentinel: 'z1qxemdeddedxsentinelxxxxxxxxxxxxxwy0r2r',
-    token: 'z1qxemdeddedxtokensxxxxxxxxxxxxxxx646x3f',
-    accelerator: 'z1qxemdeddedxaccelerat0rxxxxxxxxxxp4g2k5',
+    plasma: 'z1qxemdeddedxplasmaxxxxxxxxxxxxxxxxsctrp',
+    sentinel: 'z1qxemdeddedxsentynelxxxxxxxxxxxxxwy0r2r',
+    token: 'z1qxemdeddedxt0kenxxxxxxxxxxxxxxxxh9amk0',
+    accelerator: 'z1qxemdeddedxaccelerat0rxxxxxxxxxxp4tk22',
+    spork: 'z1qxemdeddedxsp0rkxxxxxxxxxxxxxxxx956u48',
+    swap: 'z1qxemdeddedxswapxxxxxxxxxxxxxxxxxxl4yww',
+    liquidity: 'z1qxemdeddedxlyquydytyxxxxxxxxxxxxflaaae',
+    htlc: 'z1qxemdeddedxhtlcxxxxxxxxxxxxxxxxxygecvw',
+    bridge: 'z1qxemdeddedxdrydgexxxxxxxxxxxxxxxmqgr0d',
   },
 } as const;
 
@@ -104,6 +109,7 @@ export const LINKS = {
   // Community Wallets
   webWalletRepo: 'https://github.com/digitalSloth/nom-webwallet',
   syriusExtensionRepo: 'https://github.com/MichZNN/Syrius-Extension',
+  solSyriusExtensionRepo: 'https://github.com/sol-znn/syrius-extension',
   goSyriusRepo: 'https://github.com/0x3639/go-syrius',
 
   // Active SDKs & Developer Tools
@@ -129,9 +135,14 @@ export const LINKS = {
   developerCommons: 'https://github.com/TminusZ/zenon-developer-commons',
   zenoL2Org: 'https://github.com/Zeno-L2',
   zenoExecutorRepo: 'https://github.com/Zeno-L2/zeno-executor',
+  btcBigIdea: 'https://btc-moonshot.github.io/bigidea/',
+  btcSpec: 'https://btc-moonshot.github.io/spec/',
   btcVaultRepo: 'https://github.com/edgepillar/zenon-btc-vault',
   x402PocRepo: 'https://github.com/edgepillar/zenon-x402-poc',
   metroNomRepo: 'https://github.com/edgepillar/metroNoM',
+  roadmapSite: 'https://roadmap.zenon.foo/',
+  roadmapRepo: 'https://github.com/sol-znn/zenon-roadmap',
+  zenonFooProjects: 'https://www.zenon.foo/projects/',
 
   // Docs, Guides & Governance
   zenonOrg: 'https://www.zenon.org/',
