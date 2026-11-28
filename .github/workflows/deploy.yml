@@ -48,6 +48,10 @@ jobs:
             echo "site_url=https://zenon.network" >> "$GITHUB_OUTPUT"
             echo "base_path=/" >> "$GITHUB_OUTPUT"
             echo "is_upstream=true" >> "$GITHUB_OUTPUT"
+          elif [ "${GITHUB_REPOSITORY}" = "0x3639/zenon.network" ]; then
+            echo "site_url=https://0x3639.com" >> "$GITHUB_OUTPUT"
+            echo "base_path=/${REPO_NAME}" >> "$GITHUB_OUTPUT"
+            echo "is_upstream=false" >> "$GITHUB_OUTPUT"
           else
             echo "site_url=https://${GITHUB_REPOSITORY_OWNER}.github.io" >> "$GITHUB_OUTPUT"
             echo "base_path=/${REPO_NAME}" >> "$GITHUB_OUTPUT"

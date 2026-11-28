@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import spaceGroteskLatinWoff2 from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import jetbrainsMonoLatinWoff2 from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import { LINKS, SITE, withBase } from '../data/links';
 import QuickJump from '../components/islands/QuickJump';
 
@@ -12,12 +14,15 @@ interface Props {
 const {
   title = 'Zenon — Proof-First, Feeless Dual-Ledger Layer-1 | Network of Momentum',
   description = SITE.description,
-  ogImage = '/og-image.svg',
+  ogImage = '/og-image.png',
 } = Astro.props;
 
 const siteOrigin = Astro.site ?? SITE.url;
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
-const ogImageUrl = new URL(withBase(ogImage), siteOrigin).toString();
+const ogImageUrl = new URL(
+  ogImage.startsWith('http') ? ogImage : withBase(ogImage),
+  siteOrigin
+).toString();
 
 // Subpath-safe route normalization (works identically on `/` and `/zenon.network/`)
 const basePrefix = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
@@ -127,12 +132,26 @@ const footerColumns = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
 
-    <!-- FOUC-free theme initialization (defaults to dark) -->
+    <!-- Preload Primary Variable Fonts (Latin) -->
+    <link rel="preload" as="font" type="font/woff2" href={spaceGroteskLatinWoff2} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoLatinWoff2} crossorigin />
+
+    <!-- FOUC-free theme initialization (saved preference -> prefers-color-scheme -> dark default) -->
     <script is:inline>
       (function () {
         try {
           var stored = localStorage.getItem('zenon-theme');
-          var theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+          var theme;
+          if (stored === 'light' || stored === 'dark') {
+            theme = stored;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: light)').matches
+          ) {
+            theme = 'light';
+          } else {
+            theme = 'dark';
+          }
           document.documentElement.dataset.theme = theme;
         } catch (e) {
           document.documentElement.dataset.theme = 'dark';
@@ -158,8 +177,10 @@ const footerColumns = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Zenon — Network of Momentum: Feeless Dual-Ledger Layer-1" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -167,6 +188,7 @@ const footerColumns = [
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content="Zenon — Network of Momentum: Feeless Dual-Ledger Layer-1" />
   </head>
   <body id="top" class="min-h-screen flex flex-col">
     <a
@@ -298,13 +320,36 @@ const footerColumns = [
           <button
             type="button"
             id="mobile-menu-toggle"
-            class="inline-flex lg:hidden items-center justify-center h-9 w-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--fg-primary)] cursor-pointer"
+            class="inline-flex lg:hidden items-center justify-center h-10 w-10 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--fg-primary)] cursor-pointer"
             aria-expanded="false"
             aria-controls="mobile-nav-drawer"
-            aria-label="Toggle navigation menu"
+            aria-label="Open navigation menu"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <svg
+              class="mobile-icon-open"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
               <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            <svg
+              class="mobile-icon-close hidden"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </button>
         </div>
@@ -313,7 +358,11 @@ const footerColumns = [
       <!-- Mobile Navigation Drawer -->
       <div
         id="mobile-nav-drawer"
-        class="hidden lg:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+        tabindex="-1"
+        class="hidden lg:hidden max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 shadow-[var(--shadow-lg)]"
       >
         <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
           {mobileNavLinks.map((item) => {
@@ -324,7 +373,7 @@ const footerColumns = [
                 aria-current={isActive ? 'page' : undefined}
                 data-mobile-nav-link
                 class:list={[
-                  'rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium transition-colors',
+                  'flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium transition-colors',
                   isActive
                     ? 'bg-[var(--bg-elevated)] text-[var(--fg-primary)] border border-[var(--border-accent)]'
                     : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]',
@@ -341,7 +390,7 @@ const footerColumns = [
               <a
                 href={shortcut.href}
                 data-mobile-nav-link
-                class="rounded-[var(--radius-sm)] px-3 py-1.5 font-mono text-xs text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]"
+                class="flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 py-2 font-mono text-xs text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
               >
                 {shortcut.label}
               </a>
@@ -352,14 +401,14 @@ const footerColumns = [
             <button
               type="button"
               id="mobile-quickjump-trigger"
-              class="btn-secondary btn-secondary-sm flex-1"
+              class="btn-secondary flex-1 min-h-[44px]"
             >
               Quick Jump
             </button>
             <a
               href={withBase('/syrius/')}
               data-mobile-nav-link
-              class="btn-primary btn-primary-sm flex-1"
+              class="btn-primary flex-1 min-h-[44px]"
             >
               Get Syrius
             </a>
@@ -367,6 +416,13 @@ const footerColumns = [
         </nav>
       </div>
     </header>
+
+    <!-- Mobile Navigation Backdrop (outside-tap dismissal) -->
+    <div
+      id="mobile-nav-backdrop"
+      class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] lg:hidden"
+      aria-hidden="true"
+    ></div>
 
     <!-- Main Page Content -->
     <main id="main-content" class="flex-1">
@@ -518,6 +574,24 @@ const footerColumns = [
           });
         }
 
+        // Follow OS color-scheme changes only when the user hasn't saved an explicit override
+        if (window.matchMedia) {
+          var lightMedia = window.matchMedia('(prefers-color-scheme: light)');
+          var handleSystemThemeChange = function (e) {
+            try {
+              var saved = localStorage.getItem('zenon-theme');
+              if (saved === 'light' || saved === 'dark') return;
+            } catch (err) {}
+            var next = e.matches ? 'light' : 'dark';
+            root.dataset.theme = next;
+            syncThemeUi();
+            window.dispatchEvent(new CustomEvent('zenon:theme-change', { detail: { theme: next } }));
+          };
+          if (typeof lightMedia.addEventListener === 'function') {
+            lightMedia.addEventListener('change', handleSystemThemeChange);
+          }
+        }
+
         function openQuickJump() {
           window.dispatchEvent(new CustomEvent('zenon:open-quickjump'));
         }
@@ -527,29 +601,126 @@ const footerColumns = [
 
         var mobileBtn = document.getElementById('mobile-menu-toggle');
         var mobileDrawer = document.getElementById('mobile-nav-drawer');
+        var mobileBackdrop = document.getElementById('mobile-nav-backdrop');
         var mobileQjBtn = document.getElementById('mobile-quickjump-trigger');
+        var mobileIconOpen = mobileBtn ? mobileBtn.querySelector('.mobile-icon-open') : null;
+        var mobileIconClose = mobileBtn ? mobileBtn.querySelector('.mobile-icon-close') : null;
+        var prevBodyOverflow = '';
 
-        function closeMobileMenu() {
-          if (!mobileDrawer || !mobileBtn) return;
+        function isMobileMenuOpen() {
+          return Boolean(mobileDrawer && !mobileDrawer.classList.contains('hidden'));
+        }
+
+        function openMobileMenu() {
+          if (!mobileDrawer || !mobileBtn || isMobileMenuOpen()) return;
+          prevBodyOverflow = document.body.style.overflow;
+          document.body.style.overflow = 'hidden';
+          mobileDrawer.classList.remove('hidden');
+          if (mobileBackdrop) mobileBackdrop.classList.remove('hidden');
+          mobileBtn.setAttribute('aria-expanded', 'true');
+          mobileBtn.setAttribute('aria-label', 'Close navigation menu');
+          if (mobileIconOpen) mobileIconOpen.classList.add('hidden');
+          if (mobileIconClose) mobileIconClose.classList.remove('hidden');
+
+          window.requestAnimationFrame(function () {
+            var firstFocusable = mobileDrawer.querySelector('a[href], button:not([disabled])');
+            if (firstFocusable && typeof firstFocusable.focus === 'function') {
+              firstFocusable.focus();
+            } else {
+              mobileDrawer.focus();
+            }
+          });
+        }
+
+        function closeMobileMenu(options) {
+          if (!mobileDrawer || !mobileBtn || !isMobileMenuOpen()) return;
           mobileDrawer.classList.add('hidden');
+          if (mobileBackdrop) mobileBackdrop.classList.add('hidden');
           mobileBtn.setAttribute('aria-expanded', 'false');
+          mobileBtn.setAttribute('aria-label', 'Open navigation menu');
+          if (mobileIconOpen) mobileIconOpen.classList.remove('hidden');
+          if (mobileIconClose) mobileIconClose.classList.add('hidden');
+          document.body.style.overflow = prevBodyOverflow;
+
+          if (options && options.restoreFocus) {
+            mobileBtn.focus();
+          }
         }
 
         if (mobileBtn && mobileDrawer) {
           mobileBtn.addEventListener('click', function () {
-            var isOpen = !mobileDrawer.classList.contains('hidden');
-            mobileDrawer.classList.toggle('hidden', isOpen);
-            mobileBtn.setAttribute('aria-expanded', String(!isOpen));
+            if (isMobileMenuOpen()) {
+              closeMobileMenu({ restoreFocus: true });
+            } else {
+              openMobileMenu();
+            }
           });
 
+          if (mobileBackdrop) {
+            mobileBackdrop.addEventListener('click', function () {
+              closeMobileMenu({ restoreFocus: true });
+            });
+          }
+
           mobileDrawer.querySelectorAll('[data-mobile-nav-link]').forEach(function (link) {
-            link.addEventListener('click', closeMobileMenu);
+            link.addEventListener('click', function () {
+              closeMobileMenu({ restoreFocus: false });
+            });
           });
+
+          document.addEventListener('click', function (e) {
+            if (!isMobileMenuOpen()) return;
+            var target = e.target;
+            if (!target) return;
+            if (mobileDrawer.contains(target) || mobileBtn.contains(target)) return;
+            closeMobileMenu({ restoreFocus: false });
+          });
+
+          document.addEventListener('keydown', function (e) {
+            if (!isMobileMenuOpen()) return;
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              closeMobileMenu({ restoreFocus: true });
+              return;
+            }
+            if (e.key === 'Tab') {
+              var focusables = [mobileBtn].concat(
+                Array.prototype.slice.call(
+                  mobileDrawer.querySelectorAll('a[href], button:not([disabled])')
+                )
+              );
+              if (focusables.length === 0) return;
+              var first = focusables[0];
+              var last = focusables[focusables.length - 1];
+              var active = document.activeElement;
+              if (e.shiftKey) {
+                if (active === first || focusables.indexOf(active) === -1) {
+                  e.preventDefault();
+                  last.focus();
+                }
+              } else if (active === last || focusables.indexOf(active) === -1) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+          });
+
+          if (window.matchMedia) {
+            var desktopMedia = window.matchMedia('(min-width: 1024px)');
+            var handleDesktopMatch = function (e) {
+              if (e.matches && isMobileMenuOpen()) {
+                closeMobileMenu({ restoreFocus: false });
+              }
+            };
+            if (typeof desktopMedia.addEventListener === 'function') {
+              desktopMedia.addEventListener('change', handleDesktopMatch);
+            }
+          }
         }
 
         if (mobileQjBtn) {
           mobileQjBtn.addEventListener('click', function () {
-            closeMobileMenu();
+            closeMobileMenu({ restoreFocus: true });
             openQuickJump();
           });
         }

@@ -26,7 +26,11 @@ import {
 import { githubSnapshot } from '../../data/github';
 import { LINKS, RPC_ENDPOINTS, withBase } from '../../data/links';
 
-type CommandGroup = 'Pages & Sections' | 'Quick Actions' | 'External Links';
+type CommandGroup =
+  | 'Explorer Lookup'
+  | 'Pages & Sections'
+  | 'Quick Actions'
+  | 'External Links';
 
 type IconKind =
   | 'hash'
@@ -59,6 +63,7 @@ interface PaletteItem {
   href?: string;
   fallbackHref?: string;
   copyValue?: string;
+  badge?: string;
 }
 
 const SYRIUS_VERSION = githubSnapshot.syriusRelease.stable?.tagName || 'v0.2.4-alphanet';
@@ -321,74 +326,198 @@ const PALETTE_ITEMS: readonly PaletteItem[] = [
 ];
 
 const GROUP_ORDER: readonly CommandGroup[] = [
+  'Explorer Lookup',
   'Pages & Sections',
   'Quick Actions',
   'External Links',
 ];
 
+const ZENON_ADDRESS_RE = /^z1[a-z0-9]{30,}$/i;
+const HEX_HASH_RE = /^[0-9a-f]{64}$/i;
+const MOMENTUM_HEIGHT_RE = /^#?(\d{4,10})$/;
+
+function truncateMiddle(value: string, head = 12, tail = 8): string {
+  if (value.length <= head + tail + 1) return value;
+  return `${value.slice(0, head)}…${value.slice(-tail)}`;
+}
+
 /**
- * Lightweight fuzzy scorer supporting multi-token queries, prefix matches,
- * word-boundary hits, and ordered character subsequences.
+ * Smart Explorer Paste-to-Open: detect Zenon Bech32 addresses, 64-char hex hashes,
+ * or Momentum heights and surface a top-ranked 1-click ZenonHub Explorer action.
  */
-function fuzzyScore(query: string, item: PaletteItem): number {
+function buildExplorerLookupItem(rawQuery: string): PaletteItem | null {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return null;
+
+  if (ZENON_ADDRESS_RE.test(trimmed)) {
+    const addr = trimmed.toLowerCase();
+    return {
+      id: 'explorer-account',
+      group: 'Explorer Lookup',
+      label: 'Open in ZenonHub Explorer',
+      subtitle: `zenonhub.io/explorer/account/${truncateMiddle(addr, 12, 8)}`,
+      keywords: addr,
+      icon: 'globe',
+      kind: 'external',
+      href: `https://zenonhub.io/explorer/account/${addr}`,
+      badge: 'Account',
+    };
+  }
+
+  if (HEX_HASH_RE.test(trimmed)) {
+    const hash = trimmed.toLowerCase();
+    return {
+      id: 'explorer-tx',
+      group: 'Explorer Lookup',
+      label: 'Open in ZenonHub Explorer',
+      subtitle: `zenonhub.io/explorer/transaction/${truncateMiddle(hash, 12, 10)}`,
+      keywords: hash,
+      icon: 'hash',
+      kind: 'external',
+      href: `https://zenonhub.io/explorer/transaction/${hash}`,
+      badge: 'Tx Hash',
+    };
+  }
+
+  const heightMatch = MOMENTUM_HEIGHT_RE.exec(trimmed);
+  if (heightMatch) {
+    const height = heightMatch[1];
+    const formatted = Number(height).toLocaleString('en-US');
+    return {
+      id: 'explorer-momentum',
+      group: 'Explorer Lookup',
+      label: 'Open in ZenonHub Explorer',
+      subtitle: `Momentum #${formatted} · zenonhub.io/explorer/momentum/${height}`,
+      keywords: height,
+      icon: 'activity',
+      kind: 'external',
+      href: `https://zenonhub.io/explorer/momentum/${height}`,
+      badge: 'Momentum',
+    };
+  }
+
+  return null;
+}
+
+function tokenizeWords(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[\s\-/·.,:#&()]+/)
+    .filter(Boolean);
+}
+
+function buildAcronym(words: string[]): string {
+  return words.map((w) => w[0]).join('');
+}
+
+function scoreToken(
+  tok: string,
+  label: string,
+  labelWords: string[],
+  labelAcronym: string,
+  keywords: string,
+  keywordWords: string[],
+  subtitle: string,
+  subtitleWords: string[]
+): number {
+  if (label === tok) return 1000;
+  if (label.startsWith(tok)) return 900 - Math.min(80, label.length - tok.length);
+
+  // Word-prefix match on label
+  for (let i = 0; i < labelWords.length; i++) {
+    if (labelWords[i].startsWith(tok)) {
+      return 820 - i * 12 - Math.min(40, labelWords[i].length - tok.length);
+    }
+  }
+
+  // Acronym prefix match on label words (require >= 2 chars)
+  if (tok.length >= 2 && labelAcronym.length >= 2 && labelAcronym.startsWith(tok)) {
+    return 740 - (labelAcronym.length - tok.length) * 10;
+  }
+
+  // Contiguous substring match in label
+  const labelIdx = label.indexOf(tok);
+  if (labelIdx >= 0 && (tok.length >= 2 || labelIdx === 0)) {
+    return 660 - Math.min(100, labelIdx * 2);
+  }
+
+  // Word-prefix match in keywords
+  for (let i = 0; i < keywordWords.length; i++) {
+    if (keywordWords[i].startsWith(tok)) {
+      return 560 - Math.min(40, keywordWords[i].length - tok.length);
+    }
+  }
+
+  // Word-prefix match in subtitle
+  for (let i = 0; i < subtitleWords.length; i++) {
+    if (subtitleWords[i].startsWith(tok)) {
+      return 500 - Math.min(40, subtitleWords[i].length - tok.length);
+    }
+  }
+
+  // Contiguous substring match in keywords or subtitle (require >= 2 chars)
+  if (tok.length >= 2) {
+    const kwIdx = keywords.indexOf(tok);
+    if (kwIdx >= 0) return 420 - Math.min(100, kwIdx);
+
+    const subIdx = subtitle.indexOf(tok);
+    if (subIdx >= 0) return 360 - Math.min(100, subIdx);
+  }
+
+  return 0;
+}
+
+/**
+ * Crisp word-prefix + contiguous substring + acronym scorer.
+ * Avoids loose scattered-character subsequence false positives.
+ */
+function matchScore(query: string, item: PaletteItem): number {
   const q = query.trim().toLowerCase();
   if (!q) return 1;
 
   const label = item.label.toLowerCase();
   const subtitle = item.subtitle.toLowerCase();
-  const haystack = `${label} ${subtitle} ${item.keywords.toLowerCase()} ${item.group.toLowerCase()}`;
+  const keywords = item.keywords.toLowerCase();
+  const labelWords = tokenizeWords(label);
+  const labelAcronym = buildAcronym(labelWords);
+  const keywordWords = tokenizeWords(keywords);
+  const subtitleWords = tokenizeWords(subtitle);
 
-  // Exact or prefix match on label
   if (label === q) return 1000;
-  if (label.startsWith(q)) return 850 - (label.length - q.length);
+  if (label.startsWith(q)) return 900 - Math.min(80, label.length - q.length);
 
-  // Substring match on label or haystack
-  const labelIdx = label.indexOf(q);
-  if (labelIdx >= 0) {
-    const boundaryBonus = labelIdx === 0 || /[\s\-/&]/.test(label[labelIdx - 1]) ? 80 : 0;
-    return 650 + boundaryBonus - labelIdx * 2;
-  }
-
-  // Multi-word token matching (all words must match somewhere)
   const tokens = q.split(/\s+/).filter(Boolean);
-  if (tokens.length > 1) {
-    let tokenScore = 0;
-    for (const tok of tokens) {
-      if (label.includes(tok)) {
-        tokenScore += 180;
-      } else if (haystack.includes(tok)) {
-        tokenScore += 100;
-      } else {
-        return 0;
-      }
-    }
-    return 400 + tokenScore;
+  if (tokens.length === 1) {
+    return scoreToken(
+      tokens[0],
+      label,
+      labelWords,
+      labelAcronym,
+      keywords,
+      keywordWords,
+      subtitle,
+      subtitleWords
+    );
   }
 
-  const hayIdx = haystack.indexOf(q);
-  if (hayIdx >= 0) {
-    return 420 - Math.min(200, hayIdx);
+  let total = 0;
+  for (const tok of tokens) {
+    const s = scoreToken(
+      tok,
+      label,
+      labelWords,
+      labelAcronym,
+      keywords,
+      keywordWords,
+      subtitle,
+      subtitleWords
+    );
+    if (s === 0) return 0;
+    total += s;
   }
 
-  // Ordered subsequence fuzzy match across label first, then full haystack
-  const subseqScore = (target: string, base: number): number => {
-    let qi = 0;
-    let consecutive = 0;
-    let bonus = 0;
-    for (let ti = 0; ti < target.length && qi < q.length; ti++) {
-      if (target[ti] === q[qi]) {
-        qi++;
-        consecutive++;
-        bonus += consecutive * 6;
-        if (ti === 0 || /[\s\-/.#]/.test(target[ti - 1])) bonus += 14;
-      } else {
-        consecutive = 0;
-      }
-    }
-    return qi === q.length ? base + bonus : 0;
-  };
-
-  return subseqScore(label, 220) || subseqScore(haystack, 90);
+  const fullPhraseBonus = label.includes(q) ? 200 : 0;
+  return Math.round(total / tokens.length) + fullPhraseBonus;
 }
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -499,10 +628,20 @@ export default function QuickJump() {
   const [feedback, setFeedback] = useState<{ id: string; text: string } | null>(null);
   const [currentTheme, setCurrentTheme] = useState<'dark' | 'light'>('dark');
 
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
+
+  const restoreFocus = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      const target = previousFocusRef.current;
+      if (target && target.isConnected && typeof target.focus === 'function') {
+        target.focus();
+      }
+    });
+  }, []);
 
   const openPalette = useCallback(() => {
     previousFocusRef.current = document.activeElement as HTMLElement | null;
@@ -522,10 +661,8 @@ export default function QuickJump() {
       window.clearTimeout(feedbackTimerRef.current);
       feedbackTimerRef.current = null;
     }
-    window.requestAnimationFrame(() => {
-      previousFocusRef.current?.focus();
-    });
-  }, []);
+    restoreFocus();
+  }, [restoreFocus]);
 
   useEffect(() => {
     const onOpenEvent = () => openPalette();
@@ -539,7 +676,11 @@ export default function QuickJump() {
         setOpen((prev) => {
           if (prev) {
             setFeedback(null);
-            window.requestAnimationFrame(() => previousFocusRef.current?.focus());
+            if (feedbackTimerRef.current !== null) {
+              window.clearTimeout(feedbackTimerRef.current);
+              feedbackTimerRef.current = null;
+            }
+            restoreFocus();
             return false;
           }
           previousFocusRef.current = document.activeElement as HTMLElement | null;
@@ -554,8 +695,13 @@ export default function QuickJump() {
       } else if (e.key === 'Escape') {
         setOpen((prev) => {
           if (!prev) return false;
+          e.preventDefault();
           setFeedback(null);
-          window.requestAnimationFrame(() => previousFocusRef.current?.focus());
+          if (feedbackTimerRef.current !== null) {
+            window.clearTimeout(feedbackTimerRef.current);
+            feedbackTimerRef.current = null;
+          }
+          restoreFocus();
           return false;
         });
       }
@@ -569,7 +715,7 @@ export default function QuickJump() {
       window.removeEventListener('zenon:theme-change', onThemeChange);
       window.removeEventListener('keydown', onGlobalKeyDown);
     };
-  }, [openPalette]);
+  }, [openPalette, restoreFocus]);
 
   useEffect(() => {
     if (!open) return;
@@ -578,20 +724,60 @@ export default function QuickJump() {
     window.requestAnimationFrame(() => {
       inputRef.current?.focus();
     });
+
+    const getFocusableElements = (): HTMLElement[] => {
+      const container = dialogRef.current;
+      if (!container) return [];
+      const selector =
+        'input:not([disabled]), button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      return Array.from(container.querySelectorAll<HTMLElement>(selector)).filter(
+        (el) => el.offsetParent !== null
+      );
+    };
+
+    const onTrapKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const focusables = getFocusableElements();
+      if (focusables.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (e.shiftKey) {
+        if (!active || active === first || !dialogRef.current?.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !dialogRef.current?.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', onTrapKeyDown);
     return () => {
+      window.removeEventListener('keydown', onTrapKeyDown);
       document.body.style.overflow = prevOverflow;
     };
   }, [open]);
 
   const filteredItems = useMemo(() => {
-    if (!query.trim()) return [...PALETTE_ITEMS];
-    return PALETTE_ITEMS.map((item) => ({
+    const trimmed = query.trim();
+    if (!trimmed) return [...PALETTE_ITEMS];
+
+    const explorerItem = buildExplorerLookupItem(trimmed);
+    const matched = PALETTE_ITEMS.map((item) => ({
       item,
-      score: fuzzyScore(query, item),
+      score: matchScore(trimmed, item),
     }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
       .map((entry) => entry.item);
+
+    return explorerItem ? [explorerItem, ...matched] : matched;
   }, [query]);
 
   // Group filtered items while preserving global flat index for keyboard nav
@@ -744,6 +930,7 @@ export default function QuickJump() {
       onClick={closePalette}
     >
       <div
+        ref={dialogRef}
         class="glass-panel w-full max-w-xl overflow-hidden rounded-[var(--radius-xl)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -761,8 +948,8 @@ export default function QuickJump() {
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Jump to page, section, copy RPC, toggle theme, or open docs…"
-            aria-label="Search pages, sections, actions, and links"
+            placeholder="Jump to page, action, or paste z1… address, tx hash, or Momentum #…"
+            aria-label="Search pages, actions, links, or paste a Zenon address, hash, or Momentum height"
             role="combobox"
             aria-expanded="true"
             aria-controls="quickjump-listbox"
@@ -805,10 +992,11 @@ export default function QuickJump() {
           {groupedSections.length === 0 ? (
             <div class="px-4 py-10 text-center">
               <p class="text-sm font-medium text-[var(--fg-primary)]">
-                No matches for “{query}”
+                No matching routes or actions
               </p>
               <p class="mt-1 text-xs text-[var(--fg-muted)]">
-                Try searching for “plasma”, “pillar”, “rpc”, “zbtc”, “roadmap”, or “github”.
+                No results for “{query.trim()}”. Try “plasma”, “pillar”, “rpc”, “zbtc”, or paste a
+                z1… address, 64-char hash, or Momentum height.
               </p>
             </div>
           ) : (
@@ -828,6 +1016,7 @@ export default function QuickJump() {
                         id={`qj-opt-${item.id}`}
                         type="button"
                         role="option"
+                        tabIndex={-1}
                         aria-selected={isActive ? 'true' : 'false'}
                         data-palette-index={flatIndex}
                         onMouseEnter={() => setActiveIndex(flatIndex)}
@@ -854,12 +1043,15 @@ export default function QuickJump() {
                           </span>
 
                           <div class="min-w-0">
-                            <div
-                              class={`text-sm font-medium truncate ${
-                                isActive ? 'text-[var(--fg-primary)]' : 'text-[var(--fg-primary)]'
-                              }`}
-                            >
-                              {item.label}
+                            <div class="flex items-center gap-2 min-w-0">
+                              <span class="text-sm font-medium truncate text-[var(--fg-primary)]">
+                                {item.label}
+                              </span>
+                              {item.badge && (
+                                <span class="chip chip-znn !h-4.5 !px-1.5 !text-[0.625rem] font-mono shrink-0">
+                                  {item.badge}
+                                </span>
+                              )}
                             </div>
                             <div class="font-mono text-[0.72rem] text-[var(--fg-muted)] truncate">
                               {item.kind === 'theme'
@@ -916,7 +1108,7 @@ export default function QuickJump() {
             </span>
           </div>
           <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
-            {flatOrderedItems.length} commands · Syrius QuickJump
+            {flatOrderedItems.length} {flatOrderedItems.length === 1 ? 'command' : 'commands'} · Zenon QuickJump
           </span>
         </div>
       </div>

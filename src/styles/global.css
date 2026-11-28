@@ -1,11 +1,63 @@
-@import "@fontsource/space-grotesk/400.css";
-@import "@fontsource/space-grotesk/500.css";
-@import "@fontsource/space-grotesk/600.css";
-@import "@fontsource/space-grotesk/700.css";
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/500.css";
-@import "@fontsource/jetbrains-mono/600.css";
 @import "tailwindcss";
+
+/* ==========================================================================
+   Self-hosted Variable Fonts (@fontsource-variable/*, Latin + Latin-Ext)
+   Emits 4 variable .woff2 files total (down from 51 static font files).
+   ========================================================================== */
+
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 
 /* ==========================================================================
    Zenon.network — "Engineered Momentum" Design System
@@ -13,8 +65,8 @@
    ========================================================================== */
 
 @theme {
-  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-zenon-green: #00d557;
   --color-zenon-blue: #0061eb;
@@ -57,8 +109,8 @@
   color-scheme: dark;
 
   /* --- Typography --- */
-  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* --- Brand Tri-Color (Canonical) --- */
   --zenon-green: #00d557;
@@ -81,10 +133,10 @@
   --border-accent: rgba(0, 213, 87, 0.35);
   --ring: #00d557;
 
-  /* --- Text Hierarchy --- */
+  /* --- Text Hierarchy (WCAG AA >= 4.5:1 across all surface tiers) --- */
   --fg-primary: #f1f4f1;
   --fg-secondary: #a5aaa5;
-  --fg-muted: #717671;
+  --fg-muted: #939a93;
   --fg-on-cta: #04140a;
 
   /* --- Accessible Accent & Semantic Inks --- */
@@ -96,8 +148,8 @@
   --warning: #dab544;
   --error: #f40442;
 
-  /* --- Signature Gradients --- */
-  --gradient-cta: linear-gradient(100deg, #00d557 0%, #1db89e 52%, #0061eb 100%);
+  /* --- Signature Gradients (CTA achieves >= 7.4:1 contrast across full width) --- */
+  --gradient-cta: linear-gradient(100deg, #00d557 0%, #24c89e 50%, #4da6ff 100%);
   --gradient-plasma: linear-gradient(180deg, #6ff34d 0%, #00c250 100%);
   --gradient-plasma-bar: linear-gradient(90deg, #0061eb 0%, #5b9dff 40%, #0061eb 60%, #3d87ff 100%);
   --gradient-ambient-field:
@@ -149,8 +201,8 @@
   --ring: #15803d;
 
   --fg-primary: #141614;
-  --fg-secondary: #535853;
-  --fg-muted: #6e746e;
+  --fg-secondary: #3a3f3a;
+  --fg-muted: #4f554f;
   --fg-on-cta: #04140a;
 
   --znn-ink: #15803d;
