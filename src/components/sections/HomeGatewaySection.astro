@@ -4,6 +4,7 @@ import { githubSnapshot } from '../../data/github';
 import { PROTOCOL_CONSTANTS, withBase } from '../../data/links';
 
 const syriusTag = githubSnapshot.syriusRelease.stable?.tagName ?? 'v0.2.4-alphanet';
+const syriusShortTag = syriusTag.replace(/-alphanet$/i, '');
 const { activeReposCount, commits30d } = githubSnapshot.summary;
 const znnDaily = PROTOCOL_CONSTANTS.dailyEmissionZnn.toLocaleString('en-US');
 const qsrDaily = PROTOCOL_CONSTANTS.dailyEmissionQsr.toLocaleString('en-US');
@@ -24,21 +25,21 @@ const GATEWAY_CARDS: readonly GatewayCard[] = [
     id: 'btc-zeno',
     title: 'BTC & Zeno L2',
     href: '/btc-zeno/',
-    badge: '~1.4 KB Phone Proofs',
+    badge: 'Devnet Live · RFC',
     badgeClass: 'gateway-chip-btc',
     description:
-      'Proof-first phone verification, Zeno-L2 direct-to-ZK devnet (6 repos, 10 E2E flows), and the btc-moonshot bigidea & zBTC v1 RFC.',
-    footerMetric: 'Zeno-L2 Devnet · zBTC v1 RFC',
+      'See how Zenon pairs a feeless base layer with off-chain smart contracts and Bitcoin rails. Inspect live atomic swaps, the Zeno L2 devnet, and the public zBTC protocol proposal.',
+    footerMetric: 'Zeno L2 Devnet · zBTC v1 RFC',
     iconTone: 'gateway-icon-btc',
   },
   {
     id: 'economy',
     title: 'Economy & Plasma',
     href: '/economy/',
-    badge: '$0 Gas · Reversible',
+    badge: '$0 Gas · Live',
     badgeClass: 'chip-znn',
     description:
-      'Dual-coin ZNN & QSR economics, interactive Plasma throughput calculator, and permissionless Pillars, Sentinels, Delegation & Staking.',
+      'Learn how refundable QSR Plasma replaces transaction gas fees on Zenon. Estimate throughput, explore ZNN and QSR emissions, and compare staking, delegation, Pillars, and Sentinels.',
     footerMetric: `${znnDaily} ZNN & ${qsrDaily} QSR / day`,
     iconTone: 'text-[var(--znn-ink)]',
   },
@@ -46,10 +47,10 @@ const GATEWAY_CARDS: readonly GatewayCard[] = [
     id: 'syrius',
     title: 'Syrius Wallet',
     href: '/syrius/',
-    badge: syriusTag,
+    badge: `${syriusShortTag} Desktop`,
     badgeClass: 'chip-znn font-mono',
     description:
-      'Redesigned interactive desktop preview, direct macOS/Windows/Linux downloads with SHA-256 checksums, plus community web & extension wallets.',
+      'Download the non-custodial desktop wallet for macOS, Windows, and Linux with SHA-256 checksums. Preview the upcoming redesign and browse community browser and web wallets.',
     footerMetric: 'Desktop · Extension · Web',
     iconTone: 'text-[var(--qsr-ink)]',
   },
@@ -57,33 +58,33 @@ const GATEWAY_CARDS: readonly GatewayCard[] = [
     id: 'roadmap',
     title: 'Community Roadmap',
     href: '/roadmap/',
-    badge: 'Spork Window Open',
+    badge: '4 Active Tracks',
     badgeClass: 'chip-warning',
     description:
-      'Four-track Phase 1 & Proof-First evolution anchored to go-zenon v0.0.10, active mainnet spork renewal, and roadmap.zenon.foo.',
-    footerMetric: 'go-zenon v0.0.10 · 4 Tracks',
+      'Track what runs on mainnet today versus what is in testing, open RFC, or long-term research. Follow core node releases, wallet work, Zeno L2, and community governance.',
+    footerMetric: 'go-zenon v0.0.10 · Living Draft',
     iconTone: 'text-[var(--warning)]',
   },
   {
     id: 'build',
     title: 'Build & GitHub Pulse',
     href: '/build/',
-    badge: `${activeReposCount} repos · ${commits30d} commits / 30d`,
+    badge: `${activeReposCount} Active Repos`,
     badgeClass: 'chip-qsr font-mono',
     description:
-      'Multi-language L1 SDKs, Zeno L2 Rust contracts, on-chain Accelerator-Z builder grants, and live engineering velocity across active branches.',
-    footerMetric: '5 SDKs · Rust WASM · AZ Grants',
+      'Start building with multi-language SDKs, off-chain Rust contracts, and on-chain Accelerator-Z builder grants. Follow recent releases and commit activity across open repositories.',
+    footerMetric: `${commits30d} commits / 30d · 5+ SDKs`,
     iconTone: 'text-[var(--qsr-ink)]',
   },
   {
     id: 'ecosystem',
     title: 'Ecosystem Directory',
     href: '/ecosystem/',
-    badge: `${ECOSYSTEM_ITEMS.length} verified projects`,
+    badge: `${ECOSYSTEM_ITEMS.length} Curated Tools`,
     badgeClass: 'chip-znn font-mono',
     description:
-      'Filterable catalog spanning zenon.foo/projects/, Zeno-L2, explorers, trustless atomic swaps, multichain bridges, and node tooling.',
-    footerMetric: `${ECOSYSTEM_CATEGORIES.length} categories · audited live`,
+      'Browse active wallets, block explorers, bridges, atomic swap apps, and node tooling across Zenon. Filter by category and status with every external link checked.',
+    footerMetric: `${ECOSYSTEM_CATEGORIES.length} categories · link-checked`,
     iconTone: 'text-[var(--znn-ink)]',
   },
 ] as const;
@@ -103,8 +104,9 @@ const GATEWAY_CARDS: readonly GatewayCard[] = [
           Every layer of the Network of Momentum.
         </h2>
         <p class="text-lead mt-3">
-          Dive straight into Bitcoin interoperability, feeless Plasma economics, Syrius downloads,
-          the community roadmap, live GitHub velocity, or audited ecosystem tooling.
+          Dive straight into Bitcoin interoperability, feeless Plasma economics, Syrius wallet
+          downloads, the community roadmap, open-source developer tools, or curated, link-checked
+          ecosystem tooling.
         </p>
       </div>
       <div class="shrink-0">

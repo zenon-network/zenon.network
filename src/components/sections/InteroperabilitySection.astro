@@ -74,11 +74,11 @@ const PRIMARY_SOURCES = [
 
       {isPage ? (
         <h1 class="heading-section">
-          Base chain orders proofs. Phones verify them. Anchored to Bitcoin.
+          Base chain orders. L2 computes. Built for Bitcoin rails.
         </h1>
       ) : (
         <h2 class="heading-section">
-          Base chain orders proofs. Phones verify them. Anchored to Bitcoin.
+          Base chain orders. L2 computes. Built for Bitcoin rails.
         </h2>
       )}
 
@@ -86,26 +86,29 @@ const PRIMARY_SOURCES = [
         <strong class="font-semibold text-[var(--fg-primary)]">
           Consensus orders. Executors compute. Settlement anchors.
         </strong>{' '}
-        Instead of forcing every validator to re-execute every program, Zenon keeps Layer 1 minimal—pairing live feeless Block-Lattice accounts and 10-second Momentums with Zeno L2 off-chain execution, compact phone-verifiable SMT proofs, and Bitcoin SPV and vault rails.
+        Zenon keeps Layer 1 minimal—pairing live feeless Block-Lattice accounts, 10-second
+        Momentums, and a genesis timestamped at Bitcoin block <span class="font-metric text-[var(--fg-primary)]">#710,968</span>{' '}
+        with active work on Zeno L2 execution, compact client-side proofs, and Bitcoin SPV and
+        checkpointing rails.
       </p>
 
       <!-- Honest Status Legend -->
       <div class="mt-5 flex flex-wrap items-center gap-2">
-        <span class="chip chip-znn">Live Mainnet · NoM, Plasma &amp; BTC #710,968</span>
-        <span class="chip chip-qsr">Devnet Complete · Zeno L2 Phase 1</span>
-        <span class="chip btc-chip">Public RFC · zBTC v1 Tier F &amp; L1 SPV</span>
-        <span class="chip">Target R&amp;D · Phase 2 ZK &amp; v2 Covenants</span>
+        <span class="chip chip-znn">Live Mainnet · NoM, Plasma &amp; BTC Genesis #710,968</span>
+        <span class="chip chip-qsr">Devnet Live · Zeno L2 Phase 1</span>
+        <span class="chip btc-chip">Public RFC · zBTC v1 &amp; L1 Bitcoin SPV</span>
+        <span class="chip">Target R&amp;D · Phase 2 ZK, Checkpointing &amp; v2 Covenants</span>
       </div>
     </div>
 
-    <!-- Interactive 3-Layer Proof Stack Island -->
+    <!-- Interactive 3-Tier Proof Stack Island -->
     <div class="mt-10 sm:mt-12">
       <BtcProofStack client:visible />
     </div>
 
     <!-- 2x2 Technical Pillars Grid -->
     <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-      <!-- Card 1: Client-Side Phone Proofs -->
+      <!-- Card 1: Client-Side Proofs -->
       <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between">
         <div>
           <div class="flex items-start justify-between gap-3">
@@ -116,12 +119,15 @@ const PRIMARY_SOURCES = [
                 <path d="M12 18h.01" />
               </svg>
             </div>
-            <span class="chip chip-qsr">Spork-Gated · Devnet Live</span>
+            <span class="chip chip-qsr">Spork-Gated · Zeno Devnet Live</span>
           </div>
 
-          <h3 class="heading-card mt-4">~1.4 KB Client-Side Phone Proofs</h3>
-          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
-            Momentum v3 <code class="text-xs text-[var(--fg-primary)]">StateRoot</code> and Zeno L2 share one SHA3-256 Sparse Merkle Tree (<code class="text-xs text-[var(--fg-primary)]">common/trie</code>). Phones and browsers run zero-DB <code class="text-xs text-[var(--fg-primary)]">verifyProofByPath</code> checks locally against signed headers and L1 Settlement roots—surfacing explicit <span class="text-[var(--znn-ink)] font-mono text-xs">Verified</span> status with zero RPC or gateway trust.
+          <h3 class="heading-card mt-4">Compact Client-Side Proofs (~1–1.4 KB)</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-primary)]">
+            Wallets should verify account state locally instead of blindly trusting a remote RPC server.
+          </p>
+          <p class="mt-1.5 text-xs sm:text-[0.8125rem] leading-relaxed text-[var(--fg-secondary)]">
+            Momentum v3 <code class="text-xs text-[var(--fg-primary)]">StateRoot</code> (spork-gated) and Zeno L2 share one SHA3-256 Sparse Merkle Tree (<code class="text-xs text-[var(--fg-primary)]">common/trie</code>) for zero-DB <code class="text-xs text-[var(--fg-primary)]">verifyProofByPath</code> checks against signed headers.
           </p>
         </div>
 
@@ -142,24 +148,27 @@ const PRIMARY_SOURCES = [
       <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between">
         <div>
           <div class="flex items-start justify-between gap-3">
-            <div class="icon-well text-[var(--znn-ink)]" aria-hidden="true">
+            <div class="icon-well text-[var(--qsr-ink)]" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect width="16" height="16" x="4" y="4" rx="2" />
                 <rect width="6" height="6" x="9" y="9" rx="1" />
                 <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
               </svg>
             </div>
-            <span class="chip chip-znn">Phase 1 Devnet · Phase 2 ZK</span>
+            <span class="chip chip-qsr">Phase 1 Devnet · Phase 2 ZK Planned</span>
           </div>
 
-          <h3 class="heading-card mt-4">Zeno L2 — Direct-to-ZK Sidechain</h3>
-          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
-            Six active repositories (<code class="text-xs text-[var(--fg-primary)]">Zeno-L2</code>) execute deterministic WASM contracts off-chain across 10 passing E2E devnet flows, pairing feeless user calls with a <span class="font-metric text-[var(--fg-primary)]">30%</span> ZNN burn / <span class="font-metric text-[var(--fg-primary)]">70%</span> Pillar storage fee split. Zeno skips an optimistic fraud-proof phase entirely, moving straight to Phase 2 SNARK validity proofs verified on L1 for mainnet—unlocking future EVM (<code class="text-xs text-[var(--fg-primary)]">revm</code>) and Move domains without L1 VM bloat.
+          <h3 class="heading-card mt-4">Zeno L2 — Off-Chain Smart Contracts</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-primary)]">
+            Smart contracts execute off Layer 1 so complex applications never bloat base-chain nodes.
+          </p>
+          <p class="mt-1.5 text-xs sm:text-[0.8125rem] leading-relaxed text-[var(--fg-secondary)]">
+            <code class="text-xs text-[var(--fg-primary)]">Zeno-L2</code> runs deterministic WASM contracts on devnet today (feeless user calls; <span class="font-metric text-[var(--fg-primary)]">30%</span> ZNN burn / <span class="font-metric text-[var(--fg-primary)]">70%</span> Pillar storage fees), targeting Phase 2 SNARK validity proofs on L1 for mainnet with no optimistic challenge window.
           </p>
         </div>
 
         <div class="mt-4 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--fg-muted)]">
-          <span>6 repos · 10 E2E flows · zero optimistic lag</span>
+          <span>Phase 1 Devnet · Direct-to-ZK Target</span>
           <a
             href="https://github.com/Zeno-L2/zeno-docs/blob/main/architecture.md"
             target="_blank"
@@ -186,9 +195,12 @@ const PRIMARY_SOURCES = [
             <span class="chip btc-chip">v1 RFC Tier F · v2 R&amp;D</span>
           </div>
 
-          <h3 class="heading-card mt-4">Direct-on-L1 Bitcoin SPV &amp; Auditable Vaults</h3>
-          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
-            The <code class="text-xs text-[var(--fg-primary)]">zBTC v1</code> RFC verifies Bitcoin PoW headers, coinbase midstate, and Merkle inclusion to <span class="font-metric text-[var(--fg-primary)]">K = 14</span> confirmations directly inside <code class="text-xs text-[var(--fg-primary)]">go-zenon</code>, paired honestly with a capped <span class="font-metric text-[var(--fg-primary)]">7-of-10</span> Tapscript HSM federation (<span class="font-metric text-[var(--fg-primary)]">5.0 BTC</span> pilot cap, <span class="font-metric text-[var(--fg-primary)]">52,560</span>-block recovery leaf, 6h Proof-of-Reserves, zero ZNN in the BTC safety path). Deleted-key BitVM / garbled circuits and native covenants live cleanly on the <code class="text-xs text-[var(--fg-primary)]">v2</code> research track.
+          <h3 class="heading-card mt-4">Direct-on-L1 Bitcoin SPV &amp; Capped Vaults</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-primary)]">
+            A public proposal for bringing BTC onto feeless Zenon rails with verifiable header checks and explicit custody bounds.
+          </p>
+          <p class="mt-1.5 text-xs sm:text-[0.8125rem] leading-relaxed text-[var(--fg-secondary)]">
+            The pre-implementation <code class="text-xs text-[var(--fg-primary)]">zBTC v1</code> RFC pairs L1 Bitcoin SPV (<span class="font-metric text-[var(--fg-primary)]">K = 14</span>) with a capped <span class="font-metric text-[var(--fg-primary)]">7-of-10</span> Tapscript HSM pilot (<span class="font-metric text-[var(--fg-primary)]">5.0 BTC</span> limit, 6h Proof-of-Reserves, user recovery path). BitVM and native covenants stay on the <code class="text-xs text-[var(--fg-primary)]">v2</code> R&amp;D track.
           </p>
         </div>
 
@@ -212,12 +224,15 @@ const PRIMARY_SOURCES = [
             <div class="icon-well text-[var(--znn-ink)]" aria-hidden="true">
               <BridgeGlyph class="h-5 w-5" aria-hidden="true" />
             </div>
-            <span class="chip chip-znn">Bridge Live · PTLC Merged</span>
+            <span class="chip chip-znn">Live Mainnet · PTLC Merged</span>
           </div>
 
-          <h3 class="heading-card mt-4">Peg-Free PTLC Swaps, Lightning &amp; Live ETH Bridge</h3>
-          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
-            Live HTLC atomic swaps, the merged Taproot PTLC embedded contract (<code class="text-xs text-[var(--fg-primary)]">go-zenon#138</code>), and Lightning submarine-swap gateways enable peg-free entry and exit while turning Lightning into the last mile. Alongside Bitcoin rails, Zenon operates a production Ethereum Bridge for <code class="text-xs text-[var(--fg-primary)]">wZNN</code> and <code class="text-xs text-[var(--fg-primary)]">wQSR</code> today.
+          <h3 class="heading-card mt-4">Peg-Free Atomic Swaps, Lightning &amp; ETH Bridge</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--fg-primary)]">
+            Move value across Bitcoin and Ethereum today without waiting for a pegged BTC token.
+          </p>
+          <p class="mt-1.5 text-xs sm:text-[0.8125rem] leading-relaxed text-[var(--fg-secondary)]">
+            Browser HTLC atomic swaps (Ferry) and the Ethereum Bridge (<code class="text-xs text-[var(--fg-primary)]">wZNN</code> / <code class="text-xs text-[var(--fg-primary)]">wQSR</code>) run live on mainnet, while the native Taproot PTLC contract (<code class="text-xs text-[var(--fg-primary)]">go-zenon#138</code>) is merged and awaits Pillar spork activation.
           </p>
         </div>
 
@@ -258,7 +273,7 @@ const PRIMARY_SOURCES = [
             !! Why feeless matters for Bitcoin payments
           </p>
           <p class="mt-2 text-sm sm:text-[0.9375rem] leading-relaxed text-[var(--fg-secondary)]">
-            Any per-transaction fee floor kills sub-cent payments—<span class="text-[var(--fg-primary)] font-medium">1-sat AI-agent calls, per-second streams, and global micro-payouts</span>—before they start. By metering spam with refundable QSR Plasma capacity (and SHA3-256 PoW fallback) instead of skimming satoshis, Zenon pairs <span class="font-metric text-[var(--fg-primary)]">0 sat</span> transfers with offline receive and zero inbound-liquidity burden.
+            Any per-transaction fee floor kills sub-cent payments—<span class="text-[var(--fg-primary)] font-medium">1-sat AI-agent calls, per-second streams, and global micro-payouts</span>—before they start. Zenon’s live Plasma model meters spam with refundable QSR capacity (or SHA3-256 PoW) instead of skimming fees, providing the feeless L1 foundation that the <code class="text-xs text-[var(--fg-primary)]">zBTC v1</code> RFC builds on to target <span class="font-metric text-[var(--fg-primary)]">0 sat</span> BTC transfers with offline receive.
           </p>
         </div>
 
@@ -301,9 +316,9 @@ const PRIMARY_SOURCES = [
         ))}
       </div>
 
-      <!-- Prior Art Footnote -->
+      <!-- Technical Lineage Footnote -->
       <p class="mt-4 font-mono text-xs leading-relaxed text-[var(--fg-muted)]">
-        Standing on prior work by Satoshi Nakamoto (SPV &amp; Timestamp Server), Adam Back (Hashcash), Peter Todd (OpenTimestamps &amp; Single-Use Seals), and Gregory Maxwell (Taproot, Covenants &amp; CoinSwap).
+        Technical lineage: built on open cryptographic primitives including Bitcoin SPV, Hashcash proof-of-work, Taproot, OpenTimestamps, Single-Use Seals, and Point Time Locked Contracts (PTLCs).
       </p>
     </div>
   </div>
