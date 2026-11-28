@@ -1,13 +1,5 @@
 import { useState } from 'preact/hooks';
-import {
-  Zap,
-  ShieldCheck,
-  Flame,
-  Cpu,
-  ArrowRightLeft,
-  Check,
-  AlertTriangle,
-} from 'lucide-preact';
+import { Zap, ShieldCheck, Cpu } from 'lucide-preact';
 import { PROTOCOL_CONSTANTS } from '../../data/links';
 
 interface Preset {
@@ -28,11 +20,6 @@ const PRESETS: readonly Preset[] = [
 const SLIDER_MAX = 1000;
 const MAX_QSR = PROTOCOL_CONSTANTS.maxFuseQsr;
 
-/**
- * Smooth continuous logarithmic slider mapping over 0..1000 steps:
- * - pos 0 => 0 QSR (PoW fallback)
- * - pos 1..1000 => smooth monotonic log curve across 1..5,000 QSR
- */
 function sliderPosToQsr(pos: number): number {
   const clamped = Math.max(0, Math.min(SLIDER_MAX, pos));
   if (clamped === 0) return 0;
@@ -47,10 +34,6 @@ function qsrToSliderPos(qsr: number): number {
   return Math.round(1 + t * (SLIDER_MAX - 1));
 }
 
-/**
- * Smooth continuous log-scaled Plasma meter fill (0% -> 100% across 0..5,000 QSR)
- * so every slider adjustment visibly animates the progress bar.
- */
 function qsrToBarPercent(qsr: number): number {
   const clamped = Math.max(0, Math.min(MAX_QSR, qsr));
   if (clamped <= 0) return 0;
@@ -59,11 +42,10 @@ function qsrToBarPercent(qsr: number): number {
 }
 
 interface PlasmaTier {
-  label: 'PoW Fallback' | 'Below 10 QSR Min' | 'Low' | 'Medium' | 'High' | 'Max';
+  label: 'PoW Fallback' | 'Below 10 QSR' | 'Low' | 'Medium' | 'High' | 'Max';
   chipClass: string;
   barPercent: number;
   orbOpacity: number;
-  summary: string;
 }
 
 function getPlasmaTier(qsr: number): PlasmaTier {
@@ -72,58 +54,21 @@ function getPlasmaTier(qsr: number): PlasmaTier {
     qsr === 0 ? 0.42 : Number((0.48 + (barPercent / 100) * 0.52).toFixed(2));
 
   if (qsr === 0) {
-    return {
-      label: 'PoW Fallback',
-      chipClass: 'chip-warning',
-      barPercent,
-      orbOpacity,
-      summary:
-        'A few seconds of local SHA3-256 PoW per tx (timing depends on CPU/device) · $0.00 fee without holding QSR',
-    };
+    return { label: 'PoW Fallback', chipClass: 'chip-warning', barPercent, orbOpacity };
   }
   if (qsr < PROTOCOL_CONSTANTS.minFuseQsr) {
-    return {
-      label: 'Below 10 QSR Min',
-      chipClass: 'chip-warning',
-      barPercent,
-      orbOpacity,
-      summary: `Protocol fusion starts at ${PROTOCOL_CONSTANTS.minFuseQsr} QSR; below ${PROTOCOL_CONSTANTS.minFuseQsr} QSR, transactions fall back to a few seconds of local PoW (timing depends on CPU/device).`,
-    };
+    return { label: 'Below 10 QSR', chipClass: 'chip-warning', barPercent, orbOpacity };
   }
   if (qsr < 50) {
-    return {
-      label: 'Low',
-      chipClass: 'chip-qsr',
-      barPercent,
-      orbOpacity,
-      summary: 'Instant feeless transfers above the 10 QSR minimum fusion threshold',
-    };
+    return { label: 'Low', chipClass: 'chip-qsr', barPercent, orbOpacity };
   }
   if (qsr < 120) {
-    return {
-      label: 'Medium',
-      chipClass: 'chip-qsr',
-      barPercent,
-      orbOpacity,
-      summary: 'Smooth everyday wallet transfers, delegation claims, and ZTS usage',
-    };
+    return { label: 'Medium', chipClass: 'chip-qsr', barPercent, orbOpacity };
   }
   if (qsr < MAX_QSR) {
-    return {
-      label: 'High',
-      chipClass: 'chip-znn',
-      barPercent,
-      orbOpacity,
-      summary: 'Sustained burst capacity for active dApps, swaps, and embedded calls',
-    };
+    return { label: 'High', chipClass: 'chip-znn', barPercent, orbOpacity };
   }
-  return {
-    label: 'Max',
-    chipClass: 'chip-pink',
-    barPercent: 100,
-    orbOpacity: 1,
-    summary: 'Per-address protocol ceiling · 10.5M continuously regenerating Plasma',
-  };
+  return { label: 'Max', chipClass: 'chip-pink', barPercent: 100, orbOpacity: 1 };
 }
 
 export default function PlasmaCalculator() {
@@ -154,288 +99,171 @@ export default function PlasmaCalculator() {
   };
 
   return (
-    <div class="surface-card flex h-full flex-col overflow-hidden">
-      {/* Top Plasma Orb & Meter Readout — inspired by Syrius 21-plasma */}
-      <div class="relative border-b border-[var(--border-subtle)] p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-5">
-          {/* Breathing Plasma Heatmap Orb */}
-          <div
-            class="relative flex h-24 w-24 shrink-0 items-center justify-center self-center sm:self-auto"
-            aria-hidden="true"
-          >
-            <span
-              class={`pointer-events-none absolute inset-1 rounded-full blur-lg transition-all duration-300 ${
-                isPow ? '' : 'motion-safe:animate-pulse'
-              }`}
-              style={{
-                background: 'var(--gradient-plasma-orb)',
-                opacity: tier.orbOpacity,
-                transform: `scale(${0.86 + tier.barPercent * 0.0024})`,
-              }}
-            />
-            <span class="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-[#14171c]/90 shadow-[var(--shadow-md)]">
-              <Zap
-                size={26}
-                strokeWidth={1.85}
-                class="text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.45)]"
+    <div class="surface-card overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        {/* Left: Orb + Live Meter + Slider */}
+        <div class="lg:col-span-7 p-5 sm:p-6 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)]">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+            {/* Breathing Plasma Orb */}
+            <div
+              class="relative flex h-20 w-20 shrink-0 items-center justify-center self-center sm:self-auto"
+              aria-hidden="true"
+            >
+              <span
+                class={`pointer-events-none absolute inset-1 rounded-full blur-lg transition-all duration-300 ${
+                  isPow ? '' : 'motion-safe:animate-pulse'
+                }`}
+                style={{
+                  background: 'var(--gradient-plasma-orb)',
+                  opacity: tier.orbOpacity,
+                  transform: `scale(${0.86 + tier.barPercent * 0.0024})`,
+                }}
               />
-            </span>
+              <span class="relative flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-[#14171c]/90 shadow-[var(--shadow-md)]">
+                <Zap
+                  size={22}
+                  strokeWidth={1.85}
+                  class="text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.45)]"
+                />
+              </span>
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-ledger">
+                  {usesPow ? 'Local PoW Fallback' : 'Regenerating Plasma'}
+                </span>
+                <span class={`chip ${tier.chipClass}`}>
+                  {usesPow ? <Cpu size={12} strokeWidth={2} /> : <Zap size={12} strokeWidth={2} />}
+                  {tier.label}
+                </span>
+              </div>
+
+              <div class="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <span class="font-metric text-3xl font-semibold tracking-[-0.02em] text-[var(--fg-primary)]">
+                  {isPow ? '0 QSR' : plasma.toLocaleString('en-US')}
+                </span>
+                <span class="font-mono text-xs uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                  {isPow ? 'PoW mode' : 'Plasma'}
+                </span>
+              </div>
+
+              <div
+                class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-hover)] border border-[var(--border-subtle)]"
+                role="progressbar"
+                aria-label="Plasma capacity meter"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(tier.barPercent)}
+              >
+                <div
+                  class={`h-full rounded-full transition-[width] duration-150 ease-out ${
+                    usesPow ? 'bg-[var(--warning)]' : 'plasma-bar-flow'
+                  }`}
+                  style={{ width: `${tier.barPercent}%` }}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Primary Numeric Readout + Meter */}
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-ledger">
-                {usesPow ? 'Client PoW Fallback' : 'Regenerating Plasma'}
-              </span>
-              <span class={`chip ${tier.chipClass}`}>
-                {usesPow ? (
-                  <Cpu size={12} strokeWidth={2} />
-                ) : (
-                  <Zap size={12} strokeWidth={2} />
-                )}
-                {tier.label}
-              </span>
-            </div>
-
-            <div class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <span class="font-metric text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-[var(--fg-primary)]">
-                {isPow ? 'PoW' : plasma.toLocaleString('en-US')}
-              </span>
-              <span class="font-mono text-xs uppercase tracking-[0.06em] text-[var(--fg-muted)]">
-                {isPow ? 'A few seconds of local PoW' : 'Plasma units'}
-              </span>
-            </div>
-
-            {/* QSR Blue Horizontal Flow Bar (smooth continuous log-scaled 0% -> 100%) */}
-            <div
-              class="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-hover)] border border-[var(--border-subtle)]"
-              role="progressbar"
-              aria-label="Plasma capacity meter"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(tier.barPercent)}
-            >
-              <div
-                class={`h-full rounded-full transition-[width] duration-150 ease-out ${
-                  usesPow ? 'bg-[var(--warning)]' : 'plasma-bar-flow'
-                }`}
-                style={{ width: `${tier.barPercent}%` }}
-              />
-            </div>
-
-            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="text-[var(--fg-secondary)]">
+          {/* Slider & Quick Presets */}
+          <div class="mt-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <label for="plasma-qsr-slider" class="text-xs font-medium text-[var(--fg-secondary)]">
                 Fused{' '}
-                <strong class="font-metric font-medium text-[var(--fg-primary)]">
+                <strong class="font-metric text-sm text-[var(--fg-primary)]">
                   {qsr.toLocaleString('en-US')}
                 </strong>{' '}
-                <span class="font-mono font-medium text-[var(--qsr-ink)]">
-                  QSR
-                </span>
+                <span class="font-mono text-[var(--qsr-ink)]">QSR</span>
+              </label>
+              <span class="font-mono text-xs text-[var(--fg-muted)]">
+                1 QSR = 2,100 Plasma · 21,000 / tx
               </span>
-              <span class="font-metric text-[var(--fg-secondary)]">
-                {usesPow
-                  ? 'A few seconds of local PoW (varies by CPU)'
-                  : `${txPerMomentum.toLocaleString('en-US')} instant ${
-                      txPerMomentum === 1 ? 'send' : 'sends'
-                    } / ~${PROTOCOL_CONSTANTS.momentumCadenceSeconds}s`}
-              </span>
+            </div>
+
+            <input
+              id="plasma-qsr-slider"
+              type="range"
+              min={0}
+              max={SLIDER_MAX}
+              step={1}
+              value={sliderPos}
+              onInput={handleSliderChange}
+              aria-label="Fused QSR amount"
+              aria-valuetext={`${qsr.toLocaleString('en-US')} QSR fused`}
+              class="h-2.5 w-full cursor-pointer appearance-none rounded-full bg-[var(--bg-hover)] accent-[var(--zenon-blue)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+            />
+
+            <div class="mt-3.5 flex flex-wrap gap-1.5" role="group" aria-label="QSR fusion presets">
+              {PRESETS.map((preset) => {
+                const active = qsr === preset.qsr;
+                return (
+                  <button
+                    key={preset.qsr}
+                    type="button"
+                    onClick={() => handlePresetClick(preset.qsr)}
+                    aria-pressed={active}
+                    class={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[var(--zenon-blue)] bg-[color-mix(in_srgb,var(--zenon-blue)_16%,transparent)] text-[var(--fg-primary)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-subtle)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]'
+                    }`}
+                  >
+                    <span class="font-metric">{preset.label}</span>
+                    <span class="font-mono text-[10px] uppercase text-[var(--fg-muted)]">
+                      {preset.tag}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        <p class="mt-4 text-xs text-[var(--fg-muted)] leading-relaxed">
-          {tier.summary}
-        </p>
-      </div>
-
-      {/* Interactive QSR Fusion Slider & Quick Presets */}
-      <div class="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-5 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <label
-            for="plasma-qsr-slider"
-            class="text-ledger text-[var(--fg-secondary)]"
-          >
-            Simulate Fused QSR
-          </label>
-          <span class="font-mono text-xs text-[var(--fg-muted)]">
-            1 QSR ={' '}
-            <span class="font-metric text-[var(--fg-primary)]">
-              {PROTOCOL_CONSTANTS.plasmaPerQsr.toLocaleString('en-US')}
-            </span>{' '}
-            Plasma ·{' '}
-            <span class="font-metric text-[var(--fg-primary)]">
-              {PROTOCOL_CONSTANTS.baseTxPlasma.toLocaleString('en-US')}
-            </span>{' '}
-            / tx
-          </span>
-        </div>
-
-        <input
-          id="plasma-qsr-slider"
-          type="range"
-          min={0}
-          max={SLIDER_MAX}
-          step={1}
-          value={sliderPos}
-          onInput={handleSliderChange}
-          aria-label="Fused QSR amount"
-          aria-valuetext={`${qsr.toLocaleString('en-US')} QSR fused`}
-          class="h-2.5 w-full cursor-pointer appearance-none rounded-full bg-[var(--bg-hover)] accent-[var(--zenon-blue)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
-        />
-
-        {/* Quick Preset Pills */}
-        <div
-          class="mt-4 flex flex-wrap gap-1.5"
-          role="group"
-          aria-label="QSR fusion presets"
-        >
-          {PRESETS.map((preset) => {
-            const active = qsr === preset.qsr;
-            return (
-              <button
-                key={preset.qsr}
-                type="button"
-                onClick={() => handlePresetClick(preset.qsr)}
-                aria-pressed={active}
-                class={`inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[var(--zenon-blue)] bg-[color-mix(in_srgb,var(--zenon-blue)_16%,transparent)] text-[var(--fg-primary)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]'
-                }`}
-              >
-                <span class="font-metric">{preset.label}</span>
-                <span class="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--fg-muted)]">
-                  {preset.tag}
+        {/* Right: Crisp 3-Metric Output */}
+        <div class="lg:col-span-5 flex flex-col justify-between bg-[var(--bg-elevated)]/40">
+          <div class="grid grid-cols-2 lg:grid-cols-1 divide-y divide-[var(--border-subtle)] flex-1">
+            <div class="p-4 sm:px-6 sm:py-4 border-r lg:border-r-0 border-[var(--border-subtle)]">
+              <div class="text-ledger">Instant Sends / ~10s</div>
+              <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
+                {usesPow ? 'Local PoW' : txPerMomentum.toLocaleString('en-US')}
+                <span class="ml-1.5 text-xs font-normal text-[var(--fg-muted)]">
+                  {usesPow ? 'a few seconds / tx' : txPerMomentum === 1 ? 'tx / momentum' : 'txs / momentum'}
                 </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+              </div>
+            </div>
 
-      {/* Sustained Throughput & Zero-Fee Strip */}
-      <div class="grid grid-cols-1 sm:grid-cols-3 border-b border-[var(--border-subtle)]">
-        <div class="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-[var(--border-subtle)]">
-          <div class="text-ledger">Sustained / min</div>
-          <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
-            {usesPow ? 'CPU-bound' : sustainedTxPerMin.toLocaleString('en-US')}
-            <span class="ml-1.5 text-xs font-normal text-[var(--fg-muted)]">
-              {usesPow ? 'local PoW' : 'tx/min'}
-            </span>
-          </div>
-        </div>
+            <div class="p-4 sm:px-6 sm:py-4">
+              <div class="text-ledger">Sustained Capacity</div>
+              <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
+                {usesPow ? 'CPU-bound' : sustainedTxPerDay.toLocaleString('en-US')}
+                <span class="ml-1.5 text-xs font-normal text-[var(--fg-muted)]">
+                  {usesPow ? 'no QSR needed' : `tx / day (${sustainedTxPerMin.toLocaleString('en-US')}/min)`}
+                </span>
+              </div>
+            </div>
 
-        <div class="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-[var(--border-subtle)]">
-          <div class="text-ledger">Sustained / day</div>
-          <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
-            {usesPow ? 'CPU-bound' : sustainedTxPerDay.toLocaleString('en-US')}
-            <span class="ml-1.5 text-xs font-normal text-[var(--fg-muted)]">
-              {usesPow ? 'device-dependent' : 'tx/day'}
-            </span>
-          </div>
-        </div>
-
-        <div class="p-4 sm:p-5">
-          <div class="text-ledger">User tx fee</div>
-          <div class="mt-1 flex items-baseline gap-2">
-            <span class="font-metric text-xl font-semibold text-[var(--fg-primary)]">
-              0
-            </span>
-            <span class="font-mono text-xs font-semibold text-[var(--znn-ink)]">
-              ZNN
-            </span>
-            <span class="chip chip-znn font-metric">$0.00</span>
+            <div class="col-span-2 lg:col-span-1 p-4 sm:px-6 sm:py-4">
+              <div class="text-ledger">Transaction Fee</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span class="font-metric text-xl font-semibold text-[var(--fg-primary)]">0</span>
+                <span class="font-mono text-xs font-semibold text-[var(--znn-ink)]">ZNN</span>
+                <span class="chip chip-znn font-metric">$0.00 · Never burned</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Refundable Guarantee Banner */}
-      <div class="border-b border-[var(--border-subtle)] px-5 py-3.5 flex items-center gap-2.5 bg-[color-mix(in_srgb,var(--zenon-green)_6%,transparent)]">
-        <ShieldCheck
-          size={16}
-          strokeWidth={1.85}
-          class="shrink-0 text-[var(--znn-ink)]"
-        />
-        <p class="text-xs sm:text-[13px] text-[var(--fg-primary)]">
-          <strong class="font-semibold">
-            Refundable anytime after {PROTOCOL_CONSTANTS.fuseLockHours}h — QSR
-            is never burned.
+      {/* Single-Line Refundable Guarantee Footer */}
+      <div class="border-t border-[var(--border-subtle)] px-5 py-3 flex items-center gap-2.5 bg-[color-mix(in_srgb,var(--zenon-green)_6%,transparent)]">
+        <ShieldCheck size={15} strokeWidth={1.85} class="shrink-0 text-[var(--znn-ink)]" aria-hidden="true" />
+        <p class="text-xs text-[var(--fg-secondary)]">
+          <strong class="font-medium text-[var(--fg-primary)]">
+            QSR stays yours.
           </strong>{' '}
-          <span class="text-[var(--fg-secondary)]">
-            Cancel a fuse entry to reclaim 100% of your QSR, or fuse Plasma for
-            any beneficiary address.
-          </span>
+          Cancel any fuse after {PROTOCOL_CONSTANTS.fuseLockHours}h to reclaim 100% of your QSR, or send with 0 QSR using a few seconds of local PoW.
         </p>
-      </div>
-
-      {/* Side-by-Side Comparison Strip: Zenon Plasma vs Fee-Market Chains */}
-      <div class="grid grid-cols-1 sm:grid-cols-2 flex-1">
-        <div class="p-4 sm:p-5 border-b sm:border-b-0 sm:border-r border-[var(--border-subtle)]">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-primary)]">
-              <Check size={14} strokeWidth={2.2} class="text-[var(--znn-ink)]" />
-              Zenon Plasma
-            </span>
-            <span class="chip chip-znn font-metric">$0.00 · QSR stays yours</span>
-          </div>
-          <ul class="space-y-1.5 text-xs text-[var(--fg-secondary)] leading-relaxed">
-            <li class="flex items-start gap-2">
-              <ArrowRightLeft
-                size={12}
-                strokeWidth={2}
-                class="mt-0.5 shrink-0 text-[var(--znn-ink)]"
-              />
-              <span>
-                Reversible QSR fusion or client PoW replaces gas auctions.
-              </span>
-            </li>
-            <li class="flex items-start gap-2">
-              <Zap
-                size={12}
-                strokeWidth={2}
-                class="mt-0.5 shrink-0 text-[var(--qsr-ink)]"
-              />
-              <span>
-                Plasma regenerates continuously with zero coin burn on sends.
-              </span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="p-4 sm:p-5 bg-[var(--bg-subtle)]/50">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
-              <Flame size={14} strokeWidth={2} class="text-[var(--error)]" />
-              Fee-Market Chains
-            </span>
-            <span class="chip chip-error">Gas spikes &amp; burn</span>
-          </div>
-          <ul class="space-y-1.5 text-xs text-[var(--fg-muted)] leading-relaxed">
-            <li class="flex items-start gap-2">
-              <AlertTriangle
-                size={12}
-                strokeWidth={2}
-                class="mt-0.5 shrink-0 text-[var(--warning)]"
-              />
-              <span>
-                Users bid against congested mempools during demand spikes.
-              </span>
-            </li>
-            <li class="flex items-start gap-2">
-              <Flame
-                size={12}
-                strokeWidth={2}
-                class="mt-0.5 shrink-0 text-[var(--error)]"
-              />
-              <span>
-                Every transfer, token approval, and contract call permanently
-                drains balance.
-              </span>
-            </li>
-          </ul>
-        </div>
       </div>
     </div>
   );

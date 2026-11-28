@@ -15,34 +15,34 @@ const { isPage = false } = Astro.props;
 const marketVenues = [
   {
     name: 'Uniswap',
-    subtitle: 'wZNN / wQSR · ETH DEX',
+    subtitle: 'wZNN / wQSR',
     href: LINKS.uniswapWznn,
     logo: withBase('/img/uniswap-card.svg'),
     logoAlt: 'Uniswap logo',
   },
   {
     name: '1inch',
-    subtitle: 'Ethereum DEX aggregator',
+    subtitle: 'ETH Aggregator',
     href: LINKS.oneInch,
     logo: withBase('/img/1inch-card.svg'),
     logoAlt: '1inch logo',
   },
   {
     name: 'THORSwap',
-    subtitle: 'Cross-chain DEX routing',
+    subtitle: 'Cross-chain DEX',
     href: LINKS.thorSwap,
     logo: withBase('/img/thorswap.svg'),
     logoAlt: 'THORSwap logo',
   },
   {
     name: 'Zenon Bridge',
-    subtitle: 'Native NoM ↔ ERC-20',
+    subtitle: 'NoM ↔ Ethereum',
     href: LINKS.bridge,
     glyph: bridgeGlyphSvg,
   },
   {
-    name: 'Ferry Atomic Swaps',
-    subtitle: 'Trustless BTC ↔ ZNN HTLC',
+    name: 'Ferry Swaps',
+    subtitle: 'BTC ↔ ZNN',
     href: 'https://ferry.zenon.foo',
     isSwapIcon: true,
   },
@@ -58,222 +58,180 @@ function truncateAddress(addr: string): string {
   class:list={[
     'bg-[var(--bg-canvas)]',
     isPage
-      ? 'pt-10 pb-16 md:pt-14 sm:pb-24'
+      ? 'pt-10 pb-16 md:pt-16 sm:pb-20'
       : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
   ]}
 >
-  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <!-- Section Header -->
-    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-      <div class="max-w-3xl">
-        {isPage && <PageBreadcrumb current="Economy & Plasma" />}
-        <p class="text-ledger mb-3">Dual-Coin Economy · Zero Gas Fees</p>
-        {isPage ? (
-          <h1 class="heading-section">
-            Consensus secured by ZNN. Throughput powered by QSR Plasma.
-          </h1>
-        ) : (
-          <h2 class="heading-section">
-            Consensus secured by ZNN. Throughput powered by QSR Plasma.
-          </h2>
-        )}
-        <p class="text-lead mt-3">
-          Zenon separates protocol security and governance from transaction bandwidth. Fuse QSR for continuously regenerating Plasma—or use a few seconds of local PoW with 0 QSR—so everyday transfers and contract calls settle at <span class="font-metric text-[var(--fg-primary)]">$0.00</span> without burning coins.
-        </p>
-      </div>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Band 1: Clean 3-Second Hero -->
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Economy & Plasma" />}
+      <p class="text-ledger mb-4">Economy &amp; Plasma</p>
+
+      {isPage ? (
+        <h1 class="heading-display">
+          Zero gas fees. Two purpose&#8209;built coins.
+        </h1>
+      ) : (
+        <h2 class="heading-section">
+          Zero gas fees. Two purpose&#8209;built coins.
+        </h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        <strong class="font-semibold text-[var(--fg-primary)]">ZNN</strong> secures the network.{' '}
+        <strong class="font-semibold text-[var(--fg-primary)]">QSR</strong> fuses into refundable{' '}
+        <strong class="font-semibold text-[var(--fg-primary)]">Plasma</strong>—so everyday transfers settle at{' '}
+        <span class="font-metric text-[var(--fg-primary)]">$0.00</span> without burning coins.
+      </p>
 
       {isPage && (
-        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <a
-            href="#participation"
-            class="btn-secondary btn-secondary-sm"
-          >
-            <span>Jump to Network Participation</span>
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a href="#participation" class="btn-secondary">
+            <span>Ways to Earn</span>
             <span aria-hidden="true">↓</span>
+          </a>
+          <a href={withBase('/syrius/')} class="btn-primary">
+            <span>Get Syrius Wallet</span>
+            <span aria-hidden="true">→</span>
           </a>
         </div>
       )}
-    </div>
+    </header>
 
-    <!-- Two-Column Architectural Bento -->
-    <div class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-      <!-- Left: Interactive Plasma Simulator -->
-      <div class="lg:col-span-7">
-        <PlasmaCalculator client:visible />
-      </div>
-
-      <!-- Right: ZNN & QSR Token Cards -->
-      <div class="lg:col-span-5 flex flex-col gap-5">
-        <!-- ZNN Card -->
-        <article class="surface-card surface-card-interactive p-5 sm:p-6 flex flex-col justify-between flex-1">
-          <div>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <div class="icon-well">
-                  <span class="inline-flex h-6 w-6 items-center justify-center [&>svg]:h-5 [&>svg]:w-auto">
-                    <Fragment set:html={znnLogoSvg} />
-                  </span>
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h3 class="text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
-                      ZNN
-                    </h3>
-                    <span class="chip chip-znn">Consensus &amp; Governance</span>
-                  </div>
-                  <p class="text-xs text-[var(--fg-muted)] mt-0.5">
-                    Native Network of Momentum coin
-                  </p>
-                </div>
+    <!-- Band 2: Two Coins Side-by-Side (Instant Mental Model) -->
+    <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- ZNN -->
+      <article class="surface-card p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="icon-well">
+                <span class="inline-flex h-6 w-6 items-center justify-center [&>svg]:h-5 [&>svg]:w-auto">
+                  <Fragment set:html={znnLogoSvg} />
+                </span>
               </div>
-              <div class="text-right">
-                <div class="text-ledger">Daily emission</div>
-                <div class="font-metric text-sm font-semibold text-[var(--fg-primary)] mt-0.5">
-                  {PROTOCOL_CONSTANTS.dailyEmissionZnn.toLocaleString('en-US')}{' '}
-                  <span class="text-[var(--znn-ink)]">ZNN</span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
+                    ZNN
+                  </h2>
+                  <span class="chip chip-znn">Security &amp; Governance</span>
                 </div>
+                <p class="text-xs text-[var(--fg-muted)] mt-0.5">Zenon coin</p>
               </div>
             </div>
-
-            <ul class="mt-5 space-y-2.5 text-sm text-[var(--fg-secondary)]">
-              <li class="flex items-start gap-2.5">
-                <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--zenon-green)] shrink-0"></span>
-                <span>
-                  <strong class="font-medium text-[var(--fg-primary)]">Delegate (liquid):</strong>{' '}
-                  Back any Pillar with zero lockup to earn continuous ZNN rewards.
-                </span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--zenon-green)] shrink-0"></span>
-                <span>
-                  <strong class="font-medium text-[var(--fg-primary)]">Stake (1–12 mo):</strong>{' '}
-                  Time-lock ZNN to mint QSR for Plasma or network roles.
-                </span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--zenon-green)] shrink-0"></span>
-                <span>
-                  <strong class="font-medium text-[var(--fg-primary)]">Pillars &amp; Sentinels:</strong>{' '}
-                  Bond <span class="font-metric text-[var(--fg-primary)]">15,000</span> ZNN for Pillars or <span class="font-metric text-[var(--fg-primary)]">5,000</span> ZNN for Sentinels.
-                </span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--zenon-green)] shrink-0"></span>
-                <span>
-                  <strong class="font-medium text-[var(--fg-primary)]">Accelerator-Z:</strong>{' '}
-                  Pillars govern protocol treasury funding for open-source contributors.
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          <div class="mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <a
-              href={LINKS.zenonToolsCalculator}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 font-medium text-[var(--znn-ink)] hover:underline underline-offset-4"
-            >
-              Live yield calculator
-              <span aria-hidden="true">↗</span>
-            </a>
-            <a
-              href={TOKEN_CONTRACTS.wznn.etherscanUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 font-mono text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
-            >
-              wZNN contract
-              <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </article>
-
-        <!-- QSR Card -->
-        <article class="surface-card surface-card-interactive p-5 sm:p-6 flex flex-col justify-between flex-1">
-          <div>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <div class="icon-well">
-                  <span class="inline-flex h-6 w-6 items-center justify-center [&>svg]:h-5 [&>svg]:w-5">
-                    <Fragment set:html={qsrLogoSvg} />
-                  </span>
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h3 class="text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
-                      QSR
-                    </h3>
-                    <span class="chip chip-qsr">Network Fuel &amp; Capacity</span>
-                  </div>
-                  <p class="text-xs text-[var(--fg-muted)] mt-0.5">
-                    Quasar Plasma resource coin
-                  </p>
-                </div>
-              </div>
-              <div class="text-right">
-                <div class="text-ledger">Daily emission</div>
-                <div class="font-metric text-sm font-semibold text-[var(--fg-primary)] mt-0.5">
-                  {PROTOCOL_CONSTANTS.dailyEmissionQsr.toLocaleString('en-US')}{' '}
-                  <span class="text-[var(--qsr-ink)]">QSR</span>
-                </div>
+            <div class="text-right">
+              <div class="text-ledger">Emission</div>
+              <div class="font-metric text-sm font-semibold text-[var(--fg-primary)] mt-0.5">
+                {PROTOCOL_CONSTANTS.dailyEmissionZnn.toLocaleString('en-US')}{' '}
+                <span class="text-[var(--znn-ink)]">/ day</span>
               </div>
             </div>
-
-            <ul class="mt-5 space-y-2.5 text-sm text-[var(--fg-secondary)]">
-              <li class="flex items-start gap-2.5">
-                <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--zenon-blue)] shrink-0"></span>
-                <span>
-                  <strong class="font-medium text-[var(--fg-primary)]">Reversible Plasma:</strong>{' '}
-                  Fuse <span class="font-metric text-[var(--fg-primary)]">≥10</span> QSR for instant feeless throughput; un-fuse anytime after <span class="font-metric text-[var(--fg-primary)]">10h</span>.
-                </span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--zenon-blue)] shrink-0"></span>
-                <span>
-                  <strong class="font-medium text-[var(--fg-primary)]">Infrastructure pairing:</strong>{' '}
-                  Required alongside ZNN to register Pillar slots and spawn Sentinels (<span class="font-metric text-[var(--fg-primary)]">50,000</span> QSR).
-                </span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--zenon-blue)] shrink-0"></span>
-                <span>
-                  <strong class="font-medium text-[var(--fg-primary)]">Feeless ZTS &amp; zApps:</strong>{' '}
-                  Sponsor Plasma for end users so custom tokens and embedded contracts stay gas-free.
-                </span>
-              </li>
-            </ul>
           </div>
 
-          <div class="mt-5 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <a
-              href={LINKS.uniswapWqsr}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 font-medium text-[var(--qsr-ink)] hover:underline underline-offset-4"
-            >
-              Swap wQSR on Uniswap
-              <span aria-hidden="true">↗</span>
-            </a>
-            <a
-              href={TOKEN_CONTRACTS.wqsr.etherscanUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 font-mono text-[var(--fg-secondary)] hover:text-[var(--info)] transition-colors"
-            >
-              wQSR contract
-              <span aria-hidden="true">↗</span>
-            </a>
+          <p class="mt-4 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Delegate ZNN with zero lockup to earn daily ZNN, stake it to mint QSR fuel, or bond it
+            to operate Pillars and govern protocol grants.
+          </p>
+        </div>
+
+        <div class="pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <a
+            href={LINKS.zenonToolsCalculator}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-[var(--znn-ink)] hover:underline underline-offset-4"
+          >
+            Yield calculator ↗
+          </a>
+          <a
+            href={TOKEN_CONTRACTS.wznn.etherscanUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-[var(--fg-muted)] hover:text-[var(--info)] transition-colors"
+          >
+            wZNN on Etherscan ↗
+          </a>
+        </div>
+      </article>
+
+      <!-- QSR -->
+      <article class="surface-card p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="icon-well">
+                <span class="inline-flex h-6 w-6 items-center justify-center [&>svg]:h-5 [&>svg]:w-5">
+                  <Fragment set:html={qsrLogoSvg} />
+                </span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
+                    QSR
+                  </h2>
+                  <span class="chip chip-qsr">Feeless Fuel</span>
+                </div>
+                <p class="text-xs text-[var(--fg-muted)] mt-0.5">Quasar resource coin</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-ledger">Emission</div>
+              <div class="font-metric text-sm font-semibold text-[var(--fg-primary)] mt-0.5">
+                {PROTOCOL_CONSTANTS.dailyEmissionQsr.toLocaleString('en-US')}{' '}
+                <span class="text-[var(--qsr-ink)]">/ day</span>
+              </div>
+            </div>
           </div>
-        </article>
-      </div>
+
+          <p class="mt-4 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Lock QSR temporarily to generate regenerating Plasma for instant, gas-free sends—or
+            pair it with ZNN for Pillars and Sentinels. Never burned.
+          </p>
+        </div>
+
+        <div class="pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <a
+            href={LINKS.uniswapWqsr}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-[var(--qsr-ink)] hover:underline underline-offset-4"
+          >
+            Swap wQSR on Uniswap ↗
+          </a>
+          <a
+            href={TOKEN_CONTRACTS.wqsr.etherscanUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-[var(--fg-muted)] hover:text-[var(--info)] transition-colors"
+          >
+            wQSR on Etherscan ↗
+          </a>
+        </div>
+      </article>
     </div>
 
-    <!-- Market Access, Bridge & Verified ERC-20 Contracts Bar -->
-    <div class="mt-6 surface-card overflow-hidden">
+    <!-- Band 3: Focused Interactive Plasma Calculator -->
+    <div class="mt-10">
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p class="text-ledger">Interactive Plasma Simulator</p>
+          <h2 class="heading-card mt-1">See how much feeless capacity your QSR unlocks.</h2>
+        </div>
+        <span class="font-mono text-xs text-[var(--fg-muted)]">
+          10 QSR min · 100% refundable after 10h
+        </span>
+      </div>
+
+      <PlasmaCalculator client:visible />
+    </div>
+
+    <!-- Band 4: Where to Acquire + ERC-20 Contracts -->
+    <div class="mt-10 surface-card overflow-hidden">
       <div class="p-5 sm:p-6 border-b border-[var(--border-subtle)]">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <p class="text-ledger">Liquidity Venues, Bridge &amp; Atomic Swaps</p>
+          <p class="text-ledger">Where to Swap &amp; Bridge</p>
           <div class="flex items-center gap-3 text-xs text-[var(--fg-muted)]">
             <a
               href={LINKS.coinGecko}
@@ -305,24 +263,24 @@ function truncateAddress(addr: string): string {
               rel="noopener noreferrer"
               class="group flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)]/65 px-3.5 py-3 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
             >
-              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
                 {'logo' in venue ? (
                   <img
                     src={venue.logo}
                     alt={venue.logoAlt}
-                    width="20"
-                    height="20"
-                    class="h-5 w-5 object-contain"
+                    width="18"
+                    height="18"
+                    class="h-4.5 w-4.5 object-contain"
                     loading="lazy"
                   />
                 ) : 'glyph' in venue ? (
-                  <span class="inline-flex h-5 w-5 items-center justify-center text-[var(--znn-ink)] [&>svg]:h-5 [&>svg]:w-5">
+                  <span class="inline-flex h-4.5 w-4.5 items-center justify-center text-[var(--znn-ink)] [&>svg]:h-4.5 [&>svg]:w-4.5">
                     <Fragment set:html={venue.glyph} />
                   </span>
                 ) : (
                   <svg
-                    width="18"
-                    height="18"
+                    width="16"
+                    height="16"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -342,22 +300,17 @@ function truncateAddress(addr: string): string {
               <span class="min-w-0 flex-1">
                 <span class="flex items-center justify-between gap-1 text-sm font-medium text-[var(--fg-primary)]">
                   <span class="truncate">{venue.name}</span>
-                  <span class="text-xs text-[var(--fg-muted)] group-hover:text-[var(--fg-primary)] transition-colors" aria-hidden="true">
-                    ↗
-                  </span>
+                  <span class="text-xs text-[var(--fg-muted)] group-hover:text-[var(--fg-primary)]" aria-hidden="true">↗</span>
                 </span>
-                <span class="block truncate text-xs text-[var(--fg-muted)]">
-                  {venue.subtitle}
-                </span>
+                <span class="block truncate text-xs text-[var(--fg-muted)]">{venue.subtitle}</span>
               </span>
             </a>
           ))}
         </div>
       </div>
 
-      <!-- Verified ERC-20 Contracts Copy Row -->
       <div class="bg-[var(--bg-elevated)]/35 px-5 py-3.5 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <span class="text-ledger shrink-0">Verified ERC-20 Contracts (Ethereum)</span>
+        <span class="text-ledger shrink-0">Ethereum ERC-20 Contracts</span>
         <div class="flex flex-wrap items-center gap-2.5">
           {[TOKEN_CONTRACTS.wznn, TOKEN_CONTRACTS.wqsr].map((contract) => (
             <div class="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1 text-xs">
@@ -380,7 +333,7 @@ function truncateAddress(addr: string): string {
               <button
                 type="button"
                 data-copy-address={contract.address}
-                class="inline-flex min-h-[32px] items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                class="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 font-mono text-[11px] text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
                 aria-label={`Copy ${contract.symbol} Ethereum contract address`}
               >
                 <span data-copy-label>Copy</span>
