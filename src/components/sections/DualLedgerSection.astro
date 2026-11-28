@@ -1,13 +1,97 @@
 ---
-// Phase 2B section stub — Interactive Dual-Ledger Visualizer
+import { LINKS } from '../../data/links';
+import DualLedgerVisualizer from '../islands/dual-ledger/DualLedgerVisualizer';
 ---
 
-<section id="architecture" class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-24">
+<section
+  id="architecture"
+  class="relative border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-24"
+>
   <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-    <p class="text-ledger mb-3">Dual-Ledger Architecture</p>
-    <h2 class="heading-section">Block-Lattice + Meta-DAG Momentum</h2>
-    <p class="text-lead mt-3 max-w-2xl">
-      Interactive Dual-Ledger Visualizer module placeholder.
-    </p>
+    <!-- Proof-First Architectural Header -->
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10">
+      <div class="max-w-3xl">
+        <p class="text-ledger mb-3">Dual-Ledger Architecture · Proof-First Verification</p>
+        <h2 class="heading-section">
+          Asynchronous account chains. One lightweight Momentum spine.
+        </h2>
+        <p class="text-lead mt-3.5">
+          Every Zenon address writes feeless transactions on its own independent{' '}
+          <span class="text-[var(--fg-primary)] font-medium">Block-Lattice</span> chain while Pillars
+          anchor batches into a compact{' '}
+          <span class="text-[var(--fg-primary)] font-medium">Momentum Meta-DAG</span> every 10
+          seconds—ordering proofs so phones and browsers can verify inclusion locally via SPV
+          without trusting remote RPCs.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <a
+          href={LINKS.loupe}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="chip hover:border-[var(--border-strong)] border border-[var(--border-default)] transition-colors"
+          title="Explore the Loupe security pitch and original dual-ledger canvas"
+        >
+          <span>Inspired by Loupe</span>
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 17 17 7" />
+            <path d="M7 7h10v10" />
+          </svg>
+        </a>
+        <a
+          href={LINKS.whitepaperLocal}
+          class="chip chip-znn border border-[var(--border-accent)] hover:brightness-110 transition"
+        >
+          <span>Read Whitepaper</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Flagship Interactive Visualizer Island -->
+    <div class="ambient-field">
+      <DualLedgerVisualizer client:visible />
+    </div>
+
+    <!-- Proof-First Architectural Pillars Strip -->
+    <div class="strip-card mt-6">
+      <div class="strip-card-item">
+        <p class="text-ledger mb-1.5 !text-[var(--znn-ink)]">01 · Block-Lattice (Execution)</p>
+        <p class="text-sm font-semibold text-[var(--fg-primary)]">
+          Parallel Per-Account Chains
+        </p>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          Transactions split into asynchronous Send and Receive blocks across isolated account chains—eliminating global mempool queues and fee auctions.
+        </p>
+      </div>
+      <div class="strip-card-item">
+        <p class="text-ledger mb-1.5 !text-[var(--qsr-ink)]">02 · Plasma Resource Model</p>
+        <p class="text-sm font-semibold text-[var(--fg-primary)]">
+          Reversible QSR Fusion, $0 Gas
+        </p>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          Lock 10 QSR to generate 21,000 regenerating Plasma for instant feeless transactions, or fall back to lightweight client-side PoW—never burning coins on fees.
+        </p>
+      </div>
+      <div class="strip-card-item">
+        <p class="text-ledger mb-1.5 !text-[var(--zenon-teal)]">03 · Momentum Meta-DAG</p>
+        <p class="text-sm font-semibold text-[var(--fg-primary)]">
+          Browser-Native SPV Finality
+        </p>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          Compact ~184-byte Momentum headers order global state every 10 seconds, allowing wallets and light clients to verify inclusion proofs directly on device.
+        </p>
+      </div>
+    </div>
   </div>
 </section>
