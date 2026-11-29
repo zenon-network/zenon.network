@@ -105,6 +105,7 @@ export const LINKS = {
   syriusRepo: 'https://github.com/zenon-network/syrius',
   syriusReleases: 'https://github.com/zenon-network/syrius/releases',
   siteRepo: 'https://github.com/zenon-network/zenon.network',
+  securityPolicy: 'https://github.com/zenon-network/go-zenon/security/policy',
   loupe: 'https://loupe.zenon.network/',
   loupeRepo: 'https://github.com/zenon-network/loupe',
   designSystemRepo: 'https://github.com/digitalSloth/zenon-design-system',
@@ -168,7 +169,13 @@ export const LINKS = {
   uniswapWqsr:
     'https://app.uniswap.org/swap?inputCurrency=0x96546AFE4a21515A3a30CD3fd64A70eB478DC174&outputCurrency=0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3',
   oneInch: 'https://1inch.com/',
+  oneInchWznn:
+    'https://app.1inch.io/#/1/simple/swap/ETH/0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3',
+  oneInchWqsr:
+    'https://app.1inch.io/#/1/simple/swap/0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3/0x96546AFE4a21515A3a30CD3fd64A70eB478DC174',
   thorSwap: 'https://thorswap.finance/',
+  thorSwapWznn:
+    'https://app.thorswap.finance/swap/ETH.ETH_ETH.ZNN-0xb2e96a63479c2edd2fd62b382c89d5ca79f572d3',
 
   // Market Trackers
   coinMarketCap: 'https://coinmarketcap.com/currencies/zenon/',

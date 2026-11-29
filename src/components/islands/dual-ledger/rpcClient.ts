@@ -288,11 +288,19 @@ export class LiveMainnetStream {
       }, 4500);
 
       ws.addEventListener('open', () => {
+        window.clearTimeout(timeout);
         if (this.disposed) {
-          ws.close();
+          try {
+            ws.close();
+          } catch {
+            // ignore
+          }
+          if (!settled) {
+            settled = true;
+            resolve(false);
+          }
           return;
         }
-        window.clearTimeout(timeout);
         if (!settled) {
           settled = true;
           this.ws = ws;
@@ -303,14 +311,6 @@ export class LiveMainnetStream {
               id: 1,
               method: 'ledger.subscribe',
               params: ['momentums'],
-            })
-          );
-          ws.send(
-            JSON.stringify({
-              jsonrpc: '2.0',
-              id: 2,
-              method: 'ledger.subscribe',
-              params: ['allAccountBlocks'],
             })
           );
           this.callbacks.onStateChange({

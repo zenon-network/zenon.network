@@ -71,57 +71,57 @@ const TABS: readonly { id: TabId; label: string }[] = [
 
 const PILLARS_DATA: readonly PillarRow[] = [
   {
-    name: 'dev1',
+    name: 'Example Pillar A',
     weight: '9.92K ZNN',
     shares: '0% / 100%',
     uptime: '99.8%',
     aprEst: '12.4%',
-    producer: 'z1qz9zr…yrn2un',
-    reward: 'z1qq9n…g0mq',
+    producer: 'z1qdemo…a001',
+    reward: 'z1qdemo…r001',
     momentums: '1,760 of 1,762 expected',
-    registered: '14 Nov 2021',
+    registered: '05 Feb 2022',
     isYours: true,
   },
   {
-    name: 'SultanOfStaking',
+    name: 'Sample Validator B',
     weight: '8.41K ZNN',
     shares: '0% / 100%',
     uptime: '100%',
     aprEst: '12.6%',
-    producer: 'z1q8x2k…4v9m2c',
-    reward: 'z1qr7a…3p8e',
+    producer: 'z1qdemo…b002',
+    reward: 'z1qdemo…r002',
     momentums: '1,762 of 1,762 expected',
-    registered: '02 Dec 2021',
+    registered: '18 Apr 2022',
   },
   {
-    name: 'Zenon Hub',
+    name: 'Demo Node C',
     weight: '5.55K ZNN',
     shares: '0% / 100%',
     uptime: '99.2%',
     aprEst: '13.0%',
-    producer: 'z1qhub4…7n1x9q',
-    reward: 'z1qhub…7n1x',
+    producer: 'z1qdemo…c003',
+    reward: 'z1qdemo…r003',
     momentums: '1,748 of 1,762 expected',
-    registered: '19 Jan 2022',
+    registered: '11 Jul 2022',
   },
   {
-    name: 'Alien Pillar',
+    name: 'Testnet Pillar D',
     weight: '3.12K ZNN',
     shares: '0% / 100%',
     uptime: '97.5%',
     aprEst: '12.0%',
-    producer: 'z1qaln9…2k6p4w',
-    reward: 'z1qaln…2k6p',
+    producer: 'z1qdemo…d004',
+    reward: 'z1qdemo…r004',
     momentums: '1,718 of 1,762 expected',
-    registered: '08 Mar 2022',
+    registered: '03 Oct 2022',
   },
 ];
 
 const AZ_PROPOSALS: readonly AzProposal[] = [
   {
-    id: 'snapshot-sync',
-    title: 'Sentinel snapshot sync',
-    owner: 'z1qz9zr…yrn2un',
+    id: 'sample-fast-sync',
+    title: 'Sample Proposal: Fast Sync Tooling',
+    owner: 'z1qdemo…a001',
     age: '2 d ago',
     znn: '5,000 ZNN',
     qsr: '50,000 QSR',
@@ -132,13 +132,13 @@ const AZ_PROPOSALS: readonly AzProposal[] = [
     quorumTarget: 33,
     status: 'Your vote',
     summary:
-      'State snapshots served by Sentinels so new nodes sync in minutes instead of days, verified against the momentum state root.',
+      'Illustrative sample grant demonstrating how Pillar votes, quorum progress, and multi-phase funding appear in the redesigned UI.',
     phases: 'Phase 1 paid · Phase 2 voting (9 d left)',
   },
   {
-    id: 'syrius-redesign',
-    title: 'Syrius desktop redesign',
-    owner: 'Address 2',
+    id: 'sample-ui-kit',
+    title: 'Example Grant: Desktop UI Components',
+    owner: 'Demo Wallet #2',
     age: '5 d ago',
     znn: '12,000 ZNN',
     qsr: '120,000 QSR',
@@ -149,13 +149,13 @@ const AZ_PROPOSALS: readonly AzProposal[] = [
     quorumTarget: 33,
     status: 'Accepted',
     summary:
-      'Streamlined 47-screen desktop refresh with dual themes, quick command navigation, and native hardware wallet flows.',
-    phases: 'Approved by Pillar supermajority',
+      'Sample accepted proposal showing dual-theme layout controls, keyboard navigation, and hardware signing screens.',
+    phases: 'Sample approved state (mock data)',
   },
   {
-    id: 'ptlc-mainnet',
-    title: 'PTLC on mainnet',
-    owner: 'z1qr4p…9d2a',
+    id: 'sample-cli-docs',
+    title: 'Demo Proposal: Developer CLI & Guides',
+    owner: 'z1qdemo…b002',
     age: '6 d ago',
     znn: '8,000 ZNN',
     qsr: '0 QSR',
@@ -166,13 +166,13 @@ const AZ_PROPOSALS: readonly AzProposal[] = [
     quorumTarget: 33,
     status: 'Your vote',
     summary:
-      'Point Time-Locked Contracts research and prototype for privacy-preserving BTC ↔ ZNN interoperability.',
-    phases: 'Active Pillar debate · 5 votes to quorum',
+      'Sample proposal illustrating split-vote tallies and remaining quorum indicators inside the Accelerator-Z view.',
+    phases: 'Sample debate · 5 votes to quorum',
   },
   {
-    id: 'rust-client',
-    title: 'Rust client, phase 2',
-    owner: 'z1qpx3…m7ua',
+    id: 'sample-sdk-phase2',
+    title: 'Sample Phase 2: Light Client Toolkit',
+    owner: 'z1qdemo…c003',
     age: '12 d ago',
     znn: '20,000 ZNN',
     qsr: '200,000 QSR',
@@ -183,8 +183,8 @@ const AZ_PROPOSALS: readonly AzProposal[] = [
     quorumTarget: 33,
     status: 'Voting',
     summary:
-      'Independent Rust implementation of NoM verification primitives and lightweight client sync.',
-    phases: 'Phase 2 active · 11 votes to quorum',
+      'Example multi-phase Accelerator-Z entry showing open voting progress with fictional vote counts.',
+    phases: 'Sample Phase 2 · 11 votes to quorum',
   },
 ];
 
@@ -201,7 +201,7 @@ const INITIAL_FUSES: FuseEntry[] = [
   {
     id: 'f1',
     amount: 120,
-    beneficiary: 'Address 2',
+    beneficiary: 'Demo Wallet #2',
     tag: 'this',
     status: 'locked',
     expires: '8 h 16 m',
@@ -209,14 +209,14 @@ const INITIAL_FUSES: FuseEntry[] = [
   {
     id: 'f2',
     amount: 500,
-    beneficiary: 'Address 2',
+    beneficiary: 'Demo Wallet #2',
     status: 'cancelable',
     expires: 'Cancelable',
   },
   {
     id: 'f3',
     amount: 10,
-    beneficiary: 'Alice z1qr4p…9d2a',
+    beneficiary: 'Sample Contact (z1qdemo…e005)',
     status: 'cancelable',
     expires: 'Cancelable',
   },
@@ -264,9 +264,9 @@ export default function SyriusShowcase({
   const [hideBalances, setHideBalances] = useState(false);
   const [collected, setCollected] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [expandedPillar, setExpandedPillar] = useState<string>('dev1');
-  const [delegatedPillar, setDelegatedPillar] = useState<string>('dev1');
-  const [expandedProposal, setExpandedProposal] = useState<string>('snapshot-sync');
+  const [expandedPillar, setExpandedPillar] = useState<string>('Example Pillar A');
+  const [delegatedPillar, setDelegatedPillar] = useState<string>('Example Pillar A');
+  const [expandedProposal, setExpandedProposal] = useState<string>('sample-fast-sync');
   const [fuseFormOpen, setFuseFormOpen] = useState(false);
   const [fuses, setFuses] = useState<FuseEntry[]>(INITIAL_FUSES);
 
@@ -308,7 +308,7 @@ export default function SyriusShowcase({
       {
         id: nextId,
         amount: 100,
-        beneficiary: 'Address 2',
+        beneficiary: 'Demo Wallet #2',
         tag: 'new',
         status: 'locked',
         expires: '10 h 00 m',
@@ -584,9 +584,9 @@ export default function SyriusShowcase({
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 font-mono text-[11px]" style={{ color: SP.dim }}>
                     <span class="uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
-                      Address 2
+                      Demo Wallet #2
                     </span>
-                    <span>z1qq9n…g0mq</span>
+                    <span>z1qdemo…r001</span>
                     <button
                       type="button"
                       onClick={() => setHideBalances((prev) => !prev)}
@@ -668,7 +668,7 @@ export default function SyriusShowcase({
                   <button
                     type="button"
                     onClick={() =>
-                      triggerToast('Receiving address z1qq9n…g0mq copied')
+                      triggerToast('Sample address z1qdemo…r001 copied')
                     }
                     class="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors cursor-pointer"
                     style={{
@@ -728,35 +728,35 @@ export default function SyriusShowcase({
                     {[
                       {
                         type: 'Zap',
-                        who: 'z1qz8v…k3ey',
+                        who: 'z1qdemo…f006',
                         amount: '+ 1 ZNN',
                         time: '2 min',
                         incoming: true,
                       },
                       {
                         type: 'Received',
-                        who: 'z1qz8v…k3ey',
+                        who: 'z1qdemo…f006',
                         amount: '+ 250 ZNN',
                         time: '4 min',
                         incoming: true,
                       },
                       {
                         type: 'Sent',
-                        who: 'Alice z1qr4p…9d2a',
+                        who: 'Sample Contact (z1qdemo…e005)',
                         amount: '- 12.5 ZNN',
                         time: '55 min',
                         incoming: false,
                       },
                       {
                         type: 'Fused',
-                        who: 'Plasma, Address 2',
+                        who: 'Plasma, Demo Wallet #2',
                         amount: '- 120 QSR',
                         time: '1 d',
                         incoming: false,
                       },
                       {
                         type: 'Reward',
-                        who: 'Delegation, dev1',
+                        who: 'Delegation, Example Pillar A',
                         amount: '+ 1.072 ZNN',
                         time: '1 d',
                         incoming: true,
@@ -1042,7 +1042,7 @@ export default function SyriusShowcase({
                   >
                     <div class="space-y-0.5">
                       <div class="font-mono text-[10px] uppercase tracking-[0.08em]" style={{ color: SP.faint }}>
-                        Simulate Fusion · Address 2
+                        Simulate Fusion · Demo Wallet #2
                       </div>
                       <div class="text-xs" style={{ color: SP.dim }}>
                         Fuse <strong class="font-metric" style={{ color: SP.fg }}>100 QSR</strong> for +210,000 regenerating Plasma. Cancelable after 10h.

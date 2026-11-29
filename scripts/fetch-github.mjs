@@ -25,6 +25,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_PATH = resolve(__dirname, '../src/data/github-snapshot.json');
 const API_BASE = 'https://api.github.com';
 const DAYS_30_MS = 30 * 24 * 60 * 60 * 1000;
+const RELEASE_WINDOW_MS = 60 * 24 * 60 * 60 * 1000;
+const MAX_COMMIT_PAGES = 5;
+const MAX_PR_PAGES = 3;
+const MAX_FAILED_REPO_RATIO = 0.3;
 
 /** @typedef {'Core & Wallets' | 'SDKs & Tools' | 'L2 & BTC R&D' | 'Ecosystem'} GitHubCategory */
 
@@ -330,9 +334,47 @@ function extractSyriusReleaseInfo(rel) {
   };
 }
 
-async function fetchRepoBundle(spec, sinceIso, cutoffMs) {
+async function fetchBranchCommits(fullName, branch, sinceIso) {
+  const results = [];
+  for (let page = 1; page <= MAX_COMMIT_PAGES; page++) {
+    const res = await ghGet(
+      `/repos/${fullName}/commits?sha=${encodeURIComponent(branch)}&since=${encodeURIComponent(sinceIso)}&per_page=100&page=${page}`
+    );
+    if (!res.ok || !Array.isArray(res.data)) {
+      if (page === 1) return { ok: false, items: [] };
+      break;
+    }
+    for (const commit of res.data) {
+      results.push({ branch, commit });
+    }
+    if (res.data.length < 100) break;
+  }
+  return { ok: true, items: results };
+}
+
+async function fetchRecentPulls(fullName, cutoffMs) {
+  const results = [];
+  for (let page = 1; page <= MAX_PR_PAGES; page++) {
+    const res = await ghGet(
+      `/repos/${fullName}/pulls?state=closed&sort=updated&direction=desc&per_page=50&page=${page}`
+    );
+    if (!res.ok || !Array.isArray(res.data)) {
+      if (page === 1) return { ok: false, items: [] };
+      break;
+    }
+    results.push(...res.data);
+    if (res.data.length < 50) break;
+    const oldest = res.data[res.data.length - 1];
+    const oldestUpdatedMs = oldest?.updated_at ? Date.parse(oldest.updated_at) : 0;
+    if (oldestUpdatedMs && oldestUpdatedMs < cutoffMs) break;
+  }
+  return { ok: true, items: results };
+}
+
+async function fetchRepoBundle(spec, sinceIso, cutoffMs, releaseCutoffMs) {
   const metaRes = await ghGet(`/repos/${spec.fullName}`);
   if (!metaRes.ok || !metaRes.data) {
+    console.warn(`[fetch-github] Failed to fetch metadata for ${spec.fullName}`);
     return null;
   }
   const meta = metaRes.data;
@@ -341,32 +383,30 @@ async function fetchRepoBundle(spec, sinceIso, cutoffMs) {
     new Set([defaultBranch, ...(spec.extraBranches || [])])
   );
 
-  // Fetch commits across default + extra branches, PRs, and releases in parallel
-  const commitPromises = branchesToScan.map(async (branch) => {
-    const res = await ghGet(
-      `/repos/${spec.fullName}/commits?sha=${encodeURIComponent(branch)}&since=${encodeURIComponent(sinceIso)}&per_page=50`
-    );
-    if (!res.ok || !Array.isArray(res.data)) return [];
-    return res.data.map((c) => ({ branch, commit: c }));
-  });
-
-  const prsPromise = ghGet(
-    `/repos/${spec.fullName}/pulls?state=all&sort=updated&direction=desc&per_page=10`
+  // Fetch paginated commits across default + extra branches, closed/merged PRs, and releases in parallel
+  const commitPromises = branchesToScan.map((branch) =>
+    fetchBranchCommits(spec.fullName, branch, sinceIso)
   );
+  const prsPromise = fetchRecentPulls(spec.fullName, cutoffMs);
   const releasesPromise = ghGet(
     `/repos/${spec.fullName}/releases?per_page=5`
   );
 
-  const [branchCommitLists, prsRes, releasesRes] = await Promise.all([
+  const [branchCommitResults, prsResult, releasesRes] = await Promise.all([
     Promise.all(commitPromises),
     prsPromise,
     releasesPromise,
   ]);
 
+  if (branchCommitResults.every((r) => !r.ok) && !prsResult.ok) {
+    console.warn(`[fetch-github] Failed to fetch commits and PRs for ${spec.fullName}`);
+    return null;
+  }
+
   // Deduplicate commits across branches, preferring extraBranches (dev/develop) label if identical SHA
   const commitBySha = new Map();
-  for (const list of branchCommitLists) {
-    for (const item of list) {
+  for (const res of branchCommitResults) {
+    for (const item of res.items) {
       const sha = item.commit?.sha;
       if (!sha) continue;
       if (!commitBySha.has(sha)) {
@@ -417,12 +457,11 @@ async function fetchRepoBundle(spec, sinceIso, cutoffMs) {
     });
   }
 
-  // Process PRs
+  // Process merged PRs only (exclude unmoderated open PR titles from external authors)
   let mergedPRs30d = 0;
-  const prs = prsRes.ok && Array.isArray(prsRes.data) ? prsRes.data : [];
+  const prs = prsResult.ok ? prsResult.items : [];
   for (const pr of prs) {
     const mergedAt = pr.merged_at ? Date.parse(pr.merged_at) : 0;
-    const updatedAt = pr.updated_at ? Date.parse(pr.updated_at) : 0;
     const login = pr.user?.login || 'contributor';
 
     if (mergedAt && mergedAt >= cutoffMs) {
@@ -441,25 +480,10 @@ async function fetchRepoBundle(spec, sinceIso, cutoffMs) {
         timestamp: pr.merged_at,
         shaOrNumber: `#${pr.number}`,
       });
-    } else if (pr.state === 'open' && updatedAt >= cutoffMs) {
-      if (!isBotLogin(login)) contributors.add(login.toLowerCase());
-      events.push({
-        id: `pr_open:${spec.fullName}:${pr.number}`,
-        type: 'pr_open',
-        repo: spec.fullName,
-        category: spec.category,
-        title: firstLine(pr.title),
-        url: pr.html_url,
-        author: login,
-        authorAvatar: pr.user?.avatar_url || null,
-        branch: pr.base?.ref || defaultBranch,
-        timestamp: pr.updated_at,
-        shaOrNumber: `#${pr.number}`,
-      });
     }
   }
 
-  // Process Releases
+  // Process Releases within the 60-day lookback window
   const releases =
     releasesRes.ok && Array.isArray(releasesRes.data)
       ? releasesRes.data.filter((r) => !r.draft)
@@ -467,7 +491,7 @@ async function fetchRepoBundle(spec, sinceIso, cutoffMs) {
   const latestReleaseObj = releases[0] || null;
   for (const rel of releases.slice(0, 2)) {
     const pubMs = Date.parse(rel.published_at || rel.created_at || '');
-    if (pubMs && pubMs >= cutoffMs - 30 * 24 * 60 * 60 * 1000) {
+    if (pubMs && pubMs >= releaseCutoffMs) {
       const login = rel.author?.login || 'zenon-network';
       const displayName = cleanReleaseName(rel.name, rel.tag_name);
       events.push({
@@ -552,21 +576,87 @@ async function runPool(items, concurrency, fn) {
 async function main() {
   const now = new Date();
   const cutoffMs = now.getTime() - DAYS_30_MS;
+  const releaseCutoffMs = now.getTime() - RELEASE_WINDOW_MS;
   const sinceIso = new Date(cutoffMs).toISOString();
+
+  let previousSnapshot = null;
+  if (existsSync(OUTPUT_PATH)) {
+    try {
+      previousSnapshot = JSON.parse(readFileSync(OUTPUT_PATH, 'utf8'));
+    } catch {
+      previousSnapshot = null;
+    }
+  }
+
+  const prevRepoByName = new Map();
+  if (Array.isArray(previousSnapshot?.repos)) {
+    for (const r of previousSnapshot.repos) {
+      if (r?.fullName) prevRepoByName.set(r.fullName.toLowerCase(), r);
+    }
+  }
+  const prevEventsByRepo = new Map();
+  if (Array.isArray(previousSnapshot?.activityFeed)) {
+    for (const ev of previousSnapshot.activityFeed) {
+      if (!ev?.repo || ev.type === 'pr_open') continue;
+      const key = ev.repo.toLowerCase();
+      if (!prevEventsByRepo.has(key)) prevEventsByRepo.set(key, []);
+      prevEventsByRepo.get(key).push(ev);
+    }
+  }
 
   console.log(
     `[fetch-github] Fetching ${CURATED_REPOS.length} Zenon ecosystem repos (${TOKEN ? 'authenticated' : 'unauthenticated'})...`
   );
 
   const bundles = await runPool(CURATED_REPOS, 6, (spec) =>
-    fetchRepoBundle(spec, sinceIso, cutoffMs)
+    fetchRepoBundle(spec, sinceIso, cutoffMs, releaseCutoffMs)
   );
 
-  const valid = bundles.filter(Boolean);
-  if (valid.length === 0) {
-    if (existsSync(OUTPUT_PATH)) {
+  const failedRepos = [];
+  const resolvedBundles = [];
+
+  for (let i = 0; i < CURATED_REPOS.length; i++) {
+    const spec = CURATED_REPOS[i];
+    const bundle = bundles[i];
+    if (bundle) {
+      resolvedBundles.push(bundle);
+      continue;
+    }
+    failedRepos.push(spec.fullName);
+    const prevRepo = prevRepoByName.get(spec.fullName.toLowerCase());
+    if (prevRepo) {
+      const carriedEvents = (prevEventsByRepo.get(spec.fullName.toLowerCase()) || []).filter(
+        (ev) => {
+          const ts = Date.parse(ev.timestamp || '');
+          const limit = ev.type === 'release' ? releaseCutoffMs : cutoffMs;
+          return !Number.isNaN(ts) && ts >= limit;
+        }
+      );
+      resolvedBundles.push({
+        repoSummary: prevRepo,
+        events: carriedEvents,
+        contributors: new Set(
+          carriedEvents
+            .map((ev) => ev.author)
+            .filter((login) => login && !isBotLogin(login))
+            .map((login) => login.toLowerCase())
+        ),
+        rawReleases: null,
+      });
+    }
+  }
+
+  const failedRatio = failedRepos.length / CURATED_REPOS.length;
+  if (failedRepos.length > 0) {
+    console.warn(
+      `[fetch-github] Warning: ${failedRepos.length}/${CURATED_REPOS.length} repos failed to fetch (${failedRepos.join(', ')}).`
+    );
+  }
+
+  if (resolvedBundles.length === 0 || (previousSnapshot && failedRatio > MAX_FAILED_REPO_RATIO)) {
+    if (previousSnapshot) {
       console.warn(
-        '[fetch-github] GitHub API unavailable; preserving existing src/data/github-snapshot.json.'
+        `[fetch-github] Too many repos failed (${failedRepos.length}/${CURATED_REPOS.length}); preserving existing src/data/github-snapshot.json to prevent undercounted totals.`
       );
       process.exit(0);
     }
@@ -585,7 +675,7 @@ async function main() {
   const repos = [];
   const allEvents = [];
 
-  for (const b of valid) {
+  for (const b of resolvedBundles) {
     repos.push(b.repoSummary);
     totalCommits30d += b.repoSummary.commits30d;
     totalMergedPRs30d += b.repoSummary.mergedPRs30d;
@@ -608,7 +698,7 @@ async function main() {
   const activityFeed = [];
   const seenIds = new Set();
 
-  // Always include recent releases (last 45d) first so major tags are never crowded out
+  // Always include recent releases (last 60d) first so major tags are never crowded out
   for (const ev of allEvents) {
     if (ev.type !== 'release') continue;
     if (seenIds.has(ev.id)) continue;
@@ -622,7 +712,7 @@ async function main() {
       const count = perRepoCommitCap.get(ev.repo) || 0;
       if (count >= 3) continue;
       perRepoCommitCap.set(ev.repo, count + 1);
-    } else if (ev.type === 'pr_merged' || ev.type === 'pr_open') {
+    } else if (ev.type === 'pr_merged') {
       const count = perRepoPrCap.get(ev.repo) || 0;
       if (count >= 4) continue;
       perRepoPrCap.set(ev.repo, count + 1);

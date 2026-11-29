@@ -98,7 +98,7 @@ func main() {
     installCmd: 'cargo add znn-sdk-rust',
     repoName: 'coinselor/znn-sdk-rust',
     repoUrl: LINKS.sdks.rust,
-    badge: 'Async Tokio',
+    badge: 'Alpha · Async Tokio',
     iconSrc: withBase('/img/rust.svg'),
     filename: 'main.rs',
     code: `use znn_sdk_rust::{Address, Zenon};

@@ -93,6 +93,7 @@ export const GET: APIRoute = ({ site }) => {
     `- [Zenon GitHub Organization](${LINKS.githubOrg}): Official open-source repositories.`,
     `- [Onboarding & Roles Guide](${LINKS.rolesGuide}): Documentation on Pillars, Sentinels, Delegation, and Staking.`,
     `- [Accelerator-Z Funding Process](${LINKS.fundingProcess}): Guide to on-chain protocol grant proposals.`,
+    `- [Security Policy](${LINKS.securityPolicy}): Responsible vulnerability disclosure and bug reporting.`,
     `- [Contact](${SITE.contactMailto}): ${SITE.contactEmail}`,
     '',
   ];

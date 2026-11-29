@@ -128,9 +128,17 @@ export default function NetworkTelemetry() {
 
           <span class="text-[var(--fg-muted)]" aria-hidden="true">·</span>
 
-          <span class="inline-flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--fg-muted)]">
+          <span
+            class="inline-flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--fg-muted)]"
+            title="Live chain telemetry fetched directly from public community RPC nodes"
+          >
             <Radio size={12} strokeWidth={1.75} aria-hidden="true" />
             <span>{telemetry.endpointHost}</span>
+            {isLive && (
+              <span class="hidden md:inline text-[var(--fg-muted)]">
+                · Public RPC
+              </span>
+            )}
             {syncedUtc && (
               <span class="hidden sm:inline text-[var(--fg-muted)]">
                 · {syncedUtc}
@@ -191,9 +199,9 @@ export default function NetworkTelemetry() {
             </span>
           </div>
 
-          {/* 3. Active Pillars */}
+          {/* 3. Registered Pillars */}
           <div class="bg-[var(--bg-surface)] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-1 min-w-0">
-            <span class="text-ledger">Active Pillars</span>
+            <span class="text-ledger">Registered Pillars</span>
             <div class="flex items-baseline gap-1.5">
               <span class="font-metric text-[1.0625rem] sm:text-[1.1875rem] font-medium leading-tight text-[var(--fg-primary)]">
                 {formattedPillars}
@@ -203,7 +211,7 @@ export default function NetworkTelemetry() {
               )}
             </div>
             <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] truncate">
-              {isOffline ? 'RPC unavailable' : 'Momentum producers'}
+              {isOffline ? 'RPC unavailable' : 'Consensus registry'}
             </span>
           </div>
 

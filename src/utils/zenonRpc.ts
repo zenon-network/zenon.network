@@ -31,9 +31,58 @@ interface CountResult {
   count: number;
 }
 
-export const HEARTBEAT_TTL_MS = 15_000;
-const COUNTS_TTL_MS = 60_000;
+export const HEARTBEAT_TTL_MS = 30_000;
+const COUNTS_TTL_MS = 5 * 60_000;
 const DEFAULT_TIMEOUT_MS = 4_500;
+const SESSION_CACHE_KEY = 'zenon_mainnet_heartbeat_v1';
+
+interface PersistedHeartbeat {
+  heartbeat: MainnetHeartbeat;
+  lastSuccessAt: number;
+  lastCountsAt: number;
+}
+
+function loadSessionHeartbeat(): PersistedHeartbeat | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedHeartbeat>;
+    if (
+      !parsed.heartbeat ||
+      !parsed.heartbeat.isLive ||
+      typeof parsed.lastSuccessAt !== 'number'
+    ) {
+      return null;
+    }
+    if (Date.now() - parsed.lastSuccessAt > COUNTS_TTL_MS) return null;
+    return {
+      heartbeat: parsed.heartbeat,
+      lastSuccessAt: parsed.lastSuccessAt,
+      lastCountsAt: typeof parsed.lastCountsAt === 'number' ? parsed.lastCountsAt : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveSessionHeartbeat(
+  heartbeat: MainnetHeartbeat,
+  successAt: number,
+  countsAt: number
+): void {
+  if (typeof window === 'undefined' || !heartbeat.isLive) return;
+  try {
+    const payload: PersistedHeartbeat = {
+      heartbeat,
+      lastSuccessAt: successAt,
+      lastCountsAt: countsAt,
+    };
+    window.sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota / privacy errors
+  }
+}
 
 export const INITIAL_HEARTBEAT: MainnetHeartbeat = {
   status: 'connecting',
@@ -73,15 +122,19 @@ const HTTP_NODES = RPC_ENDPOINTS.http.map((ep) => ({
   url: ep.url,
 }));
 
+const restoredSession = loadSessionHeartbeat();
 let preferredNodeIdx = 0;
-let cachedHeartbeat: MainnetHeartbeat = INITIAL_HEARTBEAT;
-let lastSuccessAt = 0;
-let lastCountsAt = 0;
+let cachedHeartbeat: MainnetHeartbeat = restoredSession?.heartbeat ?? INITIAL_HEARTBEAT;
+let lastSuccessAt = restoredSession?.lastSuccessAt ?? 0;
+let lastCountsAt = restoredSession?.lastCountsAt ?? 0;
 let inflightPromise: Promise<MainnetHeartbeat> | null = null;
 const listeners = new Set<(hb: MainnetHeartbeat) => void>();
 
 function notifyListeners(hb: MainnetHeartbeat): void {
   cachedHeartbeat = hb;
+  if (hb.isLive) {
+    saveSessionHeartbeat(hb, lastSuccessAt, lastCountsAt);
+  }
   for (const listener of listeners) {
     try {
       listener(hb);

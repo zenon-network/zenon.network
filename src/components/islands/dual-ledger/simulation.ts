@@ -396,8 +396,8 @@ export class DualLedgerEngine {
     const secondaryEmbedded =
       Array.from(embeddedAddresses)[1] || PROTOCOL_CONSTANTS.embeddedContracts.stake;
 
-    const u0 = userAddresses[0] || 'z1qr9dd6qmzwr8sazns24lna8zz5e8208nqq2hcx';
-    const u1 = userAddresses[1] || 'z1qpcmcdrcxn7s3gqr98xem87cul86nt6fnjqv2n';
+    const u0 = userAddresses[0] || 'waiting-account-a';
+    const u1 = userAddresses[1] || 'waiting-account-b';
 
     const makeLiveLane = (
       id: string,
@@ -406,8 +406,10 @@ export class DualLedgerEngine {
       slotIndex: number,
       velocity: number
     ): LaneState => {
-      const fullLabel = resolveAddressLabel(addr, pillarMap);
-      const isNamed = !fullLabel.startsWith('z1q');
+      const isPlaceholder = addr.startsWith('waiting-account-');
+      const placeholderTag = addr.endsWith('-a') ? 'Account A' : 'Account B';
+      const fullLabel = isPlaceholder ? placeholderTag : resolveAddressLabel(addr, pillarMap);
+      const isNamed = isPlaceholder || !fullLabel.startsWith('z1q');
       return {
         id,
         label: isNamed ? fullLabel : truncateAddress(addr),

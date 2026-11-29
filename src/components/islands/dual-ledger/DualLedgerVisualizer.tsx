@@ -103,6 +103,7 @@ export default function DualLedgerVisualizer() {
   const hitBoxesRef = useRef<HitBox[]>([]);
   const liveStreamRef = useRef<LiveMainnetStream | null>(null);
   const pillarMapRef = useRef<Map<string, PillarMeta>>(new Map());
+  const connectSeqRef = useRef(0);
   const hoveredRef = useRef<SelectionTarget>(null);
 
   const [theme, setTheme] = useState<ThemeMode>(readCurrentTheme);
@@ -326,9 +327,10 @@ export default function DualLedgerVisualizer() {
     };
   }, [drawFrameNow, reducedMotion]);
 
-  // Clean up Live WSS on unmount
+  // Clean up Live WSS and cancel any in-flight hydration on unmount
   useEffect(() => {
     return () => {
+      connectSeqRef.current += 1;
       liveStreamRef.current?.dispose();
       liveStreamRef.current = null;
     };
@@ -338,8 +340,17 @@ export default function DualLedgerVisualizer() {
   const switchMode = useCallback(
     async (nextMode: VisualizerMode) => {
       const engine = engineRef.current!;
-      if (nextMode === engine.mode && (nextMode === 'lab' || liveConn.status === 'wss')) return;
+      if (nextMode === 'lab' && engine.mode === 'lab' && liveConn.status === 'idle') return;
+      if (
+        nextMode === 'live' &&
+        (liveConn.status === 'connecting' ||
+          (engine.mode === 'live' &&
+            (liveConn.status === 'wss' || liveConn.status === 'http-poll')))
+      ) {
+        return;
+      }
 
+      const seq = ++connectSeqRef.current;
       liveStreamRef.current?.dispose();
       liveStreamRef.current = null;
       setSelection(null);
@@ -365,6 +376,8 @@ export default function DualLedgerVisualizer() {
           fetchPillarDirectory(),
           hydrateRecentMainnet(),
         ]);
+        if (seq !== connectSeqRef.current) return;
+
         pillarMapRef.current = pillarMap;
         engine.initLiveState(hydrated, pillarMap);
         publishExternalHeartbeatUpdate({
@@ -378,6 +391,7 @@ export default function DualLedgerVisualizer() {
 
         const stream = new LiveMainnetStream(hydrated.frontierHeight, {
           onStateChange: (st) => {
+            if (seq !== connectSeqRef.current || liveStreamRef.current !== stream) return;
             setLiveConn(st);
             if (st.status === 'fallback') {
               showToast(st.message || 'Mainnet RPC unreachable — reverted to Interactive Lab');
@@ -389,6 +403,7 @@ export default function DualLedgerVisualizer() {
             }
           },
           onMomentum: (detailed) => {
+            if (seq !== connectSeqRef.current || liveStreamRef.current !== stream) return;
             engine.ingestLiveMomentum(detailed, pillarMapRef.current);
             publishExternalHeartbeatUpdate({
               height: detailed.momentum.height,
@@ -402,6 +417,7 @@ export default function DualLedgerVisualizer() {
           `Connected to Zenon mainnet at Momentum ${hydrated.frontierHeight.toLocaleString('en-US')}.`
         );
       } catch {
+        if (seq !== connectSeqRef.current) return;
         setLiveConn({
           status: 'fallback',
           endpointName: 'offline',
@@ -623,9 +639,9 @@ export default function DualLedgerVisualizer() {
               id="dlv-tab-lab"
               type="button"
               role="tab"
-              aria-selected={snapshot.mode === 'lab'}
+              aria-selected={snapshot.mode === 'lab' && liveConn.status !== 'connecting'}
               aria-controls="dlv-stage-panel"
-              tabIndex={snapshot.mode === 'lab' ? 0 : -1}
+              tabIndex={snapshot.mode === 'lab' && liveConn.status !== 'connecting' ? 0 : -1}
               onClick={() => void switchMode('lab')}
               class="seg-btn"
             >
@@ -637,23 +653,25 @@ export default function DualLedgerVisualizer() {
               id="dlv-tab-live"
               type="button"
               role="tab"
-              aria-selected={snapshot.mode === 'live'}
+              disabled={liveConn.status === 'connecting'}
+              aria-busy={liveConn.status === 'connecting'}
+              aria-selected={snapshot.mode === 'live' || liveConn.status === 'connecting'}
               aria-controls="dlv-stage-panel"
-              tabIndex={snapshot.mode === 'live' ? 0 : -1}
+              tabIndex={snapshot.mode === 'live' || liveConn.status === 'connecting' ? 0 : -1}
               onClick={() => void switchMode('live')}
-              class="seg-btn"
+              class="seg-btn disabled:opacity-75 disabled:cursor-wait"
             >
               <span
                 class={`inline-block h-2 w-2 rounded-full ${
                   snapshot.mode === 'live' && liveConn.status === 'wss'
                     ? 'pulse-dot'
-                    : snapshot.mode === 'live'
+                    : liveConn.status === 'connecting' || snapshot.mode === 'live'
                       ? 'bg-[var(--warning)]'
                       : 'bg-[var(--zenon-green)] opacity-75'
                 }`}
                 aria-hidden="true"
               />
-              <span>Live Mainnet</span>
+              <span>{liveConn.status === 'connecting' ? 'Connecting…' : 'Live Mainnet'}</span>
             </button>
           </div>
 
@@ -889,7 +907,7 @@ export default function DualLedgerVisualizer() {
                 <span>Send</span>
               </span>
               <span class="inline-flex items-center gap-1.5">
-                <span class="inline-flex h-4 w-4 items-center justify-center rounded bg-[var(--zenon-teal)]/15 font-mono text-[10px] font-bold text-[var(--zenon-teal)]">
+                <span class="inline-flex h-4 w-4 items-center justify-center rounded bg-[var(--zenon-teal)]/15 font-mono text-[10px] font-bold text-[var(--teal-ink)]">
                   R
                 </span>
                 <span>Receive</span>
@@ -966,7 +984,7 @@ export default function DualLedgerVisualizer() {
 
               {/* Fuse QSR -> Plasma Stepper + Live Gauge (always visible on mobile too!) */}
               <div class="flex flex-wrap items-center gap-2 rounded-2xl sm:rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 sm:py-1">
-                <span class="flex items-center gap-1 text-[11px] font-medium text-[var(--zenon-teal)]">
+                <span class="flex items-center gap-1 text-[11px] font-medium text-[var(--teal-ink)]">
                   <Flame size={13} aria-hidden="true" />
                   <span>Fuse QSR</span>
                 </span>
@@ -1202,7 +1220,7 @@ export default function DualLedgerVisualizer() {
                                 ab.kind === 'send'
                                   ? 'bg-[var(--zenon-green)]/15 text-[var(--znn-ink)]'
                                   : ab.kind === 'receive'
-                                    ? 'bg-[var(--zenon-teal)]/15 text-[var(--zenon-teal)]'
+                                    ? 'bg-[var(--zenon-teal)]/15 text-[var(--teal-ink)]'
                                     : 'bg-[var(--zenon-blue)]/15 text-[var(--qsr-ink)]'
                               }`}
                             >
@@ -1327,7 +1345,7 @@ export default function DualLedgerVisualizer() {
                           PoW {(inspected.data.powDifficulty / 1_000_000).toFixed(1)}M diff
                         </span>
                       ) : (
-                        <span class="text-[var(--zenon-teal)]">
+                        <span class="text-[var(--teal-ink)]">
                           {inspected.data.plasmaUsed.toLocaleString('en-US')} Plasma
                         </span>
                       )}
@@ -1348,7 +1366,7 @@ export default function DualLedgerVisualizer() {
                       <span class="text-[var(--fg-secondary)]">
                         Paired {inspected.paired.kind === 'receive' ? 'Receive' : 'Send'} Block
                       </span>
-                      <span class="font-metric text-[var(--zenon-teal)]">
+                      <span class="font-metric text-[var(--teal-ink)]">
                         {inspected.paired.shortHash.slice(0, 8)} →
                       </span>
                     </button>
@@ -1436,7 +1454,7 @@ export default function DualLedgerVisualizer() {
                                 : item.kind === 'send'
                                   ? 'bg-[var(--zenon-green)]/15 text-[var(--znn-ink)]'
                                   : item.kind === 'receive'
-                                    ? 'bg-[var(--zenon-teal)]/15 text-[var(--zenon-teal)]'
+                                    ? 'bg-[var(--zenon-teal)]/15 text-[var(--teal-ink)]'
                                     : 'bg-[var(--zenon-blue)]/15 text-[var(--qsr-ink)]'
                             }`}
                           >

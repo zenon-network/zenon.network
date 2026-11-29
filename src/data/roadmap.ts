@@ -1,7 +1,20 @@
 /**
  * Network of Momentum Roadmap & Proof-First Evolution data.
- * Concise, scannable summaries reconciled against Nov 2026 mainnet/devnet reality.
+ * Release versions are pulled dynamically from the build-time GitHub snapshot.
  */
+import { githubSnapshot } from './github';
+
+const goZenonReleaseTag =
+  githubSnapshot.repos.find((r) => r.fullName === 'zenon-network/go-zenon')?.latestRelease
+    ?.tagName ?? 'v0.0.10';
+const syriusStableTag = githubSnapshot.syriusRelease.stable?.tagName ?? 'v0.2.4-alphanet';
+const syriusPrereleaseTag = githubSnapshot.syriusRelease.prerelease?.tagName ?? null;
+const syriusVersionText = syriusPrereleaseTag
+  ? `${syriusStableTag} (${syriusPrereleaseTag} pre-release)`
+  : syriusStableTag;
+const syriusExtTag =
+  githubSnapshot.repos.find((r) => r.fullName === 'sol-znn/syrius-extension')?.latestRelease
+    ?.tagName ?? null;
 
 export type RoadmapStatus =
   | 'Shipped'
@@ -59,10 +72,10 @@ export const ROADMAP_HONESTY_NOTICE = {
 } as const;
 
 export const ROADMAP_READINESS_METRICS: readonly RoadmapReadinessMetric[] = [
-  { label: 'Mainnet Core', value: 'go-zenon v0.0.10', live: true, tone: 'znn' },
-  { label: 'Spork Window', value: 'Open (14.56M+)', live: true, tone: 'znn' },
+  { label: 'Mainnet Core', value: `go-zenon ${goZenonReleaseTag}`, live: true, tone: 'znn' },
+  { label: 'Spork Window', value: 'Open · Pillar Vote', live: true, tone: 'znn' },
   { label: 'Zeno L2 Devnet', value: 'Phase 1 Complete', tone: 'qsr' },
-  { label: 'Queued Sporks', value: 'PTLC · Gov · v0.0.10', tone: 'warning' },
+  { label: 'Queued Sporks', value: `PTLC · Gov · ${goZenonReleaseTag}`, tone: 'warning' },
 ] as const;
 
 export const ROADMAP_TRACKS: readonly RoadmapTrack[] = [
@@ -75,10 +88,10 @@ export const ROADMAP_TRACKS: readonly RoadmapTrack[] = [
     milestones: [
       {
         id: 'go-zenon-v0-0-10',
-        title: 'go-zenon v0.0.10 Hardening & Spork Window',
+        title: `go-zenon ${goZenonReleaseTag} Hardening & Spork Window`,
         status: 'Shipped',
         summary:
-          'Security hardening shipped Nov 2026 with community spork window open; v0.0.11-rc1 in testing.',
+          'Security hardening live on mainnet with the community spork window open; next release candidates are tested openly on GitHub.',
         links: [
           { label: 'Releases', href: 'https://github.com/zenon-network/go-zenon/releases' },
         ],
@@ -119,8 +132,7 @@ export const ROADMAP_TRACKS: readonly RoadmapTrack[] = [
         id: 'syrius-wallets-shipped',
         title: 'Syrius Desktop & Community Browser/Web Wallets',
         status: 'Shipped',
-        summary:
-          'Official Desktop v0.2.4 (v0.2.5-rc), Syrius Extension v0.3.9, and NoM Web Wallet with WalletConnect.',
+        summary: `Official Desktop ${syriusVersionText}, community Syrius Extension${syriusExtTag ? ` (${syriusExtTag})` : ''}, and NoM Web Wallet with WalletConnect.`,
         links: [
           { label: 'Syrius', href: 'https://github.com/zenon-network/syrius/releases' },
           { label: 'Extension', href: 'https://github.com/sol-znn/syrius-extension' },
@@ -268,10 +280,10 @@ export const ARCHITECTURAL_SHIFTS: readonly ArchitecturalShift[] = [
   },
   {
     id: 'pow-equix',
-    from: 'RandomX',
+    from: 'SHA3-256 PoW (2020 plan: RandomX)',
     to: 'Equi-X',
     rationale:
-      'Ultra-light client PoW (~2 MB RAM vs 256 MB) so phones can clear anti-spam hurdles effortlessly alongside Plasma.',
+      'Replace mainnet SHA3-256 PoW (and the earlier 2020 RandomX plan) with ultra-light ~2 MB Equi-X so phones clear anti-spam hurdles effortlessly alongside Plasma.',
     sourceLabel: 'roadmap.zenon.foo',
     sourceHref: 'https://roadmap.zenon.foo/',
   },

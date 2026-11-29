@@ -54,23 +54,28 @@ const desktopDownloads = [
   },
 ] as const;
 
+const extRepo = githubSnapshot.repos.find((r) => r.fullName === 'sol-znn/syrius-extension');
+const webWalletRepo = githubSnapshot.repos.find((r) => r.fullName === 'digitalSloth/nom-webwallet');
+const extTag = extRepo?.latestRelease?.tagName ?? null;
+const webWalletTag = webWalletRepo?.latestRelease?.tagName ?? null;
+
 const communityWallets = [
   {
     name: 'Syrius Browser Extension',
-    version: 'v0.3.9',
+    version: extTag,
     tone: 'qsr' as const,
     summary: 'Chrome, Firefox, Brave, and Safari on iOS—with web zApp signing and Ferry BTC swaps.',
     repoLabel: 'sol-znn/syrius-extension',
-    releaseHref: 'https://github.com/sol-znn/syrius-extension/releases/tag/v0.3.9',
+    releaseHref: extRepo?.latestRelease?.htmlUrl ?? 'https://github.com/sol-znn/syrius-extension/releases',
     repoHref: 'https://github.com/sol-znn/syrius-extension',
   },
   {
     name: 'NoM Web Wallet',
-    version: 'v1.0.0',
+    version: webWalletTag,
     tone: 'znn' as const,
     summary: 'Open-source browser wallet with WalletConnect pairing and client-side PoW Plasma.',
     repoLabel: 'digitalSloth/nom-webwallet',
-    releaseHref: 'https://github.com/digitalSloth/nom-webwallet/releases/tag/v1.0.0',
+    releaseHref: webWalletRepo?.latestRelease?.htmlUrl ?? `${LINKS.webWalletRepo}/releases`,
     repoHref: LINKS.webWalletRepo,
   },
 ] as const;
@@ -235,7 +240,8 @@ const communityWallets = [
         <div>
           <p class="text-ledger">Community Browser &amp; Web Wallets</p>
           <p class="mt-1 text-xs text-[var(--fg-muted)]">
-            Open-source community builds alongside official Desktop (no official native mobile app yet).
+            Independent open-source community builds alongside official Desktop (no official native mobile app yet).{' '}
+            <strong class="font-medium text-[var(--fg-secondary)]">Community-built &amp; unaudited</strong>—verify repositories and releases before managing significant funds.
           </p>
         </div>
         <a
@@ -254,9 +260,14 @@ const communityWallets = [
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-base font-semibold text-[var(--fg-primary)]">{w.name}</h3>
-                <span class:list={['chip font-mono', w.tone === 'qsr' ? 'chip-qsr' : 'chip-znn']}>
-                  {w.version} · Community
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {w.version && (
+                    <span class:list={['chip font-mono', w.tone === 'qsr' ? 'chip-qsr' : 'chip-znn']}>
+                      {w.version}
+                    </span>
+                  )}
+                  <span class="chip chip-warning">Community · Unaudited</span>
+                </div>
               </div>
               <p class="mt-2 text-sm text-[var(--fg-secondary)] leading-relaxed">{w.summary}</p>
             </div>
@@ -273,7 +284,7 @@ const communityWallets = [
                     w.tone === 'qsr' ? 'text-[var(--qsr-ink)]' : 'text-[var(--znn-ink)]',
                   ]}
                 >
-                  Release {w.version} ↗
+                  {w.version ? `Release ${w.version} ↗` : 'Releases ↗'}
                 </a>
                 <a
                   href={w.repoHref}

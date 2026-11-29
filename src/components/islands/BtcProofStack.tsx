@@ -334,13 +334,13 @@ export default function BtcProofStack() {
                             {tier.id === 'nom' && <Cpu size={14} strokeWidth={1.75} />}
                             {tier.id === 'bitcoin' && <ShieldCheck size={14} strokeWidth={1.75} />}
                           </span>
-                          <h3
+                          <span
                             class={`text-base font-semibold tracking-[-0.015em] ${
                               isBitcoin ? 'text-[var(--btc-ink)]' : 'text-[var(--fg-primary)]'
                             }`}
                           >
                             {tier.name}
-                          </h3>
+                          </span>
                         </div>
 
                         <p class="mt-1.5 text-xs sm:text-sm text-[var(--fg-secondary)]">
@@ -386,9 +386,9 @@ export default function BtcProofStack() {
                 </span>
               </div>
 
-              <h3 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-[var(--fg-primary)]">
+              <h2 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-[var(--fg-primary)]">
                 {selectedTier.name}
-              </h3>
+              </h2>
 
               <p class="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
                 {selectedTier.detail}

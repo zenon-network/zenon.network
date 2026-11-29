@@ -15,24 +15,33 @@ const { isPage = false } = Astro.props;
 const marketVenues = [
   {
     name: 'Uniswap',
-    subtitle: 'wZNN / wQSR',
+    subtitle: 'Ethereum DEX',
     href: LINKS.uniswapWznn,
     logo: withBase('/img/uniswap-card.svg'),
     logoAlt: 'Uniswap logo',
+    pairLinks: [
+      { label: 'wZNN', href: LINKS.uniswapWznn },
+      { label: 'wQSR', href: LINKS.uniswapWqsr },
+    ],
   },
   {
     name: '1inch',
     subtitle: 'ETH Aggregator',
-    href: LINKS.oneInch,
+    href: LINKS.oneInchWznn,
     logo: withBase('/img/1inch-card.svg'),
     logoAlt: '1inch logo',
+    pairLinks: [
+      { label: 'wZNN', href: LINKS.oneInchWznn },
+      { label: 'wQSR', href: LINKS.oneInchWqsr },
+    ],
   },
   {
     name: 'THORSwap',
     subtitle: 'Cross-chain DEX',
-    href: LINKS.thorSwap,
+    href: LINKS.thorSwapWznn,
     logo: withBase('/img/thorswap.svg'),
     logoAlt: 'THORSwap logo',
+    pairLinks: [{ label: 'wZNN', href: LINKS.thorSwapWznn }],
   },
   {
     name: 'Zenon Bridge',
@@ -42,9 +51,10 @@ const marketVenues = [
   },
   {
     name: 'Ferry Swaps',
-    subtitle: 'BTC ↔ ZNN',
+    subtitle: 'BTC ↔ ZNN · Community',
     href: 'https://ferry.zenon.foo',
     isSwapIcon: true,
+    communityUnaudited: true,
   },
 ] as const;
 
@@ -257,56 +267,85 @@ function truncateAddress(addr: string): string {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {marketVenues.map((venue) => (
-            <a
-              href={venue.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="group flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)]/65 px-3.5 py-3 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors"
-            >
-              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-                {'logo' in venue ? (
-                  <img
-                    src={venue.logo}
-                    alt={venue.logoAlt}
-                    width="18"
-                    height="18"
-                    class="h-4.5 w-4.5 object-contain"
-                    loading="lazy"
-                  />
-                ) : 'glyph' in venue ? (
-                  <span class="inline-flex h-4.5 w-4.5 items-center justify-center text-[var(--znn-ink)] [&>svg]:h-4.5 [&>svg]:w-4.5">
-                    <Fragment set:html={venue.glyph} />
-                  </span>
-                ) : (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="text-[var(--qsr-ink)]"
-                    aria-hidden="true"
-                  >
-                    <path d="M8 3 4 7l4 4" />
-                    <path d="M4 7h16" />
-                    <path d="m16 21 4-4-4-4" />
-                    <path d="M20 17H4" />
-                  </svg>
-                )}
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="flex items-center justify-between gap-1 text-sm font-medium text-[var(--fg-primary)]">
-                  <span class="truncate">{venue.name}</span>
-                  <span class="text-xs text-[var(--fg-muted)] group-hover:text-[var(--fg-primary)]" aria-hidden="true">↗</span>
+            <div class="flex flex-col justify-between gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)]/65 px-3.5 py-3 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors">
+              <a
+                href={venue.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-center gap-3 min-w-0"
+              >
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                  {'logo' in venue ? (
+                    <img
+                      src={venue.logo}
+                      alt={venue.logoAlt}
+                      width="18"
+                      height="18"
+                      class="h-4.5 w-4.5 object-contain"
+                      loading="lazy"
+                    />
+                  ) : 'glyph' in venue ? (
+                    <span class="inline-flex h-4.5 w-4.5 items-center justify-center text-[var(--znn-ink)] [&>svg]:h-4.5 [&>svg]:w-4.5">
+                      <Fragment set:html={venue.glyph} />
+                    </span>
+                  ) : (
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="text-[var(--qsr-ink)]"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 3 4 7l4 4" />
+                      <path d="M4 7h16" />
+                      <path d="m16 21 4-4-4-4" />
+                      <path d="M20 17H4" />
+                    </svg>
+                  )}
                 </span>
-                <span class="block truncate text-xs text-[var(--fg-muted)]">{venue.subtitle}</span>
-              </span>
-            </a>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center justify-between gap-1 text-sm font-medium text-[var(--fg-primary)]">
+                    <span class="truncate">{venue.name}</span>
+                    <span class="text-xs text-[var(--fg-muted)] group-hover:text-[var(--fg-primary)]" aria-hidden="true">↗</span>
+                  </span>
+                  <span class="block truncate text-xs text-[var(--fg-muted)]">{venue.subtitle}</span>
+                </span>
+              </a>
+              {'pairLinks' in venue && (
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                  {venue.pairLinks.map((pair) => (
+                    <a
+                      href={pair.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors"
+                    >
+                      <span>{pair.label}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+              {'communityUnaudited' in venue && venue.communityUnaudited && (
+                <div class="pt-2 border-t border-[var(--border-subtle)]">
+                  <span class="font-mono text-[0.6875rem] text-[var(--warning)]">
+                    Unaudited community app
+                  </span>
+                </div>
+              )}
+            </div>
           ))}
         </div>
+
+        <p class="mt-3 text-xs text-[var(--fg-muted)]">
+          Third-party DEXs and community-built swap frontends (such as Ferry) are independent and
+          unaudited—verify contract addresses and URLs before transacting.
+        </p>
       </div>
 
       <div class="bg-[var(--bg-elevated)]/35 px-5 py-3.5 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">

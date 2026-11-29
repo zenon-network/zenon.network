@@ -23,7 +23,6 @@ import {
   Wallet,
   X,
 } from 'lucide-preact';
-import { githubSnapshot } from '../../data/github';
 import { LINKS, RPC_ENDPOINTS, withBase } from '../../data/links';
 
 type CommandGroup =
@@ -66,9 +65,12 @@ interface PaletteItem {
   badge?: string;
 }
 
-const SYRIUS_VERSION = githubSnapshot.syriusRelease.stable?.tagName || 'v0.2.4-alphanet';
+interface QuickJumpProps {
+  syriusVersion?: string;
+}
 
-const PALETTE_ITEMS: readonly PaletteItem[] = [
+function buildPaletteItems(syriusVersion: string): readonly PaletteItem[] {
+  return [
   // Site Pages & Key Anchors
   {
     id: 'page-home',
@@ -124,7 +126,7 @@ const PALETTE_ITEMS: readonly PaletteItem[] = [
     id: 'page-syrius',
     group: 'Pages & Sections',
     label: 'Syrius Wallet',
-    subtitle: `/syrius/ · Desktop preview, ${SYRIUS_VERSION} & community wallets`,
+    subtitle: `/syrius/ · Desktop preview, ${syriusVersion} & community wallets`,
     keywords: 'syrius desktop wallet macos windows linux ledger download extension web',
     icon: 'wallet',
     kind: 'section',
@@ -205,7 +207,7 @@ const PALETTE_ITEMS: readonly PaletteItem[] = [
     id: 'act-download-syrius',
     group: 'Quick Actions',
     label: 'Download Syrius Desktop',
-    subtitle: `Official releases (${SYRIUS_VERSION} · macOS, Windows, Linux)`,
+    subtitle: `Official releases (${syriusVersion} · macOS, Windows, Linux)`,
     keywords: 'download syrius desktop installer dmg zip checksums release',
     icon: 'download',
     kind: 'external',
@@ -323,7 +325,8 @@ const PALETTE_ITEMS: readonly PaletteItem[] = [
     kind: 'external',
     href: LINKS.loupe,
   },
-];
+  ];
+}
 
 const GROUP_ORDER: readonly CommandGroup[] = [
   'Explorer Lookup',
@@ -621,7 +624,8 @@ function ItemIcon({
   }
 }
 
-export default function QuickJump() {
+export default function QuickJump({ syriusVersion = 'v0.2.4-alphanet' }: QuickJumpProps) {
+  const paletteItems = useMemo(() => buildPaletteItems(syriusVersion), [syriusVersion]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -766,10 +770,10 @@ export default function QuickJump() {
 
   const filteredItems = useMemo(() => {
     const trimmed = query.trim();
-    if (!trimmed) return [...PALETTE_ITEMS];
+    if (!trimmed) return [...paletteItems];
 
     const explorerItem = buildExplorerLookupItem(trimmed);
-    const matched = PALETTE_ITEMS.map((item) => ({
+    const matched = paletteItems.map((item) => ({
       item,
       score: matchScore(trimmed, item),
     }))
@@ -778,7 +782,7 @@ export default function QuickJump() {
       .map((entry) => entry.item);
 
     return explorerItem ? [explorerItem, ...matched] : matched;
-  }, [query]);
+  }, [paletteItems, query]);
 
   // Group filtered items while preserving global flat index for keyboard nav
   const groupedSections = useMemo(() => {

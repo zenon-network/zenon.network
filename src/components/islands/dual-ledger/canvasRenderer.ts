@@ -99,13 +99,6 @@ function withAlpha(cssColor: string, alpha: number): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
 }
 
-function scaleRgb(cssColor: string, factor: number): string {
-  const rgb = parseRgb(cssColor);
-  if (!rgb) return cssColor;
-  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n * factor)));
-  return `rgb(${clamp(rgb[0])}, ${clamp(rgb[1])}, ${clamp(rgb[2])})`;
-}
-
 function readToken(style: CSSStyleDeclaration, name: string, fallback: string): string {
   const value = style.getPropertyValue(name).trim();
   return value || fallback;
@@ -181,6 +174,7 @@ function resolveCanvasPalette(theme: ThemeMode): CanvasPalette {
 
   const znnInk = tok('--znn-ink', zenonGreen);
   const qsrInk = tok('--qsr-ink', zenonBlue);
+  const tealInk = tok('--teal-ink', isLight ? 'rgb(13, 116, 99)' : 'rgb(34, 211, 183)');
   const pinkInk = tok('--pink-ink', zenonPink);
   const warning = tok('--warning', isLight ? 'rgb(147, 112, 10)' : 'rgb(218, 181, 68)');
 
@@ -204,13 +198,13 @@ function resolveCanvasPalette(theme: ThemeMode): CanvasPalette {
     sendBright: zenonGreen,
     sendGlow: withAlpha(zenonGreen, isLight ? 0.20 : 0.26),
     receive: zenonTeal,
-    receiveText: isLight ? scaleRgb(zenonTeal, 0.58) : zenonTeal,
+    receiveText: tealInk,
     receiveGlow: withAlpha(zenonTeal, isLight ? 0.20 : 0.26),
     contract: qsrInk,
     contractGlow: withAlpha(qsrInk, isLight ? 0.18 : 0.26),
     // Distinct emerald-teal Plasma bar (clearly separated from Contract blue)
     plasmaMeter: zenonTeal,
-    plasmaText: isLight ? scaleRgb(zenonTeal, 0.58) : zenonTeal,
+    plasmaText: tealInk,
     plasmaMeterBg: withAlpha(fgPrimary, isLight ? 0.10 : 0.12),
     pink: pinkInk,
     warning,

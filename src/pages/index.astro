@@ -14,4 +14,23 @@ import CommunityStrip from '../components/sections/CommunityStrip.astro';
   <DualLedgerSection isPage={false} />
   <HomeGatewaySection />
   <CommunityStrip tone="canvas" compactTop={true} />
+
+  <!-- Preserve legacy single-page hash links from the previous zenon.network site -->
+  <script is:inline define:vars={{ basePrefix: (import.meta.env.BASE_URL || '/').replace(/\/+$/, '') }}>
+    (function () {
+      var hash = (window.location.hash || '').toLowerCase();
+      var routes = {
+        '#downloads': '/syrius/',
+        '#earn': '/economy/#participation',
+        '#exchange': '/economy/',
+        '#build': '/build/',
+        '#protocol': '/architecture/',
+        '#timeline': '/roadmap/',
+      };
+      var dest = routes[hash];
+      if (dest) {
+        window.location.replace(basePrefix + dest);
+      }
+    })();
+  </script>
 </BaseLayout>

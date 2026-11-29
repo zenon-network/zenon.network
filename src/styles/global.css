@@ -86,6 +86,7 @@
 
   --color-znn-ink: var(--znn-ink);
   --color-qsr-ink: var(--qsr-ink);
+  --color-teal-ink: var(--teal-ink);
   --color-pink-ink: var(--pink-ink);
   --color-success: var(--success);
   --color-info: var(--info);
@@ -142,6 +143,7 @@
   /* --- Accessible Accent & Semantic Inks --- */
   --znn-ink: #2ee672;
   --qsr-ink: #5b9dff;
+  --teal-ink: #22d3b7;
   --pink-ink: #ff5fb3;
   --success: #2ee672;
   --info: #5b9dff;
@@ -205,13 +207,14 @@
   --fg-muted: #4f554f;
   --fg-on-cta: #04140a;
 
-  --znn-ink: #15803d;
-  --qsr-ink: #0058d6;
-  --pink-ink: #d92f8c;
-  --success: #15803d;
-  --info: #0058d6;
-  --warning: #93700a;
-  --error: #d40037;
+  --znn-ink: #0d632c;
+  --qsr-ink: #0046ad;
+  --teal-ink: #0d7463;
+  --pink-ink: #be1871;
+  --success: #0d632c;
+  --info: #0046ad;
+  --warning: #6e4b00;
+  --error: #c40033;
 
   --gradient-ambient-field:
     radial-gradient(closest-side at 24% 35%, rgba(0, 213, 87, 0.20), transparent),

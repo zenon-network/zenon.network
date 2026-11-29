@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import spaceGroteskLatinWoff2 from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 import jetbrainsMonoLatinWoff2 from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import { githubSnapshot } from '../data/github';
 import { LINKS, SITE, withBase } from '../data/links';
 import QuickJump from '../components/islands/QuickJump';
 
@@ -9,13 +10,18 @@ interface Props {
   title?: string;
   description?: string;
   ogImage?: string;
+  noindex?: boolean;
 }
 
 const {
   title = 'Zenon — Proof-First, Feeless Dual-Ledger Layer-1 | Network of Momentum',
   description = SITE.description,
   ogImage = '/og-image.png',
+  noindex = false,
 } = Astro.props;
+
+const syriusVersion = githubSnapshot.syriusRelease.stable?.tagName || 'v0.2.4-alphanet';
+const currentYear = new Date().getUTCFullYear();
 
 const siteOrigin = Astro.site ?? SITE.url;
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
@@ -130,7 +136,11 @@ const footerColumns = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
+    {noindex ? (
+      <meta name="robots" content="noindex, nofollow" />
+    ) : (
+      <link rel="canonical" href={canonicalUrl} />
+    )}
     <link rel="alternate" type="text/markdown" title="LLMs.txt" href={withBase('/llms.txt')} />
 
     <!-- Preload Primary Variable Fonts (Latin) -->
@@ -176,7 +186,7 @@ const footerColumns = [
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -209,7 +219,6 @@ const footerColumns = [
           href={withBase('/')}
           aria-current={currentRoute === '/' ? 'page' : undefined}
           class="flex shrink-0 items-center gap-2.5 text-[var(--fg-primary)] no-underline group"
-          aria-label="Zenon Network of Momentum home"
         >
           <span class="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-default)] group-hover:border-[var(--border-strong)] transition-colors">
             <svg width="16" height="24" viewBox="0 0 48 77" fill="none" aria-hidden="true">
@@ -229,10 +238,11 @@ const footerColumns = [
             <span class="text-[0.9375rem] font-bold tracking-[-0.02em] text-[var(--fg-primary)]">
               Zenon
             </span>
-            <span class="font-mono text-[0.625rem] uppercase tracking-[0.09em] text-[var(--fg-muted)] mt-0.5">
+            <span class="font-mono text-[0.625rem] uppercase tracking-[0.09em] text-[var(--fg-muted)] mt-0.5" aria-hidden="true">
               NoM · L1
             </span>
           </span>
+          <span class="sr-only"> — Network of Momentum home</span>
         </a>
 
         <!-- Desktop Nav Links (Single-Row Crisp Fit >= 1024px) -->
@@ -263,14 +273,14 @@ const footerColumns = [
             type="button"
             id="quickjump-trigger"
             class="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 xl:px-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
-            aria-label="Open quick jump menu (Command or Control K)"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
             </svg>
             <span class="hidden xl:inline">Jump</span>
-            <kbd class="kbd-hint">⌘K</kbd>
+            <span class="sr-only">to page or explorer lookup (Command or Control K)</span>
+            <kbd class="kbd-hint" aria-hidden="true">⌘K</kbd>
           </button>
 
           <!-- Theme Toggle Pill -->
@@ -475,7 +485,7 @@ const footerColumns = [
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8 py-8 border-t border-[var(--border-subtle)]">
           {footerColumns.map((col) => (
             <div>
-              <h3 class="text-ledger mb-3.5">{col.heading}</h3>
+              <h2 class="text-ledger mb-3.5">{col.heading}</h2>
               <ul class="space-y-2.5 text-sm">
                 {col.links.map((link) => (
                   <li>
@@ -498,12 +508,21 @@ const footerColumns = [
         <div class="pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-[var(--fg-muted)]">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span class="font-medium text-[var(--fg-secondary)]">
-              Zenon — Network of Momentum
+              &copy; {currentYear} Zenon. Built by the Community.
             </span>
             <span>·</span>
-            <span>Built by the Community · Fair Launch</span>
+            <span>Network of Momentum · Fair Launch</span>
           </div>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono">
+            <a
+              href={LINKS.securityPolicy}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-[var(--fg-primary)] transition-colors"
+            >
+              Security Policy
+            </a>
+            <span>·</span>
             <a
               href={SITE.contactMailto}
               class="hover:text-[var(--fg-primary)] transition-colors"
@@ -543,7 +562,7 @@ const footerColumns = [
     </footer>
 
     <!-- Quick-Jump Modal Island -->
-    <QuickJump client:idle />
+    <QuickJump client:idle syriusVersion={syriusVersion} />
 
     <!-- Lightweight Vanilla UI Controller (Theme, Mobile Drawer, QuickJump Dispatch) -->
     <script is:inline>

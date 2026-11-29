@@ -64,6 +64,7 @@ export interface EcosystemItem {
   logoSrc?: string;
   iconKey: EcosystemIconKey;
   featured?: boolean;
+  communityUnaudited?: boolean;
 }
 
 export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
@@ -75,7 +76,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     name: 'Syrius Desktop',
     category: 'Wallets',
     status: 'Live',
-    tagline: 'Official cross-platform wallet (v0.2.4 / v0.2.5-rc)',
+    tagline: 'Official cross-platform desktop wallet',
     description:
       'Reference non-custodial desktop wallet for macOS, Windows, and Linux with embedded node mode, Plasma fusion, Pillar delegation, ZTS tokens, and Accelerator-Z governance.',
     url: LINKS.syriusReleases,
@@ -106,45 +107,48 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     name: 'Syrius Browser Extension',
     category: 'Wallets',
     status: 'Live',
-    tagline: 'Manifest V3 browser & mobile wallet (v0.3.9)',
+    tagline: 'Community Manifest V3 browser & mobile wallet',
     description:
-      'Non-custodial Chrome, Firefox, Android, and iOS wallet injecting the window.zenon dApp provider with Plasma fusion, staking, ZTS management, and operator modes.',
+      'Community-built non-custodial Chrome, Firefox, Android, and iOS wallet injecting the window.zenon dApp provider with Plasma fusion, staking, ZTS management, and operator modes.',
     url: 'https://github.com/sol-znn/syrius-extension',
     repoUrl: 'https://github.com/sol-znn/syrius-extension',
     badge: 'Live',
     badgeTone: 'znn',
     tags: ['wallet', 'extension', 'mv3', 'browser', 'mobile', 'dapp'],
     iconKey: 'puzzle',
+    communityUnaudited: true,
   },
   {
     id: 'nom-webwallet',
     name: 'NoM Web Wallet',
     category: 'Wallets',
     status: 'Live',
-    tagline: 'Browser wallet & WalletConnect signer',
+    tagline: 'Community browser wallet & WalletConnect signer',
     description:
-      'Open-source browser wallet supporting WalletConnect sessions, in-browser PoW generation, and direct signing with web zApps and Zeno Console.',
+      'Community-built open-source browser wallet supporting WalletConnect sessions, in-browser PoW generation, and direct signing with web zApps and Zeno Console.',
     url: LINKS.webWalletRepo,
     repoUrl: LINKS.webWalletRepo,
     badge: 'Live',
     badgeTone: 'znn',
     tags: ['wallet', 'web', 'walletconnect', 'browser', 'pow'],
     iconKey: 'globe',
+    communityUnaudited: true,
   },
   {
     id: 'go-syrius',
     name: 'Go Syrius',
     category: 'Wallets',
     status: 'Active',
-    tagline: 'Native Go wallet & lightweight client',
+    tagline: 'Community Go wallet & lightweight client',
     description:
-      'Go implementation of a Syrius-compatible wallet and lightweight client toolkit built for headless operations and power-user automation.',
+      'Community-built Go implementation of a Syrius-compatible wallet and lightweight client toolkit for headless operations and power-user automation.',
     url: LINKS.goSyriusRepo,
     repoUrl: LINKS.goSyriusRepo,
     badge: 'Active',
     badgeTone: 'qsr',
     tags: ['wallet', 'go', 'cli', 'headless', 'client'],
     iconKey: 'terminal',
+    communityUnaudited: true,
   },
 
   // =========================================================================
@@ -249,7 +253,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     status: 'Live',
     tagline: 'Trustless BTC ↔ ZNN & SOL WASM atomic swaps',
     description:
-      'Zero-backend browser-WASM client executing trustless mainnet HTLC atomic swaps between Bitcoin, Zenon, and Solana without running a full node.',
+      'Community-built zero-backend browser-WASM client executing mainnet HTLC atomic swaps between Bitcoin, Zenon, and Solana without running a full node.',
     url: 'https://ferry.zenon.foo/',
     repoUrl: 'https://github.com/sol-znn/ferry-web',
     badge: 'Live',
@@ -257,6 +261,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     tags: ['bitcoin', 'btc', 'atomic-swap', 'htlc', 'wasm', 'solana'],
     iconKey: 'arrow-left-right',
     featured: true,
+    communityUnaudited: true,
   },
   {
     id: 'zenon-bridge',
@@ -288,6 +293,7 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     badgeTone: 'znn',
     tags: ['bridge', 'ethereum', 'bnb', 'static', 'orchestrator'],
     iconKey: 'shield',
+    communityUnaudited: true,
   },
   {
     id: 'uniswap',
@@ -301,6 +307,10 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     badge: 'Live',
     badgeTone: 'znn',
     tags: ['dex', 'uniswap', 'ethereum', 'wznn', 'wqsr', 'liquidity'],
+    quickLinks: [
+      { label: 'wZNN', href: LINKS.uniswapWznn },
+      { label: 'wQSR', href: LINKS.uniswapWqsr },
+    ],
     logoSrc: withBase('/img/uniswap-card.svg'),
     iconKey: 'coins',
   },
@@ -312,10 +322,14 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     tagline: 'Multi-venue Ethereum DEX routing',
     description:
       'Aggregate wZNN and wQSR swap routes across Ethereum liquidity pools for optimized execution and reduced slippage.',
-    url: LINKS.oneInch,
+    url: LINKS.oneInchWznn,
     badge: 'Live',
     badgeTone: 'znn',
-    tags: ['dex', 'aggregator', 'ethereum', 'wznn', 'swap'],
+    tags: ['dex', 'aggregator', 'ethereum', 'wznn', 'wqsr', 'swap'],
+    quickLinks: [
+      { label: 'wZNN', href: LINKS.oneInchWznn },
+      { label: 'wQSR', href: LINKS.oneInchWqsr },
+    ],
     logoSrc: withBase('/img/1inch-card.svg'),
     iconKey: 'coins',
   },
@@ -327,10 +341,11 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     tagline: 'Cross-chain native BTC & ETH routing',
     description:
       'Cross-chain decentralized exchange routing native Bitcoin and Ethereum assets directly into Ethereum wZNN liquidity.',
-    url: LINKS.thorSwap,
+    url: LINKS.thorSwapWznn,
     badge: 'Live',
     badgeTone: 'znn',
-    tags: ['cross-chain', 'dex', 'btc', 'eth', 'swap'],
+    tags: ['cross-chain', 'dex', 'btc', 'eth', 'wznn', 'swap'],
+    quickLinks: [{ label: 'wZNN', href: LINKS.thorSwapWznn }],
     logoSrc: withBase('/img/thorswap.svg'),
     iconKey: 'arrow-left-right',
   },
@@ -400,13 +415,14 @@ export const ECOSYSTEM_ITEMS: readonly EcosystemItem[] = [
     status: 'Active',
     tagline: 'Interactive console for merged PTLC contracts',
     description:
-      'Test and inspect Point Time Locked Contracts (ED25519/BIP340/secp256k1) merged in go-zenon#138 for private, adaptor-signature BTC ↔ ZNN swaps.',
+      'Community-built console to test and inspect Point Time Locked Contracts (ED25519/BIP340/secp256k1) merged in go-zenon#138 for private, adaptor-signature BTC ↔ ZNN swaps.',
     url: 'https://ptlc.zenon.foo/',
     repoUrl: 'https://github.com/sol-znn/ptlc-console',
     badge: 'Active',
     badgeTone: 'qsr',
     tags: ['ptlc', 'bitcoin', 'atomic-swap', 'go-zenon', 'spork'],
     iconKey: 'key-round',
+    communityUnaudited: true,
   },
   {
     id: 'zvm-devnet',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   ArrowUpRight,
   ChevronDown,
@@ -6,15 +6,12 @@ import {
   GitBranch,
   GitCommitHorizontal,
   GitMerge,
-  GitPullRequest,
-  RefreshCw,
   Star,
   Tag,
 } from 'lucide-preact';
 import {
   GITHUB_CATEGORIES,
   githubSnapshot,
-  type GitHubActivityEvent,
   type GitHubCategory,
   type GitHubEventType,
   type GitHubRepoSummary,
@@ -28,43 +25,6 @@ interface Props {
 
 type CategoryFilter = 'All' | GitHubCategory;
 
-interface LiveCachePayload {
-  fetchedAt: number;
-  etag: string | null;
-  events: GitHubActivityEvent[];
-}
-
-interface RawGitHubEvent {
-  id: string;
-  type: string;
-  created_at: string;
-  actor?: { login?: string; avatar_url?: string };
-  repo?: { name?: string };
-  payload?: {
-    ref?: string;
-    head?: string;
-    action?: string;
-    number?: number;
-    commits?: Array<{ sha?: string; message?: string }>;
-    pull_request?: {
-      number?: number;
-      title?: string;
-      html_url?: string;
-      merged?: boolean;
-      base?: { ref?: string };
-    };
-    release?: {
-      tag_name?: string;
-      name?: string;
-      html_url?: string;
-      target_commitish?: string;
-    };
-  };
-}
-
-const LIVE_CACHE_KEY = 'zenon_gh_live_v1';
-const LIVE_CACHE_TTL_MS = 15 * 60 * 1000;
-const ORG_EVENTS_URL = 'https://api.github.com/orgs/zenon-network/events?per_page=20';
 const INITIAL_FEED_COUNT = 5;
 const INITIAL_REPO_COUNT = 4;
 
@@ -100,158 +60,11 @@ function formatRelativeTime(iso: string, referenceMs: number): string {
 
 function formatUtcStamp(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'Snapshot ready';
+  if (Number.isNaN(d.getTime())) return 'Daily snapshot';
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const hh = String(d.getUTCHours()).padStart(2, '0');
   const mm = String(d.getUTCMinutes()).padStart(2, '0');
   return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${hh}:${mm} UTC`;
-}
-
-function inferOrgRepoCategory(
-  repoFullName: string,
-  repoCategoryMap: Map<string, GitHubCategory>
-): GitHubCategory {
-  const known = repoCategoryMap.get(repoFullName.toLowerCase());
-  if (known) return known;
-  const lower = repoFullName.toLowerCase();
-  if (lower.includes('go-zenon') || lower.includes('syrius')) return 'Core & Wallets';
-  if (lower.includes('sdk') || lower.includes('cli') || lower.includes('indexer')) return 'SDKs & Tools';
-  if (lower.includes('btc') || lower.includes('zeno') || lower.includes('ptlc')) return 'L2 & BTC R&D';
-  return 'Ecosystem';
-}
-
-function normalizeOrgEvents(
-  rawEvents: RawGitHubEvent[],
-  snapshotGeneratedMs: number,
-  repoCategoryMap: Map<string, GitHubCategory>
-): GitHubActivityEvent[] {
-  const normalized: GitHubActivityEvent[] = [];
-  for (const ev of rawEvents) {
-    const repo = ev.repo?.name;
-    const timestamp = ev.created_at;
-    if (!repo || !timestamp) continue;
-
-    const eventMs = Date.parse(timestamp);
-    if (Number.isNaN(eventMs) || eventMs <= snapshotGeneratedMs) continue;
-
-    const category = inferOrgRepoCategory(repo, repoCategoryMap);
-    const author = ev.actor?.login || 'contributor';
-    const authorAvatar = ev.actor?.avatar_url || null;
-
-    if (ev.type === 'ReleaseEvent' && ev.payload?.release) {
-      const rel = ev.payload.release;
-      const tag = rel.tag_name || 'release';
-      normalized.push({
-        id: `live:release:${repo}:${tag}`,
-        type: 'release',
-        repo,
-        category,
-        title: rel.name && rel.name !== tag ? `${tag} — ${rel.name}` : `Release ${tag}`,
-        url: rel.html_url || `https://github.com/${repo}/releases/tag/${tag}`,
-        author,
-        authorAvatar,
-        branch: rel.target_commitish || 'master',
-        timestamp,
-        shaOrNumber: tag,
-      });
-      continue;
-    }
-
-    if (ev.type === 'PullRequestEvent' && ev.payload?.pull_request) {
-      const pr = ev.payload.pull_request;
-      const action = ev.payload.action;
-      let eventType: GitHubEventType | null = null;
-      if (action === 'closed' && pr.merged) eventType = 'pr_merged';
-      else if (action === 'opened' || action === 'reopened') eventType = 'pr_open';
-      if (!eventType) continue;
-
-      const num = pr.number ?? ev.payload.number ?? 0;
-      if (!num) continue;
-
-      normalized.push({
-        id: `live:${eventType}:${repo}:${num}`,
-        type: eventType,
-        repo,
-        category,
-        title: pr.title || `Pull request #${num}`,
-        url: pr.html_url || `https://github.com/${repo}/pull/${num}`,
-        author,
-        authorAvatar,
-        branch: pr.base?.ref || 'dev',
-        timestamp,
-        shaOrNumber: `#${num}`,
-      });
-      continue;
-    }
-
-    if (ev.type === 'PushEvent') {
-      const branch = (ev.payload?.ref || '').replace(/^refs\/heads\//, '') || 'master';
-      const commits = Array.isArray(ev.payload?.commits) ? ev.payload.commits : [];
-
-      if (commits.length > 0) {
-        for (const c of commits.slice(-2).reverse()) {
-          const sha = c.sha || '';
-          const shortSha = sha ? sha.slice(0, 7) : ev.id.slice(0, 7);
-          const firstLine = (c.message || `Push to ${branch}`).split('\n')[0].trim();
-          normalized.push({
-            id: `live:commit:${repo}:${sha || ev.id}`,
-            type: 'commit',
-            repo,
-            category,
-            title: firstLine || `Commit on ${branch}`,
-            url: sha
-              ? `https://github.com/${repo}/commit/${sha}`
-              : `https://github.com/${repo}/commits/${branch}`,
-            author,
-            authorAvatar,
-            branch,
-            timestamp,
-            shaOrNumber: shortSha,
-          });
-        }
-      } else if (ev.payload?.head) {
-        const sha = ev.payload.head;
-        normalized.push({
-          id: `live:commit:${repo}:${sha}`,
-          type: 'commit',
-          repo,
-          category,
-          title: `New commit pushed to ${branch}`,
-          url: `https://github.com/${repo}/commit/${sha}`,
-          author,
-          authorAvatar,
-          branch,
-          timestamp,
-          shaOrNumber: sha.slice(0, 7),
-        });
-      }
-    }
-  }
-  return normalized;
-}
-
-function readLiveCache(): LiveCachePayload | null {
-  try {
-    const raw = localStorage.getItem(LIVE_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<LiveCachePayload>;
-    if (typeof parsed.fetchedAt !== 'number' || !Array.isArray(parsed.events)) return null;
-    return {
-      fetchedAt: parsed.fetchedAt,
-      etag: typeof parsed.etag === 'string' ? parsed.etag : null,
-      events: parsed.events as GitHubActivityEvent[],
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeLiveCache(payload: LiveCachePayload): void {
-  try {
-    localStorage.setItem(LIVE_CACHE_KEY, JSON.stringify(payload));
-  } catch {
-    // Ignore storage errors
-  }
 }
 
 function EventTypeChip({ type }: { type: GitHubEventType }) {
@@ -268,14 +81,6 @@ function EventTypeChip({ type }: { type: GitHubEventType }) {
       <span class="chip chip-qsr">
         <GitMerge size={11} strokeWidth={2} aria-hidden="true" />
         Merged
-      </span>
-    );
-  }
-  if (type === 'pr_open') {
-    return (
-      <span class="chip chip-pink">
-        <GitPullRequest size={11} strokeWidth={2} aria-hidden="true" />
-        PR Open
       </span>
     );
   }
@@ -299,96 +104,26 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
   );
 
   const [category, setCategory] = useState<CategoryFilter>('All');
-  const [liveEvents, setLiveEvents] = useState<GitHubActivityEvent[]>([]);
-  const [liveFetchedAt, setLiveFetchedAt] = useState<number | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [nowMs, setNowMs] = useState<number>(snapshotGeneratedMs);
   const [showAllFeed, setShowAllFeed] = useState(false);
   const [showAllRepos, setShowAllRepos] = useState(false);
 
-  const repoCategoryMap = useMemo(() => {
-    const map = new Map<string, GitHubCategory>();
-    for (const r of initialSnapshot.repos) {
-      map.set(r.fullName.toLowerCase(), r.category);
-    }
-    return map;
-  }, [initialSnapshot.repos]);
-
-  const fetchLiveEvents = useCallback(
-    async (force: boolean) => {
-      const cached = readLiveCache();
-      const now = Date.now();
-
-      if (!force && cached && now - cached.fetchedAt < LIVE_CACHE_TTL_MS) {
-        setLiveEvents(
-          cached.events.filter((e) => (Date.parse(e.timestamp) || 0) > snapshotGeneratedMs)
-        );
-        setLiveFetchedAt(cached.fetchedAt);
-        return;
-      }
-
-      setIsRefreshing(true);
-      try {
-        const headers: Record<string, string> = { Accept: 'application/vnd.github+json' };
-        if (cached?.etag) headers['If-None-Match'] = cached.etag;
-
-        const res = await fetch(ORG_EVENTS_URL, { headers });
-        if (res.status === 304 && cached) {
-          const updatedAt = Date.now();
-          writeLiveCache({ fetchedAt: updatedAt, etag: cached.etag, events: cached.events });
-          setLiveEvents(
-            cached.events.filter((e) => (Date.parse(e.timestamp) || 0) > snapshotGeneratedMs)
-          );
-          setLiveFetchedAt(updatedAt);
-          setNowMs(updatedAt);
-          return;
-        }
-        if (!res.ok) return;
-
-        const raw = (await res.json()) as RawGitHubEvent[];
-        if (!Array.isArray(raw)) return;
-
-        const normalized = normalizeOrgEvents(raw, snapshotGeneratedMs, repoCategoryMap);
-        const updatedAt = Date.now();
-        writeLiveCache({ fetchedAt: updatedAt, etag: res.headers.get('etag'), events: normalized });
-        setLiveEvents(normalized);
-        setLiveFetchedAt(updatedAt);
-        setNowMs(updatedAt);
-      } catch {
-        // Silent fallback to build snapshot
-      } finally {
-        setIsRefreshing(false);
-      }
-    },
-    [repoCategoryMap, snapshotGeneratedMs]
-  );
-
   useEffect(() => {
     setHydrated(true);
     setNowMs(Date.now());
-    void fetchLiveEvents(false);
     const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
     return () => window.clearInterval(timer);
-  }, [fetchLiveEvents]);
+  }, []);
 
-  const liveEventIdSet = useMemo(() => new Set(liveEvents.map((e) => e.id)), [liveEvents]);
-
-  const mergedFeed = useMemo(() => {
-    const seenKeys = new Set<string>();
-    const combined: GitHubActivityEvent[] = [];
-    for (const ev of [...liveEvents, ...initialSnapshot.activityFeed]) {
-      const dedupeKey = `${ev.type}:${ev.repo.toLowerCase()}:${ev.shaOrNumber}`;
-      if (seenKeys.has(dedupeKey)) continue;
-      seenKeys.add(dedupeKey);
-      combined.push(ev);
-    }
-    return combined.sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0));
-  }, [liveEvents, initialSnapshot.activityFeed]);
+  const curatedFeed = useMemo(
+    () => initialSnapshot.activityFeed.filter((ev) => ev.type !== 'pr_open'),
+    [initialSnapshot.activityFeed]
+  );
 
   const filteredFeed = useMemo(
-    () => (category === 'All' ? mergedFeed : mergedFeed.filter((ev) => ev.category === category)),
-    [mergedFeed, category]
+    () => (category === 'All' ? curatedFeed : curatedFeed.filter((ev) => ev.category === category)),
+    [curatedFeed, category]
   );
 
   const visibleFeed = showAllFeed ? filteredFeed : filteredFeed.slice(0, INITIAL_FEED_COUNT);
@@ -403,26 +138,10 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
 
   const visibleRepos = showAllRepos ? filteredRepos : filteredRepos.slice(0, INITIAL_REPO_COUNT);
 
-  const liveCommitDelta = useMemo(
-    () => liveEvents.filter((e) => e.type === 'commit').length,
-    [liveEvents]
-  );
-  const livePrMergedDelta = useMemo(
-    () => liveEvents.filter((e) => e.type === 'pr_merged').length,
-    [liveEvents]
-  );
-
   const freshnessLabel = useMemo(() => {
-    if (isRefreshing) return 'Syncing…';
-    if (liveFetchedAt !== null) {
-      const rel = formatRelativeTime(new Date(liveFetchedAt).toISOString(), nowMs);
-      return rel === 'just now' ? 'Live · Just now' : `Live · ${rel}`;
-    }
-    if (!hydrated) return `Snapshot · ${formatUtcStamp(initialSnapshot.generatedAt)}`;
-    return `Snapshot · ${formatRelativeTime(initialSnapshot.generatedAt, nowMs)}`;
-  }, [isRefreshing, liveFetchedAt, hydrated, initialSnapshot.generatedAt, nowMs]);
-
-  const isLiveFresh = liveFetchedAt !== null;
+    if (!hydrated) return `Daily snapshot · ${formatUtcStamp(initialSnapshot.generatedAt)}`;
+    return `Daily snapshot · ${formatRelativeTime(initialSnapshot.generatedAt, nowMs)}`;
+  }, [hydrated, initialSnapshot.generatedAt, nowMs]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryFilter, number> = {
@@ -457,13 +176,13 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
         <div class="p-4 border-b md:border-b-0 md:border-r border-[var(--border-subtle)]">
           <span class="text-ledger">30d Commits</span>
           <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
-            {initialSnapshot.summary.commits30d + liveCommitDelta}+
+            {initialSnapshot.summary.commits30d}
           </div>
         </div>
         <div class="p-4 border-r border-[var(--border-subtle)]">
           <span class="text-ledger">30d Merged PRs</span>
           <div class="mt-1 font-metric text-xl font-semibold text-[var(--fg-primary)]">
-            {initialSnapshot.summary.mergedPRs30d + livePrMergedDelta}+
+            {initialSnapshot.summary.mergedPRs30d}
           </div>
         </div>
         <div class="p-4">
@@ -474,7 +193,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
         </div>
       </div>
 
-      {/* Filters + Live Sync Pill */}
+      {/* Filters + Daily Snapshot Stamp */}
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div class="overflow-x-auto pb-1 md:pb-0 -mx-1 px-1">
           <div class="seg" role="group" aria-label="Filter GitHub activity by category">
@@ -499,25 +218,10 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class={`chip ${isLiveFresh ? 'chip-znn' : ''}`}>
-            {isLiveFresh ? (
-              <span class="pulse-dot !h-1.5 !w-1.5" aria-hidden="true" />
-            ) : (
-              <span class="h-1.5 w-1.5 rounded-full bg-[var(--fg-muted)] shrink-0" aria-hidden="true" />
-            )}
+          <span class="chip" title={`Generated ${formatUtcStamp(initialSnapshot.generatedAt)}`}>
+            <span class="h-1.5 w-1.5 rounded-full bg-[var(--znn-ink)] shrink-0" aria-hidden="true" />
             <span class="font-mono text-[0.6875rem]">{freshnessLabel}</span>
           </span>
-
-          <button
-            type="button"
-            onClick={() => void fetchLiveEvents(true)}
-            disabled={isRefreshing}
-            class="inline-flex min-h-[36px] sm:min-h-[32px] items-center gap-1.5 px-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer disabled:opacity-60"
-            aria-label="Refresh live GitHub activity"
-          >
-            <RefreshCw size={12} strokeWidth={2} class={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
-            <span>Refresh</span>
-          </button>
         </div>
       </div>
 
@@ -525,7 +229,7 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-7 surface-card overflow-hidden">
           <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-[var(--border-subtle)]">
-            <span class="text-ledger">Recent Activity</span>
+            <span class="text-ledger">Recent Commits, Merged PRs &amp; Releases</span>
             <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
               {visibleFeed.length} of {filteredFeed.length}
             </span>
@@ -538,11 +242,10 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
           ) : (
             <ul class="divide-y divide-[var(--border-subtle)]">
               {visibleFeed.map((ev) => {
-                const isLiveItem = liveEventIdSet.has(ev.id);
                 const devBranch = isActiveDevBranch(ev.branch);
                 const relTime = formatRelativeTime(ev.timestamp, nowMs);
                 return (
-                  <li key={ev.id} class={isLiveItem ? 'value-flash' : ''}>
+                  <li key={ev.id}>
                     <a
                       href={ev.url}
                       target="_blank"

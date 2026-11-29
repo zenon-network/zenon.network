@@ -227,7 +227,7 @@ export default function EcosystemDirectory() {
         </div>
       </div>
 
-      {/* Result Counter */}
+      {/* Result Counter + Community Unaudited Notice */}
       <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
         <p class="font-mono" aria-live="polite">
           Showing <span class="font-metric text-[var(--fg-primary)]">{visibleItems.length}</span> of{' '}
@@ -235,18 +235,24 @@ export default function EcosystemDirectory() {
           {activeCategory !== 'All' ? ` in ${activeCategory}` : ''}
         </p>
 
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCategory('All');
-              setQuery('');
-            }}
-            class="font-mono text-xs text-[var(--qsr-ink)] hover:text-[var(--fg-primary)] cursor-pointer"
-          >
-            Reset filters
-          </button>
-        )}
+        <div class="flex flex-wrap items-center gap-3">
+          <span>
+            Community wallets, bridges, and swap apps are independent &amp; unaudited—verify before
+            use.
+          </span>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory('All');
+                setQuery('');
+              }}
+              class="font-mono text-xs text-[var(--qsr-ink)] hover:text-[var(--fg-primary)] cursor-pointer"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Cards Grid */}
@@ -302,9 +308,9 @@ export default function EcosystemDirectory() {
                             )}
                           </div>
                           <div class="min-w-0">
-                            <h3 class="text-[0.9375rem] font-semibold text-[var(--fg-primary)] leading-snug truncate">
+                            <h2 class="text-[0.9375rem] font-semibold text-[var(--fg-primary)] leading-snug truncate">
                               {item.name}
-                            </h3>
+                            </h2>
                             {activeCategory === 'All' && (
                               <p class="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-[var(--fg-muted)] truncate">
                                 {item.category}
@@ -318,6 +324,28 @@ export default function EcosystemDirectory() {
                       <p class="mt-3 text-sm leading-relaxed text-[var(--fg-secondary)] line-clamp-2">
                         {item.description}
                       </p>
+
+                      {(item.communityUnaudited || (item.quickLinks && item.quickLinks.length > 0)) && (
+                        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                          {item.communityUnaudited && (
+                            <span class="chip chip-warning !h-5 !px-2 !text-[0.6875rem]">
+                              Community · Unaudited
+                            </span>
+                          )}
+                          {item.quickLinks?.map((ql) => (
+                            <a
+                              key={ql.href}
+                              href={ql.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="inline-flex h-5 items-center gap-0.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors no-underline"
+                            >
+                              <span>{ql.label}</span>
+                              <ArrowUpRight size={10} strokeWidth={2} aria-hidden="true" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <div class="border-t border-[var(--border-subtle)] pt-3 flex items-center justify-between gap-3">
@@ -326,8 +354,8 @@ export default function EcosystemDirectory() {
                         target="_blank"
                         rel="noopener noreferrer"
                         class="inline-flex min-h-[32px] items-center gap-1.5 font-mono text-xs font-medium text-[var(--znn-ink)] hover:text-[var(--fg-primary)] transition-colors min-w-0 truncate"
-                        aria-label={`Open ${item.name} (${hostLabel})`}
                       >
+                        <span class="sr-only">Open {item.name}: </span>
                         <span class="truncate">{hostLabel}</span>
                         <ArrowUpRight size={13} strokeWidth={2} class="shrink-0" aria-hidden="true" />
                       </a>
@@ -338,10 +366,10 @@ export default function EcosystemDirectory() {
                           target="_blank"
                           rel="noopener noreferrer"
                           class="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors shrink-0"
-                          aria-label={`Source repository for ${item.name}`}
                         >
                           <Code2 size={12} strokeWidth={1.9} aria-hidden="true" />
                           <span>Source</span>
+                          <span class="sr-only"> repository for {item.name}</span>
                         </a>
                       )}
                     </div>
