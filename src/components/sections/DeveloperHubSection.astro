@@ -31,11 +31,13 @@ const ZENO_DEVNET_CMD =
   'git clone https://github.com/Zeno-L2/zeno-devnet && cd zeno-devnet && scripts/devnet.sh up';
 
 const CORE_DOCS = [
-  { title: 'Zenon Whitepaper (PDF)', href: LINKS.whitepaperLocal, external: false },
+  { title: 'RPC API Reference (zenon.org)', href: LINKS.rpcDocs, external: true },
+  { title: 'go-zenon RPC Source', href: LINKS.goZenonRpcApi, external: true },
+  { title: 'Node Deployer TUI (HyperCore)', href: LINKS.nodeDeployerRepo, external: true },
+  { title: 'go-zenon Build from Source', href: LINKS.goZenonBuild, external: true },
   { title: 'Zenon Developer Commons', href: LINKS.developerCommons, external: true },
   { title: 'Zeno L2 Specs', href: 'https://github.com/Zeno-L2/zeno-docs', external: true },
-  { title: 'go-zenon Full Node Setup', href: LINKS.goZenonBuild, external: true },
-  { title: '0x3639/nomctl CLI', href: LINKS.nomctlRepo, external: true },
+  { title: 'Zenon Whitepaper (PDF)', href: LINKS.whitepaperLocal, external: false },
   { title: 'HyperCore Developer Forum', href: LINKS.forumDev, external: true },
 ] as const;
 ---
@@ -134,6 +136,25 @@ const CORE_DOCS = [
           </button>
         </div>
       </div>
+
+      <div class="mt-3 pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[var(--fg-muted)]">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.6875rem]">
+          <span class="text-[var(--fg-secondary)]">Community Failover RPCs:</span>
+          <span>{RPC_ENDPOINTS.wss[1].url}</span>
+          <span aria-hidden="true">·</span>
+          <span>{RPC_ENDPOINTS.http[1].url}</span>
+          <span aria-hidden="true">·</span>
+          <span>{RPC_ENDPOINTS.http[2].url}</span>
+        </div>
+        <a
+          href={LINKS.rpcDocs}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono text-xs text-[var(--qsr-ink)] hover:underline underline-offset-4 shrink-0"
+        >
+          RPC API Reference ↗
+        </a>
+      </div>
     </div>
 
     <!-- Band 3: Single Spacious Quickstart Workspace (5 L1 SDKs + Zeno L2 WASM) -->
@@ -196,7 +217,9 @@ const CORE_DOCS = [
                 <code class="truncate text-xs text-[var(--fg-primary)]">{snippet.installCmd}</code>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="chip chip-znn">{snippet.badge}</span>
+                <span class:list={['chip', snippet.origin === 'Official' ? 'chip-znn' : 'chip-qsr']}>
+                  {snippet.badge}
+                </span>
                 <button
                   type="button"
                   data-copy-text={snippet.installCmd}
@@ -232,12 +255,11 @@ const CORE_DOCS = [
               >
                 {snippet.repoName} ↗
               </a>
-              <div class="flex flex-wrap items-center gap-3 text-[var(--fg-muted)]">
-                <span>More SDKs:</span>
-                <a href={LINKS.sdks.python} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Python ↗</a>
-                <a href={LINKS.sdks.java} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Java ↗</a>
-                <a href={LINKS.sdks.kotlin} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Kotlin ↗</a>
-              </div>
+              <span class="text-[var(--fg-muted)]">
+                {snippet.origin === 'Official'
+                  ? 'Maintained under github.com/zenon-network'
+                  : 'Community-maintained open-source SDK'}
+              </span>
             </div>
           </div>
         ))}
@@ -293,6 +315,17 @@ const CORE_DOCS = [
               <a href={LINKS.zenoL2Org} target="_blank" rel="noopener noreferrer" class="text-[var(--qsr-ink)] hover:underline">Zeno-L2 ↗</a>
               <a href="https://github.com/Zeno-L2/zeno-devnet" target="_blank" rel="noopener noreferrer" class="text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]">zeno-devnet ↗</a>
             </div>
+          </div>
+        </div>
+
+        <!-- Shared Additional Community SDKs & CLI Footer (rendered once, outside tabs) -->
+        <div class="mt-4 pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+          <span>Additional community SDKs &amp; CLI:</span>
+          <div class="flex flex-wrap items-center gap-3 font-mono">
+            <a href={LINKS.sdks.python} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Python ↗</a>
+            <a href={LINKS.sdks.java} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Java ↗</a>
+            <a href={LINKS.sdks.kotlin} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Kotlin ↗</a>
+            <a href={LINKS.nomctlRepo} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">nomctl CLI ↗</a>
           </div>
         </div>
       </div>
@@ -370,75 +403,77 @@ const CORE_DOCS = [
     </div>
   </div>
 
-  <script is:inline>
-    (function () {
-      var section = document.getElementById('developers');
-      if (!section) return;
+  <script>
+    const section = document.getElementById('developers');
+    if (section) {
+      const tablist = section.querySelector('[data-sdk-tablist]');
+      const tabs = tablist
+        ? Array.from(tablist.querySelectorAll<HTMLButtonElement>('[data-sdk-tab]'))
+        : [];
+      const panels = Array.from(section.querySelectorAll<HTMLElement>('[data-sdk-panel]'));
 
-      var tablist = section.querySelector('[data-sdk-tablist]');
-      var tabs = tablist ? Array.prototype.slice.call(tablist.querySelectorAll('[data-sdk-tab]')) : [];
-      var panels = Array.prototype.slice.call(section.querySelectorAll('[data-sdk-panel]'));
-
-      function activateTab(langId, moveFocus) {
-        tabs.forEach(function (tab) {
-          var isSelected = tab.getAttribute('data-sdk-tab') === langId;
+      function activateTab(langId: string, moveFocus: boolean) {
+        tabs.forEach((tab) => {
+          const isSelected = tab.dataset.sdkTab === langId;
           tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
           tab.setAttribute('tabindex', isSelected ? '0' : '-1');
           if (isSelected && moveFocus) tab.focus();
         });
 
-        panels.forEach(function (panel) {
-          var isMatch = panel.getAttribute('data-sdk-panel') === langId;
-          panel.classList.toggle('hidden', !isMatch);
+        panels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.dataset.sdkPanel !== langId);
         });
       }
 
-      tabs.forEach(function (tab, index) {
-        tab.addEventListener('click', function () {
-          var id = tab.getAttribute('data-sdk-tab');
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => {
+          const id = tab.dataset.sdkTab;
           if (id) activateTab(id, false);
         });
 
-        tab.addEventListener('keydown', function (event) {
+        tab.addEventListener('keydown', (event) => {
           if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
             event.preventDefault();
-            activateTab(tabs[(index + 1) % tabs.length].getAttribute('data-sdk-tab'), true);
+            const next = tabs[(index + 1) % tabs.length].dataset.sdkTab;
+            if (next) activateTab(next, true);
           } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
             event.preventDefault();
-            activateTab(tabs[(index - 1 + tabs.length) % tabs.length].getAttribute('data-sdk-tab'), true);
+            const prev = tabs[(index - 1 + tabs.length) % tabs.length].dataset.sdkTab;
+            if (prev) activateTab(prev, true);
           } else if (event.key === 'Home') {
             event.preventDefault();
-            activateTab(tabs[0].getAttribute('data-sdk-tab'), true);
+            const first = tabs[0]?.dataset.sdkTab;
+            if (first) activateTab(first, true);
           } else if (event.key === 'End') {
             event.preventDefault();
-            activateTab(tabs[tabs.length - 1].getAttribute('data-sdk-tab'), true);
+            const last = tabs[tabs.length - 1]?.dataset.sdkTab;
+            if (last) activateTab(last, true);
           }
         });
       });
 
-      var copyButtons = section.querySelectorAll('[data-copy-text]');
-      copyButtons.forEach(function (btn) {
-        var resetTimer = null;
-        btn.addEventListener('click', function () {
-          var text = btn.getAttribute('data-copy-text') || '';
-          var labelEl = btn.querySelector('[data-copy-label]');
+      section.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((btn) => {
+        let resetTimer: number | null = null;
+        btn.addEventListener('click', () => {
+          const text = btn.dataset.copyText || '';
+          const labelEl = btn.querySelector<HTMLElement>('[data-copy-label]');
 
-          function markCopied() {
+          const markCopied = () => {
             if (labelEl) labelEl.textContent = 'Copied';
             btn.classList.add('is-copied');
-            if (resetTimer) window.clearTimeout(resetTimer);
-            resetTimer = window.setTimeout(function () {
+            if (resetTimer !== null) window.clearTimeout(resetTimer);
+            resetTimer = window.setTimeout(() => {
               if (labelEl) labelEl.textContent = 'Copy';
               btn.classList.remove('is-copied');
             }, 1800);
-          }
+          };
 
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(markCopied).catch(function () {});
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied).catch(() => {});
           }
         });
       });
-    })();
+    }
   </script>
 </section>
 

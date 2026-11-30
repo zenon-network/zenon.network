@@ -116,13 +116,9 @@ const quickRoutes = [
     </div>
   </section>
 
-  <script is:inline>
-    (function () {
-      var btn = document.getElementById('not-found-quickjump');
-      if (!btn) return;
-      btn.addEventListener('click', function () {
-        window.dispatchEvent(new CustomEvent('zenon:open-quickjump'));
-      });
-    })();
+  <script>
+    document.getElementById('not-found-quickjump')?.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('zenon:open-quickjump'));
+    });
   </script>
 </BaseLayout>

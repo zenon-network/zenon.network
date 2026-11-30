@@ -342,8 +342,15 @@ export default function GitHubPulse({ initialSnapshot = githubSnapshot }: Props)
                         class={`chip !h-5 !px-2 !text-[0.6875rem] font-mono shrink-0 ${
                           repo.latestRelease.prerelease ? 'chip-qsr' : 'chip-znn'
                         }`}
+                        title={
+                          repo.latestRelease.prerelease
+                            ? 'Pre-release (not the current stable download)'
+                            : 'Latest tagged release'
+                        }
                       >
-                        {repo.latestRelease.tagName}
+                        {repo.latestRelease.prerelease
+                          ? `Pre · ${repo.latestRelease.tagName}`
+                          : repo.latestRelease.tagName}
                       </span>
                     ) : (
                       <ArrowUpRight size={14} class="shrink-0 text-[var(--fg-muted)] group-hover:text-[var(--info)]" aria-hidden="true" />

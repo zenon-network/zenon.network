@@ -68,4 +68,6 @@ Forks that host previews on a custom domain can optionally set the repository Ac
 
 ## Security
 
-Please review the [Zenon Security Policy](https://github.com/zenon-network/go-zenon/security/policy) for responsible vulnerability disclosure.
+- Vulnerability disclosure policy: [Zenon Security Policy](https://github.com/zenon-network/go-zenon/security/policy)
+- RFC 9116 security contact: `public/.well-known/security.txt` (served at `/.well-known/security.txt`)
+- Content Security Policy: enforced via Astro 7's native build-time `security.csp` in `astro.config.mjs` (auto-hashed scripts/styles, strict `connect-src` limited to self and verified public Zenon RPC nodes, and `strict-origin-when-cross-origin` referrer policy).

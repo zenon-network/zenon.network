@@ -1,4 +1,5 @@
 ---
+import { createHash } from 'node:crypto';
 import '../styles/global.css';
 import spaceGroteskLatinWoff2 from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 import jetbrainsMonoLatinWoff2 from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
@@ -22,6 +23,11 @@ const {
 
 const syriusVersion = githubSnapshot.syriusRelease.stable?.tagName || 'v0.2.4-alphanet';
 const currentYear = new Date().getUTCFullYear();
+
+// FOUC-free theme initialization script; SHA-256 hash registered automatically with Astro CSP
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('zenon-theme');var t=(s==='light'||s==='dark')?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+const themeInitHash = `sha256-${createHash('sha256').update(THEME_INIT_SCRIPT).digest('base64')}` as const;
+Astro.csp?.insertScriptHash(themeInitHash);
 
 const siteOrigin = Astro.site ?? SITE.url;
 const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
@@ -98,6 +104,7 @@ const footerColumns = [
     links: [
       { label: 'Syrius Wallet', href: withBase('/syrius/'), external: false },
       { label: 'Ecosystem Directory', href: withBase('/ecosystem/'), external: false },
+      { label: 'Official Domains', href: withBase('/ecosystem/#domains'), external: false },
       { label: 'Zenon Hub Explorer', href: LINKS.zenonHub, external: true },
       { label: 'Zenon Explorer', href: LINKS.explorerOfficial, external: true },
       { label: 'Zenon Bridge', href: LINKS.bridge, external: true },
@@ -124,16 +131,19 @@ const footerColumns = [
       { label: 'Discord', href: LINKS.discord, external: true },
       { label: 'BitcoinTalk Heritage', href: LINKS.bitcointalk, external: true },
       { label: 'X / Twitter', href: LINKS.twitter, external: true },
+      { label: 'YouTube', href: LINKS.youtube, external: true },
+      { label: 'Medium', href: LINKS.medium, external: true },
     ],
   },
 ] as const;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-base-prefix={basePrefix}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? (
@@ -147,28 +157,8 @@ const footerColumns = [
     <link rel="preload" as="font" type="font/woff2" href={spaceGroteskLatinWoff2} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoLatinWoff2} crossorigin />
 
-    <!-- FOUC-free theme initialization (saved preference -> prefers-color-scheme -> dark default) -->
-    <script is:inline>
-      (function () {
-        try {
-          var stored = localStorage.getItem('zenon-theme');
-          var theme;
-          if (stored === 'light' || stored === 'dark') {
-            theme = stored;
-          } else if (
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: light)').matches
-          ) {
-            theme = 'light';
-          } else {
-            theme = 'dark';
-          }
-          document.documentElement.dataset.theme = theme;
-        } catch (e) {
-          document.documentElement.dataset.theme = 'dark';
-        }
-      })();
-    </script>
+    <!-- FOUC-free theme initialization (auto-hashed into Astro CSP) -->
+    <script is:inline set:html={THEME_INIT_SCRIPT} />
 
     <!-- Favicons & App Manifest -->
     <link rel="icon" href={withBase('/favicon.ico')} sizes="any" />
@@ -515,6 +505,13 @@ const footerColumns = [
           </div>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono">
             <a
+              href={withBase('/.well-known/security.txt')}
+              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
+            >
+              security.txt
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
               href={LINKS.securityPolicy}
               target="_blank"
               rel="noopener noreferrer"
@@ -524,28 +521,17 @@ const footerColumns = [
             </a>
             <span aria-hidden="true">·</span>
             <a
+              href={withBase('/ecosystem/#domains')}
+              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
+            >
+              Official Domains
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
               href={SITE.contactMailto}
               class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
             >
               {SITE.contactEmail}
-            </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href={LINKS.youtube}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
-            >
-              YouTube
-            </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href={LINKS.medium}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
-            >
-              Medium
             </a>
             <span aria-hidden="true">·</span>
             <a
@@ -564,187 +550,180 @@ const footerColumns = [
     <!-- Quick-Jump Modal Island -->
     <QuickJump client:idle syriusVersion={syriusVersion} />
 
-    <!-- Lightweight Vanilla UI Controller (Theme, Mobile Drawer, QuickJump Dispatch) -->
-    <script is:inline>
-      (function () {
-        var root = document.documentElement;
-        var toggle = document.getElementById('theme-toggle');
-        var sunIcon = toggle ? toggle.querySelector('.theme-icon-sun') : null;
-        var moonIcon = toggle ? toggle.querySelector('.theme-icon-moon') : null;
+    <!-- Lightweight Bundled UI Controller (Theme, Mobile Drawer, QuickJump Dispatch) -->
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById('theme-toggle');
+      const sunIcon = toggle?.querySelector('.theme-icon-sun') ?? null;
+      const moonIcon = toggle?.querySelector('.theme-icon-moon') ?? null;
 
-        function syncThemeUi() {
-          var isLight = root.dataset.theme === 'light';
-          if (sunIcon) sunIcon.classList.toggle('hidden', isLight);
-          if (moonIcon) moonIcon.classList.toggle('hidden', !isLight);
-          var metaTheme = document.querySelector('meta[name="theme-color"]');
-          if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f5f4' : '#0c0e0d');
+      function syncThemeUi() {
+        const isLight = root.dataset.theme === 'light';
+        sunIcon?.classList.toggle('hidden', isLight);
+        moonIcon?.classList.toggle('hidden', !isLight);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        metaTheme?.setAttribute('content', isLight ? '#f4f5f4' : '#0c0e0d');
+      }
+
+      syncThemeUi();
+
+      toggle?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('zenon-theme', next);
+        } catch {
+          // Ignore storage errors
         }
-
         syncThemeUi();
+        window.dispatchEvent(new CustomEvent('zenon:theme-change', { detail: { theme: next } }));
+      });
 
-        if (toggle) {
-          toggle.addEventListener('click', function () {
-            var next = root.dataset.theme === 'light' ? 'dark' : 'light';
-            root.dataset.theme = next;
-            try {
-              localStorage.setItem('zenon-theme', next);
-            } catch (e) {}
-            syncThemeUi();
-            window.dispatchEvent(new CustomEvent('zenon:theme-change', { detail: { theme: next } }));
-          });
-        }
-
-        // Follow OS color-scheme changes only when the user hasn't saved an explicit override
-        if (window.matchMedia) {
-          var lightMedia = window.matchMedia('(prefers-color-scheme: light)');
-          var handleSystemThemeChange = function (e) {
-            try {
-              var saved = localStorage.getItem('zenon-theme');
-              if (saved === 'light' || saved === 'dark') return;
-            } catch (err) {}
-            var next = e.matches ? 'light' : 'dark';
-            root.dataset.theme = next;
-            syncThemeUi();
-            window.dispatchEvent(new CustomEvent('zenon:theme-change', { detail: { theme: next } }));
-          };
-          if (typeof lightMedia.addEventListener === 'function') {
-            lightMedia.addEventListener('change', handleSystemThemeChange);
+      // Follow OS color-scheme changes only when the user hasn't saved an explicit override
+      if (window.matchMedia) {
+        const lightMedia = window.matchMedia('(prefers-color-scheme: light)');
+        const handleSystemThemeChange = (e: MediaQueryListEvent) => {
+          try {
+            const saved = localStorage.getItem('zenon-theme');
+            if (saved === 'light' || saved === 'dark') return;
+          } catch {
+            // Ignore storage errors
           }
-        }
+          const next = e.matches ? 'light' : 'dark';
+          root.dataset.theme = next;
+          syncThemeUi();
+          window.dispatchEvent(new CustomEvent('zenon:theme-change', { detail: { theme: next } }));
+        };
+        lightMedia.addEventListener?.('change', handleSystemThemeChange);
+      }
 
-        function openQuickJump() {
-          window.dispatchEvent(new CustomEvent('zenon:open-quickjump'));
-        }
+      function openQuickJump() {
+        window.dispatchEvent(new CustomEvent('zenon:open-quickjump'));
+      }
 
-        var qjBtn = document.getElementById('quickjump-trigger');
-        if (qjBtn) qjBtn.addEventListener('click', openQuickJump);
+      document.getElementById('quickjump-trigger')?.addEventListener('click', openQuickJump);
 
-        var mobileBtn = document.getElementById('mobile-menu-toggle');
-        var mobileDrawer = document.getElementById('mobile-nav-drawer');
-        var mobileBackdrop = document.getElementById('mobile-nav-backdrop');
-        var mobileQjBtn = document.getElementById('mobile-quickjump-trigger');
-        var mobileIconOpen = mobileBtn ? mobileBtn.querySelector('.mobile-icon-open') : null;
-        var mobileIconClose = mobileBtn ? mobileBtn.querySelector('.mobile-icon-close') : null;
-        var prevBodyOverflow = '';
+      const mobileBtn = document.getElementById('mobile-menu-toggle');
+      const mobileDrawer = document.getElementById('mobile-nav-drawer');
+      const mobileBackdrop = document.getElementById('mobile-nav-backdrop');
+      const mobileQjBtn = document.getElementById('mobile-quickjump-trigger');
+      const mobileIconOpen = mobileBtn?.querySelector('.mobile-icon-open') ?? null;
+      const mobileIconClose = mobileBtn?.querySelector('.mobile-icon-close') ?? null;
+      let prevBodyOverflow = '';
 
-        function isMobileMenuOpen() {
-          return Boolean(mobileDrawer && !mobileDrawer.classList.contains('hidden'));
-        }
+      function isMobileMenuOpen(): boolean {
+        return Boolean(mobileDrawer && !mobileDrawer.classList.contains('hidden'));
+      }
 
-        function openMobileMenu() {
-          if (!mobileDrawer || !mobileBtn || isMobileMenuOpen()) return;
-          prevBodyOverflow = document.body.style.overflow;
-          document.body.style.overflow = 'hidden';
-          mobileDrawer.classList.remove('hidden');
-          if (mobileBackdrop) mobileBackdrop.classList.remove('hidden');
-          mobileBtn.setAttribute('aria-expanded', 'true');
-          mobileBtn.setAttribute('aria-label', 'Close navigation menu');
-          if (mobileIconOpen) mobileIconOpen.classList.add('hidden');
-          if (mobileIconClose) mobileIconClose.classList.remove('hidden');
+      function openMobileMenu() {
+        if (!mobileDrawer || !mobileBtn || isMobileMenuOpen()) return;
+        prevBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        mobileDrawer.classList.remove('hidden');
+        mobileBackdrop?.classList.remove('hidden');
+        mobileBtn.setAttribute('aria-expanded', 'true');
+        mobileBtn.setAttribute('aria-label', 'Close navigation menu');
+        mobileIconOpen?.classList.add('hidden');
+        mobileIconClose?.classList.remove('hidden');
 
-          window.requestAnimationFrame(function () {
-            var firstFocusable = mobileDrawer.querySelector('a[href], button:not([disabled])');
-            if (firstFocusable && typeof firstFocusable.focus === 'function') {
-              firstFocusable.focus();
-            } else {
-              mobileDrawer.focus();
-            }
-          });
-        }
-
-        function closeMobileMenu(options) {
-          if (!mobileDrawer || !mobileBtn || !isMobileMenuOpen()) return;
-          mobileDrawer.classList.add('hidden');
-          if (mobileBackdrop) mobileBackdrop.classList.add('hidden');
-          mobileBtn.setAttribute('aria-expanded', 'false');
-          mobileBtn.setAttribute('aria-label', 'Open navigation menu');
-          if (mobileIconOpen) mobileIconOpen.classList.remove('hidden');
-          if (mobileIconClose) mobileIconClose.classList.add('hidden');
-          document.body.style.overflow = prevBodyOverflow;
-
-          if (options && options.restoreFocus) {
-            mobileBtn.focus();
+        window.requestAnimationFrame(() => {
+          const firstFocusable = mobileDrawer.querySelector<HTMLElement>(
+            'a[href], button:not([disabled])'
+          );
+          if (firstFocusable) {
+            firstFocusable.focus();
+          } else {
+            mobileDrawer.focus();
           }
+        });
+      }
+
+      function closeMobileMenu(options?: { restoreFocus?: boolean }) {
+        if (!mobileDrawer || !mobileBtn || !isMobileMenuOpen()) return;
+        mobileDrawer.classList.add('hidden');
+        mobileBackdrop?.classList.add('hidden');
+        mobileBtn.setAttribute('aria-expanded', 'false');
+        mobileBtn.setAttribute('aria-label', 'Open navigation menu');
+        mobileIconOpen?.classList.remove('hidden');
+        mobileIconClose?.classList.add('hidden');
+        document.body.style.overflow = prevBodyOverflow;
+
+        if (options?.restoreFocus) {
+          mobileBtn.focus();
         }
+      }
 
-        if (mobileBtn && mobileDrawer) {
-          mobileBtn.addEventListener('click', function () {
-            if (isMobileMenuOpen()) {
-              closeMobileMenu({ restoreFocus: true });
-            } else {
-              openMobileMenu();
-            }
-          });
-
-          if (mobileBackdrop) {
-            mobileBackdrop.addEventListener('click', function () {
-              closeMobileMenu({ restoreFocus: true });
-            });
+      if (mobileBtn && mobileDrawer) {
+        mobileBtn.addEventListener('click', () => {
+          if (isMobileMenuOpen()) {
+            closeMobileMenu({ restoreFocus: true });
+          } else {
+            openMobileMenu();
           }
+        });
 
-          mobileDrawer.querySelectorAll('[data-mobile-nav-link]').forEach(function (link) {
-            link.addEventListener('click', function () {
-              closeMobileMenu({ restoreFocus: false });
-            });
-          });
+        mobileBackdrop?.addEventListener('click', () => {
+          closeMobileMenu({ restoreFocus: true });
+        });
 
-          document.addEventListener('click', function (e) {
-            if (!isMobileMenuOpen()) return;
-            var target = e.target;
-            if (!target) return;
-            if (mobileDrawer.contains(target) || mobileBtn.contains(target)) return;
+        mobileDrawer.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+          link.addEventListener('click', () => {
             closeMobileMenu({ restoreFocus: false });
           });
+        });
 
-          document.addEventListener('keydown', function (e) {
-            if (!isMobileMenuOpen()) return;
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              closeMobileMenu({ restoreFocus: true });
-              return;
-            }
-            if (e.key === 'Tab') {
-              var focusables = [mobileBtn].concat(
-                Array.prototype.slice.call(
-                  mobileDrawer.querySelectorAll('a[href], button:not([disabled])')
-                )
-              );
-              if (focusables.length === 0) return;
-              var first = focusables[0];
-              var last = focusables[focusables.length - 1];
-              var active = document.activeElement;
-              if (e.shiftKey) {
-                if (active === first || focusables.indexOf(active) === -1) {
-                  e.preventDefault();
-                  last.focus();
-                }
-              } else if (active === last || focusables.indexOf(active) === -1) {
+        document.addEventListener('click', (e) => {
+          if (!isMobileMenuOpen()) return;
+          const target = e.target as Node | null;
+          if (!target) return;
+          if (mobileDrawer.contains(target) || mobileBtn.contains(target)) return;
+          closeMobileMenu({ restoreFocus: false });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (!isMobileMenuOpen()) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeMobileMenu({ restoreFocus: true });
+            return;
+          }
+          if (e.key === 'Tab') {
+            const focusables: HTMLElement[] = [
+              mobileBtn,
+              ...Array.from(
+                mobileDrawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+              ),
+            ];
+            if (focusables.length === 0) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const active = document.activeElement as HTMLElement | null;
+            if (e.shiftKey) {
+              if (!active || active === first || !focusables.includes(active)) {
                 e.preventDefault();
-                first.focus();
+                last.focus();
               }
-            }
-          });
-
-          if (window.matchMedia) {
-            var desktopMedia = window.matchMedia('(min-width: 1024px)');
-            var handleDesktopMatch = function (e) {
-              if (e.matches && isMobileMenuOpen()) {
-                closeMobileMenu({ restoreFocus: false });
-              }
-            };
-            if (typeof desktopMedia.addEventListener === 'function') {
-              desktopMedia.addEventListener('change', handleDesktopMatch);
+            } else if (!active || active === last || !focusables.includes(active)) {
+              e.preventDefault();
+              first.focus();
             }
           }
-        }
+        });
 
-        if (mobileQjBtn) {
-          mobileQjBtn.addEventListener('click', function () {
-            closeMobileMenu({ restoreFocus: true });
-            openQuickJump();
+        if (window.matchMedia) {
+          const desktopMedia = window.matchMedia('(min-width: 1024px)');
+          desktopMedia.addEventListener?.('change', (e) => {
+            if (e.matches && isMobileMenuOpen()) {
+              closeMobileMenu({ restoreFocus: false });
+            }
           });
         }
-      })();
+      }
+
+      mobileQjBtn?.addEventListener('click', () => {
+        closeMobileMenu({ restoreFocus: true });
+        openQuickJump();
+      });
     </script>
   </body>
 </html>

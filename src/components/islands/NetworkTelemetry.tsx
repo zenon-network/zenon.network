@@ -99,9 +99,9 @@ export default function NetworkTelemetry() {
       role="region"
       aria-label="Live Zenon mainnet network telemetry"
     >
-      {/* Top telemetry status bar */}
-      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      {/* Top telemetry status bar (fixed single-row height prevents CLS when RPC connects) */}
+      <div class="mb-2.5 flex flex-nowrap items-center justify-between gap-2 px-1 text-xs min-h-[20px]">
+        <div class="flex items-center gap-2 min-w-0 truncate">
           {isLive ? (
             <span
               class="pulse-dot"
@@ -118,37 +118,37 @@ export default function NetworkTelemetry() {
             />
           )}
 
-          <span class="font-mono text-[0.75rem] font-medium text-[var(--fg-primary)]">
+          <span class="font-mono text-[0.75rem] font-medium text-[var(--fg-primary)] shrink-0">
             {isLive
               ? 'Mainnet Live'
               : isOffline
-                ? 'Offline · RPC unreachable'
-                : 'Connecting to Mainnet'}
+                ? 'Offline'
+                : 'Connecting…'}
           </span>
 
-          <span class="text-[var(--fg-muted)]" aria-hidden="true">·</span>
+          <span class="text-[var(--fg-muted)] shrink-0" aria-hidden="true">·</span>
 
           <span
-            class="inline-flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--fg-muted)]"
+            class="inline-flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--fg-muted)] min-w-0 truncate"
             title="Live chain telemetry fetched directly from public community RPC nodes"
           >
-            <Radio size={12} strokeWidth={1.75} aria-hidden="true" />
-            <span>{telemetry.endpointHost}</span>
+            <Radio size={12} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+            <span class="truncate">{telemetry.endpointHost}</span>
             {isLive && (
-              <span class="hidden md:inline text-[var(--fg-muted)]">
+              <span class="hidden lg:inline text-[var(--fg-muted)] shrink-0">
                 · Public RPC
               </span>
             )}
             {syncedUtc && (
-              <span class="hidden sm:inline text-[var(--fg-muted)]">
+              <span class="hidden sm:inline text-[var(--fg-muted)] shrink-0">
                 · {syncedUtc}
               </span>
             )}
           </span>
         </div>
 
-        <div class="flex items-center gap-3 font-mono text-[0.75rem] text-[var(--fg-muted)]">
-          <span class="hidden md:inline">Chain 1 · Genesis BTC #710,968</span>
+        <div class="flex items-center gap-3 font-mono text-[0.75rem] text-[var(--fg-muted)] shrink-0">
+          <span class="hidden lg:inline">Chain 1 · Genesis BTC #710,968</span>
           <a
             href="https://zenonhub.io/explorer"
             target="_blank"
@@ -252,12 +252,10 @@ export default function NetworkTelemetry() {
         </div>
       </div>
 
-      {/* Compact mobile UTC sync note when live */}
-      {syncedUtc && (
-        <p class="mt-1.5 px-1 font-mono text-[0.6875rem] text-[var(--fg-muted)] sm:hidden">
-          {syncedUtc}
-        </p>
-      )}
+      {/* Reserved mobile UTC sync row (unconditional height prevents CLS on hydration) */}
+      <p class="mt-1.5 min-h-[1.125rem] px-1 font-mono text-[0.6875rem] text-[var(--fg-muted)] sm:hidden">
+        {syncedUtc ?? (isOffline ? 'Public RPC unreachable' : 'Syncing public RPC…')}
+      </p>
     </div>
   );
 }

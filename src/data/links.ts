@@ -150,6 +150,8 @@ export const LINKS = {
 
   // Docs, Guides & Governance
   zenonOrg: 'https://www.zenon.org/',
+  rpcDocs: 'https://www.zenon.org/en/developers/rpc',
+  goZenonRpcApi: 'https://github.com/zenon-network/go-zenon/tree/master/rpc/api',
   rolesGuide: 'https://www.zenon.org/en/roles/getting-started',
   fundingProcess: 'https://www.zenon.org/en/funding/process',
 
@@ -182,12 +184,6 @@ export const LINKS = {
   coinGecko: 'https://www.coingecko.com/en/coins/zenon',
   cryptoCompare: 'https://www.cryptocompare.com/coins/znn/overview',
 
-  // Price APIs (optional client-side fetch with silent fallback)
-  priceApis: {
-    znn: 'https://api.coingecko.com/api/v3/simple/price?ids=zenon-2&vs_currencies=usd',
-    qsr: 'https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x96546afe4a21515a3a30cd3fd64a70eb478dc174',
-  },
-
   // Community & Socials
   forumCommunity: 'https://forum.zenon.org/',
   forumDev: 'https://forum.hypercore.one/',
@@ -199,3 +195,82 @@ export const LINKS = {
   youtube: 'https://www.youtube.com/channel/UCDb8ZtqBt6l5l4HugCnJwhQ',
   medium: 'https://medium.com/@zenon.network',
 } as const;
+
+export type DomainOwnership = 'Official' | 'Community-run' | 'Third-party';
+
+export interface CanonicalDomainEntry {
+  domain: string;
+  subdomains?: string;
+  ownership: DomainOwnership;
+  purpose: string;
+}
+
+export const CANONICAL_DOMAINS: readonly CanonicalDomainEntry[] = [
+  {
+    domain: 'zenon.network',
+    subdomains: 'explorer.zenon.network · bridge.zenon.network · loupe.zenon.network',
+    ownership: 'Official',
+    purpose: 'Primary website, official block explorer, multichain bridge, and Dual-Ledger visualizer.',
+  },
+  {
+    domain: 'github.com/zenon-network',
+    ownership: 'Official',
+    purpose: 'Canonical go-zenon node, Syrius desktop wallet, official Dart SDK, and security policy.',
+  },
+  {
+    domain: 'x.com · t.me · discord.gg · youtube.com · medium.com · bitcointalk.org',
+    ownership: 'Official',
+    purpose: 'Official Zenon Network social channels (@Zenon_Network, t.me/zenonnetwork, heritage announcement).',
+  },
+  {
+    domain: 'zenon.org',
+    subdomains: 'www.zenon.org · forum.zenon.org',
+    ownership: 'Community-run',
+    purpose: 'Community governance forum, onboarding/role handbooks, Accelerator-Z guides, and RPC reference.',
+  },
+  {
+    domain: 'zenon.foo',
+    subdomains: 'www · roadmap · az · ferry · bridge · syrius · ptlc · devnet · sentinel · pillar · foundry-demo · nft',
+    ownership: 'Community-run',
+    purpose: 'Community builder catalog, Phase 1 roadmap, Ferry atomic swaps, bridge frontend, and R&D consoles.',
+  },
+  {
+    domain: 'zenonhub.io',
+    subdomains: 'zenonhub.io · node.zenonhub.io',
+    ownership: 'Community-run',
+    purpose: 'Community mainnet explorer, Pillar/AZ tracker, and public WSS/HTTPS failover RPC node.',
+  },
+  {
+    domain: 'my.hc1node.com · forum.hypercore.one',
+    ownership: 'Community-run',
+    purpose: 'HyperCore One public primary WSS/HTTPS RPC node and technical developer forum.',
+  },
+  {
+    domain: 'node.atsocy.com',
+    ownership: 'Community-run',
+    purpose: 'Community-operated public HTTPS failover RPC node.',
+  },
+  {
+    domain: 'zenon.info · zenon.tools',
+    subdomains: 'explorer.zenon.info · blog.zenon.info · zenon.tools',
+    ownership: 'Community-run',
+    purpose: 'Independent mainnet explorer, technical blog, and staking/Pillar yield calculator.',
+  },
+  {
+    domain: 'btc-moonshot.github.io · github.com (community orgs)',
+    subdomains: 'Zeno-L2 · TminusZ · digitalSloth · 0x3639 · sol-znn · hypercore-one · coinselor · edgepillar',
+    ownership: 'Community-run',
+    purpose: 'Open-source Bitcoin interop RFCs, Zeno L2 sidechain, community SDKs, wallets, and developer tooling.',
+  },
+  {
+    domain: 'app.uniswap.org · app.1inch.io · app.thorswap.finance',
+    subdomains: '1inch.com · thorswap.finance',
+    ownership: 'Third-party',
+    purpose: 'Independent Ethereum and cross-chain DEX interfaces for wZNN and wQSR swaps.',
+  },
+  {
+    domain: 'etherscan.io · coingecko.com · coinmarketcap.com · cryptocompare.com',
+    ownership: 'Third-party',
+    purpose: 'External Ethereum contract verification and independent market price trackers.',
+  },
+] as const;

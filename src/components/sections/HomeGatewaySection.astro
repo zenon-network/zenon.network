@@ -4,7 +4,9 @@ import { githubSnapshot } from '../../data/github';
 import { PROTOCOL_CONSTANTS, withBase } from '../../data/links';
 
 const syriusTag = githubSnapshot.syriusRelease.stable?.tagName ?? 'v0.2.4-alphanet';
-const syriusShortTag = syriusTag.replace(/-alphanet$/i, '');
+const goZenonTag =
+  githubSnapshot.repos.find((r) => r.fullName === 'zenon-network/go-zenon')?.latestRelease
+    ?.tagName ?? 'v0.0.10';
 const { activeReposCount, commits30d } = githubSnapshot.summary;
 const znnDaily = PROTOCOL_CONSTANTS.dailyEmissionZnn.toLocaleString('en-US');
 const qsrDaily = PROTOCOL_CONSTANTS.dailyEmissionQsr.toLocaleString('en-US');
@@ -47,10 +49,10 @@ const GATEWAY_CARDS: readonly GatewayCard[] = [
     id: 'syrius',
     title: 'Syrius Wallet',
     href: '/syrius/',
-    badge: `${syriusShortTag} Desktop`,
+    badge: syriusTag,
     badgeClass: 'chip-znn font-mono',
     description:
-      'Download the non-custodial desktop wallet for macOS, Windows, and Linux with SHA-256 checksums. Preview the upcoming redesign and browse community browser and web wallets.',
+      'Download the non-custodial desktop wallet for macOS, Windows, and Linux with SHA-256 verification steps. Preview the upcoming redesign and browse community browser and web wallets.',
     footerMetric: 'Desktop · Extension · Web',
     iconTone: 'text-[var(--qsr-ink)]',
   },
@@ -62,7 +64,7 @@ const GATEWAY_CARDS: readonly GatewayCard[] = [
     badgeClass: 'chip-warning',
     description:
       'Track what runs on mainnet today versus what is in testing, open RFC, or long-term research. Follow core node releases, wallet work, Zeno L2, and community governance.',
-    footerMetric: 'go-zenon v0.0.10 · Living Draft',
+    footerMetric: `go-zenon ${goZenonTag} · Living Draft`,
     iconTone: 'text-[var(--warning)]',
   },
   {

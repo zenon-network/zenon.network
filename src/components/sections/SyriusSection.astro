@@ -145,7 +145,7 @@ const communityWallets = [
             )}
           </div>
           <p class="mt-1 text-xs text-[var(--fg-secondary)]">
-            Current stable desktop release. The preview above shows the unreleased UI redesign.
+            Current stable mainnet release (the <code class="font-mono text-[var(--fg-primary)]">-alphanet</code> tag is Network of Momentum’s historical mainnet version suffix). The preview above shows the unreleased UI redesign.
           </p>
         </div>
 
@@ -232,6 +232,58 @@ const communityWallets = [
           </a>
         ))}
       </div>
+
+      <!-- Verify your download (SHA-256 checksum instructions) -->
+      <details class="group border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 sm:px-6 text-xs font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]/70 transition-colors select-none">
+          <span class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold">Verify your download (SHA-256)</span>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
+              macOS · Linux · Windows commands
+            </span>
+          </span>
+          <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] shrink-0">
+            <span class="group-open:hidden">Show steps +</span>
+            <span class="hidden group-open:inline">Hide −</span>
+          </span>
+        </summary>
+        <div class="border-t border-[var(--border-subtle)] px-5 py-4 sm:px-6 space-y-3 text-xs text-[var(--fg-secondary)]">
+          <p class="leading-relaxed">
+            Before opening any installer, compute its SHA-256 digest locally and confirm an exact match
+            against{' '}
+            <a
+              href={stable?.assets.checksums?.url ?? syriusRelease.releasesPageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-mono font-medium text-[var(--znn-ink)] hover:underline underline-offset-4"
+            >
+              SHA256CHECKSUMS.txt ↗
+            </a>{' '}
+            published with official release <code class="font-mono text-[var(--fg-primary)]">{stableTag}</code>{' '}
+            on <code class="font-mono text-[var(--fg-primary)]">github.com/zenon-network/syrius</code>.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div class="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+              <p class="text-ledger mb-1.5">macOS (Terminal)</p>
+              <pre class="overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--fg-primary)]"><code>shasum -a 256 {stable?.assets.macos?.name ?? 'syrius-macos-universal.dmg'}</code></pre>
+            </div>
+            <div class="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+              <p class="text-ledger mb-1.5">Windows (PowerShell)</p>
+              <pre class="overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--fg-primary)]"><code>Get-FileHash {stable?.assets.windows?.name ?? 'syrius-windows-amd64.zip'} -Algorithm SHA256</code></pre>
+            </div>
+            <div class="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+              <p class="text-ledger mb-1.5">Linux (Shell)</p>
+              <pre class="overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--fg-primary)]"><code>sha256sum {stable?.assets.linux?.name ?? 'syrius-linux-amd64.zip'}</code></pre>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-[var(--fg-muted)]">
+            Note: Upstream Syrius releases currently publish SHA-256 checksums without detached GPG signatures—always download directly from{' '}
+            <code class="font-mono text-[var(--fg-secondary)]">github.com/zenon-network/syrius</code>.
+          </p>
+        </div>
+      </details>
     </div>
 
     <!-- Band 4: Community Browser & Web Wallets -->

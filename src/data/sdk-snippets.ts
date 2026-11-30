@@ -9,6 +9,7 @@ export interface SdkSnippet {
   installCmd: string;
   repoName: string;
   repoUrl: string;
+  origin: 'Official' | 'Community';
   badge: string;
   iconSrc?: string;
   filename: string;
@@ -25,6 +26,7 @@ export const SDK_SNIPPETS: readonly SdkSnippet[] = [
     installCmd: 'dart pub add znn_sdk_dart',
     repoName: 'zenon-network/znn_sdk_dart',
     repoUrl: LINKS.sdks.dart,
+    origin: 'Official',
     badge: 'Official Reference',
     filename: 'main.dart',
     code: `import 'package:znn_sdk_dart/znn_sdk_dart.dart';
@@ -48,7 +50,8 @@ Future<void> main() async {
     installCmd: 'npm install znn-typescript-sdk',
     repoName: 'digitalSloth/znn-typescript-sdk',
     repoUrl: LINKS.sdks.typescript,
-    badge: 'ESM · Browser & Node',
+    origin: 'Community',
+    badge: 'Community · Browser & Node',
     iconSrc: withBase('/img/ts.svg'),
     filename: 'index.ts',
     code: `import { Zenon, Primitives } from 'znn-typescript-sdk';
@@ -70,7 +73,8 @@ zenon.clearConnection();`,
     installCmd: 'go get github.com/0x3639/znn-sdk-go',
     repoName: '0x3639/znn-sdk-go',
     repoUrl: LINKS.sdks.go,
-    badge: '100% Embedded API',
+    origin: 'Community',
+    badge: 'Community · Embedded API',
     iconSrc: withBase('/img/go.svg'),
     filename: 'main.go',
     code: `package main
@@ -98,7 +102,8 @@ func main() {
     installCmd: 'cargo add znn-sdk-rust',
     repoName: 'coinselor/znn-sdk-rust',
     repoUrl: LINKS.sdks.rust,
-    badge: 'Alpha · Async Tokio',
+    origin: 'Community',
+    badge: 'Community · Alpha (Tokio)',
     iconSrc: withBase('/img/rust.svg'),
     filename: 'main.rs',
     code: `use znn_sdk_rust::{Address, Zenon};
@@ -121,7 +126,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     installCmd: 'dotnet add package Zenon.Sdk',
     repoName: 'hypercore-one/znn_sdk_csharp',
     repoUrl: LINKS.sdks.csharp,
-    badge: '.NET / NuGet',
+    origin: 'Community',
+    badge: 'Community · .NET / NuGet',
     iconSrc: withBase('/img/c.svg'),
     filename: 'Program.cs',
     code: `using Zenon;

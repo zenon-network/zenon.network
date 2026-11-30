@@ -1,0 +1,5 @@
+Contact: mailto:portal@zenon.network
+Expires: 2028-01-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://zenon.network/.well-known/security.txt
+Policy: https://github.com/zenon-network/go-zenon/security/policy
