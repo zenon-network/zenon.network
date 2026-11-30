@@ -1,0 +1,729 @@
+---
+import { createHash } from 'node:crypto';
+import '../styles/global.css';
+import spaceGroteskLatinWoff2 from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import jetbrainsMonoLatinWoff2 from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+import { githubSnapshot } from '../data/github';
+import { LINKS, SITE, withBase } from '../data/links';
+import QuickJump from '../components/islands/QuickJump';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  noindex?: boolean;
+}
+
+const {
+  title = 'Zenon — Proof-First, Feeless Dual-Ledger Layer-1 | Network of Momentum',
+  description = SITE.description,
+  ogImage = '/og-image.png',
+  noindex = false,
+} = Astro.props;
+
+const syriusVersion = githubSnapshot.syriusRelease.stable?.tagName || 'v0.2.4-alphanet';
+const currentYear = new Date().getUTCFullYear();
+
+// FOUC-free theme initialization script; SHA-256 hash registered automatically with Astro CSP
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('zenon-theme');var t=(s==='light'||s==='dark')?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+const themeInitHash = `sha256-${createHash('sha256').update(THEME_INIT_SCRIPT).digest('base64')}` as const;
+Astro.csp?.insertScriptHash(themeInitHash);
+
+const siteOrigin = Astro.site ?? SITE.url;
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
+const ogImageUrl = new URL(
+  ogImage.startsWith('http') ? ogImage : withBase(ogImage),
+  siteOrigin
+).toString();
+
+// Subpath-safe route normalization (works identically on `/` and `/zenon.network/`)
+const basePrefix = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+function normalizeRoute(pathname: string): string {
+  let clean = pathname || '/';
+  if (basePrefix && (clean === basePrefix || clean.startsWith(`${basePrefix}/`))) {
+    clean = clean.slice(basePrefix.length) || '/';
+  }
+  if (!clean.startsWith('/')) clean = `/${clean}`;
+  clean = clean.replace(/\/+$/, '') || '/';
+  return clean === '/' ? '/' : `${clean}/`;
+}
+
+const currentRoute = normalizeRoute(Astro.url.pathname);
+
+const desktopNavLinks = [
+  { label: 'Architecture', route: '/architecture/', href: withBase('/architecture/') },
+  { label: 'BTC & Zeno', route: '/btc-zeno/', href: withBase('/btc-zeno/') },
+  { label: 'Economy', route: '/economy/', href: withBase('/economy/') },
+  { label: 'Syrius', route: '/syrius/', href: withBase('/syrius/') },
+  { label: 'Roadmap', route: '/roadmap/', href: withBase('/roadmap/') },
+  { label: 'Build', route: '/build/', href: withBase('/build/') },
+  { label: 'Ecosystem', route: '/ecosystem/', href: withBase('/ecosystem/') },
+] as const;
+
+const mobileNavLinks = [
+  { label: 'Home', route: '/', href: withBase('/') },
+  { label: 'Architecture', route: '/architecture/', href: withBase('/architecture/') },
+  { label: 'BTC & Zeno L2', route: '/btc-zeno/', href: withBase('/btc-zeno/') },
+  { label: 'Economy & Plasma', route: '/economy/', href: withBase('/economy/') },
+  { label: 'Syrius Wallet', route: '/syrius/', href: withBase('/syrius/') },
+  { label: 'Community Roadmap', route: '/roadmap/', href: withBase('/roadmap/') },
+  { label: 'Build & SDKs', route: '/build/', href: withBase('/build/') },
+  { label: 'Ecosystem Directory', route: '/ecosystem/', href: withBase('/ecosystem/') },
+] as const;
+
+const mobileSubShortcuts = [
+  { label: 'Participation (Pillars, Sentinels & Staking)', href: withBase('/economy/#participation') },
+  { label: 'GitHub Pulse (Live Velocity)', href: withBase('/build/#github') },
+] as const;
+
+const footerColumns = [
+  {
+    heading: 'Learn',
+    links: [
+      { label: 'Dual-Ledger Architecture', href: withBase('/architecture/'), external: false },
+      { label: 'BTC Interop & Zeno L2', href: withBase('/btc-zeno/'), external: false },
+      { label: 'Dual-Coin & Plasma', href: withBase('/economy/'), external: false },
+      { label: 'Network Participation', href: withBase('/economy/#participation'), external: false },
+      { label: 'Proof-First Roadmap', href: withBase('/roadmap/'), external: false },
+      { label: 'Onboarding & Roles', href: LINKS.rolesGuide, external: true },
+    ],
+  },
+  {
+    heading: 'Build',
+    links: [
+      { label: 'Developer Hub & SDKs', href: withBase('/build/'), external: false },
+      { label: 'Engineering Pulse', href: withBase('/build/#github'), external: false },
+      { label: 'go-zenon Full Node', href: LINKS.goZenon, external: true },
+      { label: 'Zeno L2 (GitHub)', href: LINKS.zenoL2Org, external: true },
+      { label: 'Accelerator-Z Grants', href: LINKS.fundingProcess, external: true },
+      { label: 'Node Deployer TUI', href: LINKS.nodeDeployerRepo, external: true },
+    ],
+  },
+  {
+    heading: 'Network',
+    links: [
+      { label: 'Syrius Wallet', href: withBase('/syrius/'), external: false },
+      { label: 'Ecosystem Directory', href: withBase('/ecosystem/'), external: false },
+      { label: 'Official Domains', href: withBase('/ecosystem/#domains'), external: false },
+      { label: 'Zenon Hub Explorer', href: LINKS.zenonHub, external: true },
+      { label: 'Zenon Explorer', href: LINKS.explorerOfficial, external: true },
+      { label: 'Zenon Bridge', href: LINKS.bridge, external: true },
+      { label: 'Loupe Visualizer', href: LINKS.loupe, external: true },
+    ],
+  },
+  {
+    heading: 'Specs & Papers',
+    links: [
+      { label: 'Whitepaper (PDF)', href: LINKS.whitepaperLocal, external: false },
+      { label: 'Developer Commons', href: LINKS.developerCommons, external: true },
+      { label: 'BTC Settlement Vision', href: LINKS.btcBigIdea, external: true },
+      { label: 'zBTC Protocol RFC', href: LINKS.btcSpec, external: true },
+      { label: 'Live Roadmap Portal', href: LINKS.roadmapSite, external: true },
+      { label: 'Design System (MIT)', href: LINKS.designSystemRepo, external: true },
+    ],
+  },
+  {
+    heading: 'Community',
+    links: [
+      { label: 'Community Forum', href: LINKS.forumCommunity, external: true },
+      { label: 'Developer Forum', href: LINKS.forumDev, external: true },
+      { label: 'Telegram', href: LINKS.telegram, external: true },
+      { label: 'Discord', href: LINKS.discord, external: true },
+      { label: 'BitcoinTalk Heritage', href: LINKS.bitcointalk, external: true },
+      { label: 'X / Twitter', href: LINKS.twitter, external: true },
+      { label: 'YouTube', href: LINKS.youtube, external: true },
+      { label: 'Medium', href: LINKS.medium, external: true },
+    ],
+  },
+] as const;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark" data-base-prefix={basePrefix}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex, nofollow" />
+    ) : (
+      <link rel="canonical" href={canonicalUrl} />
+    )}
+    <link rel="alternate" type="text/markdown" title="LLMs.txt" href={withBase('/llms.txt')} />
+
+    <!-- Preload Primary Variable Fonts (Latin) -->
+    <link rel="preload" as="font" type="font/woff2" href={spaceGroteskLatinWoff2} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoLatinWoff2} crossorigin />
+
+    <!-- FOUC-free theme initialization (auto-hashed into Astro CSP) -->
+    <script is:inline set:html={THEME_INIT_SCRIPT} />
+
+    <!-- Favicons & App Manifest -->
+    <link rel="icon" href={withBase('/favicon.ico')} sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href={withBase('/favicon-32x32.png')} />
+    <link rel="icon" type="image/png" sizes="16x16" href={withBase('/favicon-16x16.png')} />
+    <link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
+    <link rel="mask-icon" href={withBase('/safari-pinned-tab.svg')} color="#00d557" />
+    <link rel="manifest" href={withBase('/site.webmanifest')} />
+    <meta name="msapplication-TileColor" content="#0c0e0d" />
+    <meta name="msapplication-config" content={withBase('/browserconfig.xml')} />
+    <meta name="theme-color" content="#0c0e0d" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Zenon — Network of Momentum: Feeless Dual-Ledger Layer-1" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@Zenon_Network" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content="Zenon — Network of Momentum: Feeless Dual-Ledger Layer-1" />
+  </head>
+  <body id="top" class="min-h-screen flex flex-col">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[var(--bg-elevated)] focus:text-[var(--fg-primary)] focus:border focus:border-[var(--border-accent)]"
+    >
+      Skip to content
+    </a>
+
+    <!-- Frosted Sticky Navbar -->
+    <header
+      class="sticky top-0 z-50 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-md"
+    >
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 xl:gap-4 px-4 sm:px-6 lg:px-8">
+        <!-- Brand Mark -->
+        <a
+          href={withBase('/')}
+          aria-current={currentRoute === '/' ? 'page' : undefined}
+          class="flex shrink-0 items-center gap-2.5 text-[var(--fg-primary)] no-underline group"
+        >
+          <span class="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--bg-elevated)] border border-[var(--border-default)] group-hover:border-[var(--border-strong)] transition-colors">
+            <svg width="16" height="24" viewBox="0 0 48 77" fill="none" aria-hidden="true">
+              <path
+                d="M47.9838 0H0V9.4339H30.8722L0 28.627V39.2971V77H8.3697V52.8623L39.4685 77H48V29.9282H15.7518L47.9838 9.3038V0ZM39.4685 39.2971L39.4847 64.4595L8.3697 39.3296V39.2971H39.4685Z"
+                fill="url(#nav-znn-grad)"
+              />
+              <defs>
+                <linearGradient id="nav-znn-grad" x1="24" y1="0" x2="24" y2="77" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#6FF34D" />
+                  <stop offset="1" stop-color="#00C250" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <span class="flex flex-col leading-none">
+            <span class="text-[0.9375rem] font-bold tracking-[-0.02em] text-[var(--fg-primary)]">
+              Zenon
+            </span>
+            <span class="font-mono text-[0.625rem] uppercase tracking-[0.09em] text-[var(--fg-muted)] mt-0.5" aria-hidden="true">
+              NoM · L1
+            </span>
+          </span>
+          <span class="sr-only"> — Network of Momentum home</span>
+        </a>
+
+        <!-- Desktop Nav Links (Single-Row Crisp Fit >= 1024px) -->
+        <nav aria-label="Primary" class="hidden lg:flex items-center gap-0.5 xl:gap-1">
+          {desktopNavLinks.map((item) => {
+            const isActive = currentRoute === item.route;
+            return (
+              <a
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                class:list={[
+                  'whitespace-nowrap rounded-full px-2.5 xl:px-3 py-1.5 text-[0.8125rem] xl:text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-[var(--bg-elevated)] text-[var(--fg-primary)] shadow-[inset_0_0_0_1px_var(--border-accent)]'
+                    : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]',
+                ]}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex shrink-0 items-center gap-2">
+          <!-- Quick-Jump (⌘K) -->
+          <button
+            type="button"
+            id="quickjump-trigger"
+            class="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 xl:px-3 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span class="hidden xl:inline">Jump</span>
+            <span class="sr-only">to page or explorer lookup (Command or Control K)</span>
+            <kbd class="kbd-hint" aria-hidden="true">⌘K</kbd>
+          </button>
+
+          <!-- Theme Toggle Pill -->
+          <button
+            type="button"
+            id="theme-toggle"
+            class="inline-flex items-center justify-center h-9 w-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+            aria-label="Toggle color theme"
+            title="Switch dark / light theme"
+          >
+            <svg
+              class="theme-icon-sun hidden"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg
+              class="theme-icon-moon hidden"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+
+          <!-- Primary CTA Pill -->
+          <a href={withBase('/syrius/')} class="btn-primary btn-primary-sm hidden sm:inline-flex">
+            Get Syrius
+          </a>
+
+          <!-- Mobile Drawer Trigger -->
+          <button
+            type="button"
+            id="mobile-menu-toggle"
+            class="inline-flex lg:hidden items-center justify-center h-10 w-10 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-default)] text-[var(--fg-primary)] cursor-pointer"
+            aria-expanded="false"
+            aria-controls="mobile-nav-drawer"
+            aria-label="Open navigation menu"
+          >
+            <svg
+              class="mobile-icon-open"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            <svg
+              class="mobile-icon-close hidden"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div
+        id="mobile-nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+        tabindex="-1"
+        class="hidden lg:hidden max-h-[calc(100dvh-4.25rem)] overflow-y-auto overscroll-contain border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 shadow-[var(--shadow-lg)]"
+      >
+        <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
+          {mobileNavLinks.map((item) => {
+            const isActive = currentRoute === item.route;
+            return (
+              <a
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                data-mobile-nav-link
+                class:list={[
+                  'flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-[var(--bg-elevated)] text-[var(--fg-primary)] border border-[var(--border-accent)]'
+                    : 'text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]',
+                ]}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+
+          <div class="mt-2 pt-2.5 border-t border-[var(--border-subtle)] flex flex-col gap-1">
+            <span class="text-ledger px-3 pb-1">Direct Section Shortcuts</span>
+            {mobileSubShortcuts.map((shortcut) => (
+              <a
+                href={shortcut.href}
+                data-mobile-nav-link
+                class="flex min-h-[44px] items-center rounded-[var(--radius-sm)] px-3 py-2 font-mono text-xs text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)] transition-colors"
+              >
+                {shortcut.label}
+              </a>
+            ))}
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-[var(--border-subtle)] flex items-center gap-2">
+            <button
+              type="button"
+              id="mobile-quickjump-trigger"
+              class="btn-secondary flex-1 min-h-[44px]"
+            >
+              Quick Jump
+            </button>
+            <a
+              href={withBase('/syrius/')}
+              data-mobile-nav-link
+              class="btn-primary flex-1 min-h-[44px]"
+            >
+              Get Syrius
+            </a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Mobile Navigation Backdrop (outside-tap dismissal) -->
+    <div
+      id="mobile-nav-backdrop"
+      class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] lg:hidden"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Main Page Content -->
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <!-- Community Footer -->
+    <footer class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+      <!-- Compact Open-Source & Fair-Launch Resource Bar -->
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-8">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div class="max-w-2xl">
+            <p class="text-ledger mb-1.5">Built by the Community · Fair Launch</p>
+            <p class="text-sm text-[var(--fg-secondary)] leading-relaxed">
+              Zenon launched without venture capital or corporate foundation capture. Protocol
+              upgrades, wallets, explorers, Zeno L2, and Bitcoin interoperability research are
+              built openly and funded transparently through Accelerator-Z.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              href={LINKS.githubOrg}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary btn-secondary-sm"
+            >
+              GitHub Org
+            </a>
+            <a
+              href={LINKS.developerCommons}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary btn-secondary-sm"
+            >
+              Developer Commons
+            </a>
+            <a
+              href={LINKS.whitepaperLocal}
+              class="btn-secondary btn-secondary-sm"
+            >
+              Whitepaper PDF
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Column Sitemap -->
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8 py-8 border-t border-[var(--border-subtle)]">
+          {footerColumns.map((col) => (
+            <div>
+              <h2 class="text-ledger mb-3.5">{col.heading}</h2>
+              <ul class="space-y-2.5 text-sm">
+                {col.links.map((link) => (
+                  <li>
+                    <a
+                      href={link.href}
+                      target={link.external ? '_blank' : undefined}
+                      rel={link.external ? 'noopener noreferrer' : undefined}
+                      class="text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-[var(--fg-muted)]">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="font-medium text-[var(--fg-secondary)]">
+              &copy; {currentYear} Zenon. Built by the Community.
+            </span>
+            <span>·</span>
+            <span>Network of Momentum · Fair Launch</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono">
+            <a
+              href={withBase('/.well-known/security.txt')}
+              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
+            >
+              security.txt
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={LINKS.securityPolicy}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
+            >
+              Security Policy
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={withBase('/ecosystem/#domains')}
+              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
+            >
+              Official Domains
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={SITE.contactMailto}
+              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
+            >
+              {SITE.contactEmail}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={LINKS.siteRepo}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[28px] items-center hover:text-[var(--fg-primary)] transition-colors"
+            >
+              Source
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Quick-Jump Modal Island -->
+    <QuickJump client:idle syriusVersion={syriusVersion} />
+
+    <!-- Lightweight Bundled UI Controller (Theme, Mobile Drawer, QuickJump Dispatch) -->
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById('theme-toggle');
+      const sunIcon = toggle?.querySelector('.theme-icon-sun') ?? null;
+      const moonIcon = toggle?.querySelector('.theme-icon-moon') ?? null;
+
+      function syncThemeUi() {
+        const isLight = root.dataset.theme === 'light';
+        sunIcon?.classList.toggle('hidden', isLight);
+        moonIcon?.classList.toggle('hidden', !isLight);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        metaTheme?.setAttribute('content', isLight ? '#f4f5f4' : '#0c0e0d');
+      }
+
+      syncThemeUi();
+
+      toggle?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('zenon-theme', next);
+        } catch {
+          // Ignore storage errors
+        }
+        syncThemeUi();
+        window.dispatchEvent(new CustomEvent('zenon:theme-change', { detail: { theme: next } }));
+      });
+
+      // Follow OS color-scheme changes only when the user hasn't saved an explicit override
+      if (window.matchMedia) {
+        const lightMedia = window.matchMedia('(prefers-color-scheme: light)');
+        const handleSystemThemeChange = (e: MediaQueryListEvent) => {
+          try {
+            const saved = localStorage.getItem('zenon-theme');
+            if (saved === 'light' || saved === 'dark') return;
+          } catch {
+            // Ignore storage errors
+          }
+          const next = e.matches ? 'light' : 'dark';
+          root.dataset.theme = next;
+          syncThemeUi();
+          window.dispatchEvent(new CustomEvent('zenon:theme-change', { detail: { theme: next } }));
+        };
+        lightMedia.addEventListener?.('change', handleSystemThemeChange);
+      }
+
+      function openQuickJump() {
+        window.dispatchEvent(new CustomEvent('zenon:open-quickjump'));
+      }
+
+      document.getElementById('quickjump-trigger')?.addEventListener('click', openQuickJump);
+
+      const mobileBtn = document.getElementById('mobile-menu-toggle');
+      const mobileDrawer = document.getElementById('mobile-nav-drawer');
+      const mobileBackdrop = document.getElementById('mobile-nav-backdrop');
+      const mobileQjBtn = document.getElementById('mobile-quickjump-trigger');
+      const mobileIconOpen = mobileBtn?.querySelector('.mobile-icon-open') ?? null;
+      const mobileIconClose = mobileBtn?.querySelector('.mobile-icon-close') ?? null;
+      let prevBodyOverflow = '';
+
+      function isMobileMenuOpen(): boolean {
+        return Boolean(mobileDrawer && !mobileDrawer.classList.contains('hidden'));
+      }
+
+      function openMobileMenu() {
+        if (!mobileDrawer || !mobileBtn || isMobileMenuOpen()) return;
+        prevBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        mobileDrawer.classList.remove('hidden');
+        mobileBackdrop?.classList.remove('hidden');
+        mobileBtn.setAttribute('aria-expanded', 'true');
+        mobileBtn.setAttribute('aria-label', 'Close navigation menu');
+        mobileIconOpen?.classList.add('hidden');
+        mobileIconClose?.classList.remove('hidden');
+
+        window.requestAnimationFrame(() => {
+          const firstFocusable = mobileDrawer.querySelector<HTMLElement>(
+            'a[href], button:not([disabled])'
+          );
+          if (firstFocusable) {
+            firstFocusable.focus();
+          } else {
+            mobileDrawer.focus();
+          }
+        });
+      }
+
+      function closeMobileMenu(options?: { restoreFocus?: boolean }) {
+        if (!mobileDrawer || !mobileBtn || !isMobileMenuOpen()) return;
+        mobileDrawer.classList.add('hidden');
+        mobileBackdrop?.classList.add('hidden');
+        mobileBtn.setAttribute('aria-expanded', 'false');
+        mobileBtn.setAttribute('aria-label', 'Open navigation menu');
+        mobileIconOpen?.classList.remove('hidden');
+        mobileIconClose?.classList.add('hidden');
+        document.body.style.overflow = prevBodyOverflow;
+
+        if (options?.restoreFocus) {
+          mobileBtn.focus();
+        }
+      }
+
+      if (mobileBtn && mobileDrawer) {
+        mobileBtn.addEventListener('click', () => {
+          if (isMobileMenuOpen()) {
+            closeMobileMenu({ restoreFocus: true });
+          } else {
+            openMobileMenu();
+          }
+        });
+
+        mobileBackdrop?.addEventListener('click', () => {
+          closeMobileMenu({ restoreFocus: true });
+        });
+
+        mobileDrawer.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+          link.addEventListener('click', () => {
+            closeMobileMenu({ restoreFocus: false });
+          });
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!isMobileMenuOpen()) return;
+          const target = e.target as Node | null;
+          if (!target) return;
+          if (mobileDrawer.contains(target) || mobileBtn.contains(target)) return;
+          closeMobileMenu({ restoreFocus: false });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (!isMobileMenuOpen()) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeMobileMenu({ restoreFocus: true });
+            return;
+          }
+          if (e.key === 'Tab') {
+            const focusables: HTMLElement[] = [
+              mobileBtn,
+              ...Array.from(
+                mobileDrawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
+              ),
+            ];
+            if (focusables.length === 0) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            const active = document.activeElement as HTMLElement | null;
+            if (e.shiftKey) {
+              if (!active || active === first || !focusables.includes(active)) {
+                e.preventDefault();
+                last.focus();
+              }
+            } else if (!active || active === last || !focusables.includes(active)) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        });
+
+        if (window.matchMedia) {
+          const desktopMedia = window.matchMedia('(min-width: 1024px)');
+          desktopMedia.addEventListener?.('change', (e) => {
+            if (e.matches && isMobileMenuOpen()) {
+              closeMobileMenu({ restoreFocus: false });
+            }
+          });
+        }
+      }
+
+      mobileQjBtn?.addEventListener('click', () => {
+        closeMobileMenu({ restoreFocus: true });
+        openQuickJump();
+      });
+    </script>
+  </body>
+</html>

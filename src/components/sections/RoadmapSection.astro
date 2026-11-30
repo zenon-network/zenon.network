@@ -1,0 +1,247 @@
+---
+import {
+  ARCHITECTURAL_SHIFTS,
+  ROADMAP_FOOTER_LINKS,
+  ROADMAP_HONESTY_NOTICE,
+  ROADMAP_READINESS_METRICS,
+  ROADMAP_TRACKS,
+  type RoadmapStatus,
+  type RoadmapTrackAccent,
+} from '../../data/roadmap';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+
+function getStatusClasses(status: RoadmapStatus): string {
+  switch (status) {
+    case 'Shipped':
+      return 'chip chip-znn';
+    case 'Devnet Live':
+    case 'In Progress':
+      return 'chip chip-qsr';
+    case 'Spork Pending':
+      return 'chip chip-warning';
+    case 'Active R&D':
+      return 'chip roadmap-chip-teal';
+    case 'Horizon':
+      return 'chip';
+  }
+}
+
+function getTrackAccentColor(accent: RoadmapTrackAccent): string {
+  switch (accent) {
+    case 'znn':
+      return 'var(--znn-ink)';
+    case 'qsr':
+      return 'var(--qsr-ink)';
+    case 'teal':
+      return 'color-mix(in srgb, var(--znn-ink) 55%, var(--qsr-ink) 45%)';
+    case 'pink':
+      return 'var(--pink-ink)';
+  }
+}
+
+function getMetricValueColor(tone: 'znn' | 'qsr' | 'warning' | 'neutral'): string {
+  switch (tone) {
+    case 'znn':
+      return 'text-[var(--znn-ink)]';
+    case 'qsr':
+      return 'text-[var(--qsr-ink)]';
+    case 'warning':
+      return 'text-[var(--warning)]';
+    case 'neutral':
+      return 'text-[var(--fg-primary)]';
+  }
+}
+---
+
+<section
+  id="roadmap"
+  class:list={[
+    'bg-[var(--bg-subtle)]',
+    isPage
+      ? 'pt-10 pb-20 md:pt-16 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
+  ]}
+  aria-labelledby="roadmap-heading"
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Band 1: Clean 3-Second Hero -->
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Community Roadmap" />}
+      <p class="text-ledger mb-4">Community Roadmap</p>
+
+      {isPage ? (
+        <h1 id="roadmap-heading" class="heading-display">
+          Where Zenon is today—and what ships next.
+        </h1>
+      ) : (
+        <h2 id="roadmap-heading" class="heading-section">
+          Where Zenon is today—and what ships next.
+        </h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        Open, community-driven upgrades moving from feeless Layer 1 settlement to off-chain ZK
+        contracts and phone-verified proofs.
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <a
+          href="https://roadmap.zenon.foo/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary"
+        >
+          <span>Full Phase 1 Plan (roadmap.zenon.foo)</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <span class="chip chip-warning">{ROADMAP_HONESTY_NOTICE.badge}</span>
+      </div>
+
+      <p class="mt-3 text-xs text-[var(--fg-muted)] max-w-2xl">
+        {ROADMAP_HONESTY_NOTICE.summary}
+      </p>
+    </header>
+
+    <!-- Band 2: Compact 4-Metric Readiness Strip -->
+    <div class="surface-card mt-10 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] overflow-hidden">
+      {ROADMAP_READINESS_METRICS.map((metric) => (
+        <div class="p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-ledger">{metric.label}</span>
+            {metric.live && <span class="pulse-dot !h-1.5 !w-1.5" aria-hidden="true" />}
+          </div>
+          <p class={`mt-1 font-metric text-sm sm:text-base font-semibold ${getMetricValueColor(metric.tone)}`}>
+            {metric.value}
+          </p>
+        </div>
+      ))}
+    </div>
+
+    <!-- Band 3: 4 Clean Scannable Tracks (2x2 Grid) -->
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {ROADMAP_TRACKS.map((track) => (
+        <article class="surface-card flex flex-col overflow-hidden">
+          <header class="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 px-5 py-4">
+            <span
+              class="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.1em]"
+              style={`color: ${getTrackAccentColor(track.accent)};`}
+            >
+              Track {track.number}
+            </span>
+            <h2 class="heading-card mt-1">{track.title}</h2>
+            <p class="mt-0.5 text-xs text-[var(--fg-secondary)]">{track.subtitle}</p>
+          </header>
+
+          <ol class="divide-y divide-[var(--border-subtle)] flex-1">
+            {track.milestones.map((milestone) => (
+              <li class="px-5 py-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <h3 class="text-sm sm:text-[0.9375rem] font-semibold text-[var(--fg-primary)] leading-snug flex-1 min-w-[12rem]">
+                    {milestone.title}
+                  </h3>
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <span class={getStatusClasses(milestone.status)}>{milestone.status}</span>
+                    {milestone.secondaryStatus && (
+                      <span class={getStatusClasses(milestone.secondaryStatus)}>
+                        {milestone.secondaryStatus}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--fg-secondary)]">
+                  {milestone.summary}
+                </p>
+
+                {milestone.links.length > 0 && (
+                  <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {milestone.links.map((link) => (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="font-mono text-xs text-[var(--qsr-ink)] hover:text-[var(--fg-primary)] transition-colors"
+                      >
+                        {link.label} ↗
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        </article>
+      ))}
+    </div>
+
+    <!-- Band 4: Collapsible 2020 -> 2026 Shifts + Primary Links -->
+    <details class="group surface-card mt-8 overflow-hidden">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 hover:bg-[var(--bg-elevated)]/60 transition-colors select-none">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-sm sm:text-base font-semibold text-[var(--fg-primary)]">
+            Architectural Evolution (2020 → 2026)
+          </span>
+          <span class="chip font-metric">{ARCHITECTURAL_SHIFTS.length} shifts</span>
+        </div>
+        <span class="font-mono text-xs text-[var(--fg-muted)] shrink-0">
+          <span class="group-open:hidden">Expand +</span>
+          <span class="hidden group-open:inline">Close −</span>
+        </span>
+      </summary>
+
+      <div class="border-t border-[var(--border-subtle)] p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        {ARCHITECTURAL_SHIFTS.map((shift) => (
+          <div class="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 p-4">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span class="text-[var(--fg-muted)] line-through">{shift.from}</span>
+              <span class="text-[var(--znn-ink)] font-semibold" aria-hidden="true">→</span>
+              <span class="font-semibold text-[var(--fg-primary)]">{shift.to}</span>
+            </div>
+            <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--fg-secondary)]">
+              {shift.rationale}
+            </p>
+            <a
+              href={shift.sourceHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-2 inline-block font-mono text-xs text-[var(--qsr-ink)] hover:text-[var(--fg-primary)]"
+            >
+              {shift.sourceLabel} ↗
+            </a>
+          </div>
+        ))}
+      </div>
+    </details>
+
+    <div class="mt-8 flex flex-wrap items-center gap-2.5 border-t border-[var(--border-subtle)] pt-6">
+      {ROADMAP_FOOTER_LINKS.map((link) => (
+        <a
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-medium text-[var(--fg-primary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
+        >
+          <span>{link.label}</span>
+          <span aria-hidden="true" class="text-[var(--fg-muted)]">↗</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .roadmap-chip-teal {
+    background: color-mix(in srgb, var(--zenon-teal) 15%, transparent);
+    color: color-mix(in srgb, var(--znn-ink) 55%, var(--qsr-ink) 45%);
+  }
+
+  details summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

@@ -1,0 +1,139 @@
+---
+import { LINKS, withBase } from '../../data/links';
+import DualLedgerVisualizer from '../islands/dual-ledger/DualLedgerVisualizer';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+---
+
+<section
+  id="architecture"
+  class:list={[
+    'relative overflow-x-clip bg-[var(--bg-subtle)]',
+    isPage
+      ? 'pt-10 pb-16 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
+  ]}
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <!-- Proof-First Architectural Header -->
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10">
+      <div class="max-w-3xl">
+        {isPage && <PageBreadcrumb current="Architecture" />}
+        <p class="text-ledger mb-3">Dual-Ledger Architecture · Block-Lattice + Meta-DAG</p>
+        {isPage ? (
+          <h1 class="heading-section">
+            Asynchronous account chains. One lightweight Momentum spine.
+          </h1>
+        ) : (
+          <h2 class="heading-section">
+            Asynchronous account chains. One lightweight Momentum spine.
+          </h2>
+        )}
+        <p class="text-lead mt-3.5">
+          Every Zenon address writes feeless transactions on its own independent{' '}
+          <span class="text-[var(--fg-primary)] font-medium">Block-Lattice</span> chain while Pillars
+          anchor batches into a{' '}
+          <span class="text-[var(--fg-primary)] font-medium">Momentum Meta-DAG</span> every 10
+          seconds—providing the ordering spine for Zenon’s active{' '}
+          <a
+            href={withBase('/roadmap/')}
+            class="text-[var(--fg-primary)] font-medium underline decoration-[var(--border-strong)] underline-offset-4 hover:decoration-[var(--znn-ink)] transition-colors"
+          >
+            proof-first roadmap
+          </a>{' '}
+          toward spork-gated <code class="font-mono text-[0.92em] text-[var(--fg-primary)]">StateRoot</code> commitments and local phone/browser verification.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        {isPage ? (
+          <a
+            href="#proof-first"
+            class="chip chip-qsr border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors"
+          >
+            <span>Jump to Proof-First Overview</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        ) : (
+          <a
+            href={withBase('/architecture/')}
+            class="btn-secondary btn-secondary-sm"
+          >
+            <span>Explore Proof-First Architecture</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+        <a
+          href={LINKS.loupe}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="chip hover:border-[var(--border-strong)] border border-[var(--border-default)] transition-colors"
+          title="Explore the Loupe security pitch and original dual-ledger canvas"
+        >
+          <span>Inspired by Loupe</span>
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M7 17 17 7" />
+            <path d="M7 7h10v10" />
+          </svg>
+        </a>
+        <a
+          href={LINKS.whitepaperLocal}
+          class="chip chip-znn border border-[var(--border-accent)] hover:brightness-110 transition"
+        >
+          <span>Read Whitepaper</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Flagship Interactive Visualizer Island -->
+    <div class="ambient-field">
+      <DualLedgerVisualizer client:visible />
+    </div>
+
+    <!-- Proof-First Architectural Pillars Strip -->
+    <div class="strip-card mt-6">
+      <div class="strip-card-item">
+        <p class="text-ledger mb-1.5 !text-[var(--znn-ink)]">01 · Block-Lattice (Execution)</p>
+        <p class="text-sm font-semibold text-[var(--fg-primary)]">
+          Parallel Per-Account Chains
+        </p>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          Transactions split into asynchronous Send and Receive blocks across isolated account chains—eliminating global mempool queues and fee auctions.
+        </p>
+      </div>
+      <div class="strip-card-item">
+        <p class="text-ledger mb-1.5 !text-[var(--qsr-ink)]">02 · Plasma Resource Model</p>
+        <p class="text-sm font-semibold text-[var(--fg-primary)]">
+          Reversible QSR Fusion, $0 Gas
+        </p>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          Lock 10 QSR to generate 21,000 regenerating Plasma for instant feeless transactions, or fall back to lightweight client-side PoW—never burning coins on fees.
+        </p>
+      </div>
+      <div class="strip-card-item">
+        <p class="text-ledger mb-1.5 !text-[var(--teal-ink)]">03 · Momentum Meta-DAG</p>
+        <p class="text-sm font-semibold text-[var(--fg-primary)]">
+          10-Second Ordering Spine · Proof-First Roadmap
+        </p>
+        <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          Pillars seal canonical Momentum checkpoints every 10 seconds on mainnet today. Spork-gated <code class="font-mono text-[11px] text-[var(--fg-primary)]">StateRoot</code> commitments and on-device light-client verification are active roadmap milestones.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

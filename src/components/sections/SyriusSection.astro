@@ -1,0 +1,428 @@
+---
+import SyriusShowcase from '../islands/SyriusShowcase';
+import { githubSnapshot } from '../../data/github';
+import { LINKS } from '../../data/links';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+
+const { syriusRelease } = githubSnapshot;
+const stable = syriusRelease.stable;
+const prerelease = syriusRelease.prerelease;
+const stableTag = stable?.tagName ?? 'v0.2.4-alphanet';
+
+function formatBytesMb(bytes: number | undefined): string {
+  if (!bytes || bytes <= 0) return 'Release archive';
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(iso: string | undefined): string {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+const desktopDownloads = [
+  {
+    id: 'macos',
+    os: 'macOS',
+    arch: 'Universal DMG (Apple Silicon & Intel)',
+    asset: stable?.assets.macos ?? null,
+    fallbackUrl: syriusRelease.releasesPageUrl,
+  },
+  {
+    id: 'windows',
+    os: 'Windows',
+    arch: 'Windows 64-bit ZIP',
+    asset: stable?.assets.windows ?? null,
+    fallbackUrl: syriusRelease.releasesPageUrl,
+  },
+  {
+    id: 'linux',
+    os: 'Linux',
+    arch: 'Linux 64-bit ZIP',
+    asset: stable?.assets.linux ?? null,
+    fallbackUrl: syriusRelease.releasesPageUrl,
+  },
+] as const;
+
+const extRepo = githubSnapshot.repos.find((r) => r.fullName === 'sol-znn/syrius-extension');
+const webWalletRepo = githubSnapshot.repos.find((r) => r.fullName === 'digitalSloth/nom-webwallet');
+const extTag = extRepo?.latestRelease?.tagName ?? null;
+const webWalletTag = webWalletRepo?.latestRelease?.tagName ?? null;
+
+const communityWallets = [
+  {
+    name: 'Syrius Browser Extension',
+    version: extTag,
+    tone: 'qsr' as const,
+    summary: 'Chrome, Firefox, Brave, and Safari on iOS—with web zApp signing and Ferry BTC swaps.',
+    repoLabel: 'sol-znn/syrius-extension',
+    releaseHref: extRepo?.latestRelease?.htmlUrl ?? 'https://github.com/sol-znn/syrius-extension/releases',
+    repoHref: 'https://github.com/sol-znn/syrius-extension',
+  },
+  {
+    name: 'NoM Web Wallet',
+    version: webWalletTag,
+    tone: 'znn' as const,
+    summary: 'Open-source browser wallet with WalletConnect pairing and client-side PoW Plasma.',
+    repoLabel: 'digitalSloth/nom-webwallet',
+    releaseHref: webWalletRepo?.latestRelease?.htmlUrl ?? `${LINKS.webWalletRepo}/releases`,
+    repoHref: LINKS.webWalletRepo,
+  },
+] as const;
+---
+
+<section
+  id="syrius"
+  class:list={[
+    'bg-[var(--bg-subtle)] overflow-hidden',
+    isPage
+      ? 'pt-10 pb-20 md:pt-16 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
+  ]}
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Band 1: Clean 3-Second Hero -->
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Syrius Wallet" />}
+      <p class="text-ledger mb-4">Syrius Wallet</p>
+
+      {isPage ? (
+        <h1 class="heading-display">Your keys. Zero gas. One desktop wallet.</h1>
+      ) : (
+        <h2 class="heading-section">Your keys. Zero gas. One desktop wallet.</h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        Send ZNN and QSR feelessly, fuse Plasma, delegate to Pillars, or run an embedded full node
+        directly from macOS, Windows, or Linux.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a href="#syrius-downloads" class="btn-primary">
+          <span>Download Desktop ({stableTag})</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+        <a
+          href="https://syrius.zenon.foo/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary"
+        >
+          <span>Redesign Preview</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Band 2: Interactive Redesign Preview -->
+    <div class="mt-12 sm:mt-14 ambient-field">
+      <SyriusShowcase client:visible stableTag={stableTag} />
+    </div>
+
+    <!-- Band 3: Direct Desktop Downloads -->
+    <div id="syrius-downloads" class="mt-10 surface-card overflow-hidden scroll-mt-24">
+      <div class="p-5 sm:p-6 border-b border-[var(--border-subtle)] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-base font-semibold text-[var(--fg-primary)]">
+              Official Syrius Desktop
+            </h2>
+            <span class="chip chip-znn font-mono">{stableTag}</span>
+            {stable?.publishedAt && (
+              <span class="font-mono text-xs text-[var(--fg-muted)]">
+                {formatDate(stable.publishedAt)}
+              </span>
+            )}
+          </div>
+          <p class="mt-1 text-xs text-[var(--fg-secondary)]">
+            Current stable mainnet release (the <code class="font-mono text-[var(--fg-primary)]">-alphanet</code> tag is Network of Momentum’s historical mainnet version suffix). The preview above shows the unreleased UI redesign.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+          {stable?.assets.checksums && (
+            <a
+              href={stable.assets.checksums.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[34px] items-center font-mono text-[var(--fg-secondary)] hover:text-[var(--znn-ink)] transition-colors"
+            >
+              SHA256 Checksums ↗
+            </a>
+          )}
+          <a
+            href={stable?.htmlUrl ?? syriusRelease.releasesPageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[34px] items-center font-mono text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+          >
+            Release Notes ↗
+          </a>
+          {prerelease && (
+            <a
+              href={prerelease.htmlUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="chip chip-qsr !min-h-[32px] font-mono hover:brightness-110 transition-all"
+            >
+              Prerelease {prerelease.tagName} ↗
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+        {desktopDownloads.map((item) => (
+          <a
+            href={item.asset?.url ?? item.fallbackUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex items-center justify-between gap-4 p-5 sm:p-6 hover:bg-[var(--bg-elevated)]/70 transition-colors"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <span class="icon-well text-[var(--fg-primary)] group-hover:border-[var(--border-strong)] transition-colors">
+                {item.id === 'macos' ? (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z" />
+                    <path d="M10 2c1 .5 2 2 2 5" />
+                  </svg>
+                ) : item.id === 'windows' ? (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="8" height="8" rx="1" />
+                    <rect x="13" y="3" width="8" height="8" rx="1" />
+                    <rect x="3" y="13" width="8" height="8" rx="1" />
+                    <rect x="13" y="13" width="8" height="8" rx="1" />
+                  </svg>
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="4 17 10 11 4 5" />
+                    <line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                )}
+              </span>
+
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-base font-semibold text-[var(--fg-primary)]">{item.os}</span>
+                  <span class="font-metric text-xs text-[var(--fg-muted)]">
+                    {formatBytesMb(item.asset?.size)}
+                  </span>
+                </div>
+                <p class="text-xs text-[var(--fg-secondary)] truncate mt-0.5">{item.arch}</p>
+              </div>
+            </div>
+
+            <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--fg-secondary)] group-hover:border-[var(--zenon-green)] group-hover:text-[var(--znn-ink)] transition-colors">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </span>
+          </a>
+        ))}
+      </div>
+
+      <!-- Verify your download (SHA-256 checksum instructions) -->
+      <details class="group border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 sm:px-6 text-xs font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]/70 transition-colors select-none">
+          <span class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold">Verify your download (SHA-256)</span>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
+              macOS · Linux · Windows commands
+            </span>
+          </span>
+          <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)] shrink-0">
+            <span class="group-open:hidden">Show steps +</span>
+            <span class="hidden group-open:inline">Hide −</span>
+          </span>
+        </summary>
+        <div class="border-t border-[var(--border-subtle)] px-5 py-4 sm:px-6 space-y-3 text-xs text-[var(--fg-secondary)]">
+          <p class="leading-relaxed">
+            Before opening any installer, compute its SHA-256 digest locally and confirm an exact match
+            against{' '}
+            <a
+              href={stable?.assets.checksums?.url ?? syriusRelease.releasesPageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-mono font-medium text-[var(--znn-ink)] hover:underline underline-offset-4"
+            >
+              SHA256CHECKSUMS.txt ↗
+            </a>{' '}
+            published with official release <code class="font-mono text-[var(--fg-primary)]">{stableTag}</code>{' '}
+            on <code class="font-mono text-[var(--fg-primary)]">github.com/zenon-network/syrius</code>.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div class="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+              <p class="text-ledger mb-1.5">macOS (Terminal)</p>
+              <pre class="overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--fg-primary)]"><code>shasum -a 256 {stable?.assets.macos?.name ?? 'syrius-macos-universal.dmg'}</code></pre>
+            </div>
+            <div class="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+              <p class="text-ledger mb-1.5">Windows (PowerShell)</p>
+              <pre class="overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--fg-primary)]"><code>Get-FileHash {stable?.assets.windows?.name ?? 'syrius-windows-amd64.zip'} -Algorithm SHA256</code></pre>
+            </div>
+            <div class="rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+              <p class="text-ledger mb-1.5">Linux (Shell)</p>
+              <pre class="overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--fg-primary)]"><code>sha256sum {stable?.assets.linux?.name ?? 'syrius-linux-amd64.zip'}</code></pre>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-[var(--fg-muted)]">
+            Note: Upstream Syrius releases currently publish SHA-256 checksums without detached GPG signatures—always download directly from{' '}
+            <code class="font-mono text-[var(--fg-secondary)]">github.com/zenon-network/syrius</code>.
+          </p>
+        </div>
+      </details>
+    </div>
+
+    <!-- Band 4: Community Browser & Web Wallets -->
+    <div class="mt-10 border-t border-[var(--border-subtle)] pt-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <p class="text-ledger">Community Browser &amp; Web Wallets</p>
+          <p class="mt-1 text-xs text-[var(--fg-muted)]">
+            Independent open-source community builds alongside official Desktop (no official native mobile app yet).{' '}
+            <strong class="font-medium text-[var(--fg-secondary)]">Community-built &amp; unaudited</strong>—verify repositories and releases before managing significant funds.
+          </p>
+        </div>
+        <a
+          href={LINKS.syriusRepo}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono text-xs text-[var(--fg-muted)] hover:text-[var(--fg-primary)] transition-colors"
+        >
+          zenon-network/syrius ↗
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {communityWallets.map((w) => (
+          <article class="surface-card p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-semibold text-[var(--fg-primary)]">{w.name}</h3>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {w.version && (
+                    <span class:list={['chip font-mono', w.tone === 'qsr' ? 'chip-qsr' : 'chip-znn']}>
+                      {w.version}
+                    </span>
+                  )}
+                  <span class="chip chip-warning">Community · Unaudited</span>
+                </div>
+              </div>
+              <p class="mt-2 text-sm text-[var(--fg-secondary)] leading-relaxed">{w.summary}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)] text-xs">
+              <span class="font-mono text-[var(--fg-muted)]">{w.repoLabel}</span>
+              <div class="flex items-center gap-3">
+                <a
+                  href={w.releaseHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class:list={[
+                    'font-medium hover:underline underline-offset-4',
+                    w.tone === 'qsr' ? 'text-[var(--qsr-ink)]' : 'text-[var(--znn-ink)]',
+                  ]}
+                >
+                  {w.version ? `Release ${w.version} ↗` : 'Releases ↗'}
+                </a>
+                <a
+                  href={w.repoHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-mono text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                >
+                  GitHub ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  /* Scoped Syrius Redesign Preview theme tokens (independent of outer page theme) */
+  .syrius-preview-frame[data-preview-theme='dark'] {
+    --sp-bg: #1b1c1b;
+    --sp-card: #242624;
+    --sp-card-2: #2c2e2c;
+    --sp-card-3: #353735;
+    --sp-line: rgba(255, 255, 255, 0.08);
+    --sp-fg: #f1f4f1;
+    --sp-dim: #a5aaa5;
+    --sp-faint: #939a93;
+    --sp-znn-ink: #2ee672;
+    --sp-qsr-ink: #5b9dff;
+    --sp-warn-ink: #f0c954;
+    --sp-err-ink: #f40442;
+    --sp-znn-tint: color-mix(in srgb, var(--zenon-green) 14%, transparent);
+    --sp-qsr-tint: color-mix(in srgb, var(--zenon-blue) 16%, transparent);
+    --sp-warn-tint: color-mix(in srgb, var(--sp-warn-ink) 18%, transparent);
+    --sp-preview-pill-bg: color-mix(in srgb, var(--sp-warn-ink) 18%, var(--sp-bg));
+    --sp-preview-pill-border: color-mix(in srgb, var(--sp-warn-ink) 55%, transparent);
+    --sp-preview-pill-fg: #fde078;
+    --sp-toast-bg: color-mix(in srgb, var(--sp-card) 94%, transparent);
+    --sp-toast-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    --sp-hero-bg:
+      radial-gradient(closest-side at 22% 35%, color-mix(in srgb, var(--zenon-green) 24%, transparent), transparent),
+      radial-gradient(closest-side at 78% 65%, color-mix(in srgb, var(--zenon-blue) 28%, transparent), transparent),
+      radial-gradient(closest-side at 52% 95%, color-mix(in srgb, var(--zenon-pink) 14%, transparent), transparent),
+      var(--sp-card);
+    --sp-orb-bg: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zenon-pink) 88%, transparent) 0%,
+      color-mix(in srgb, var(--zenon-blue) 55%, transparent) 54%,
+      transparent 74%
+    );
+    --sp-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.78), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+  }
+
+  .syrius-preview-frame[data-preview-theme='light'] {
+    --sp-bg: #eaecea;
+    --sp-card: #f7f8f7;
+    --sp-card-2: #ffffff;
+    --sp-card-3: #eef0ee;
+    --sp-line: #d5d8d5;
+    --sp-fg: #141614;
+    --sp-dim: #4a4f4a;
+    --sp-faint: #595f59;
+    --sp-znn-ink: #15803d;
+    --sp-qsr-ink: #0058d6;
+    --sp-warn-ink: #8a5c00;
+    --sp-err-ink: #d40037;
+    --sp-znn-tint: color-mix(in srgb, var(--zenon-green) 14%, transparent);
+    --sp-qsr-tint: color-mix(in srgb, var(--zenon-blue) 14%, transparent);
+    --sp-warn-tint: color-mix(in srgb, var(--sp-warn-ink) 14%, transparent);
+    --sp-preview-pill-bg: color-mix(in srgb, var(--sp-warn-ink) 12%, var(--sp-card-2));
+    --sp-preview-pill-border: color-mix(in srgb, var(--sp-warn-ink) 45%, transparent);
+    --sp-preview-pill-fg: #6b4700;
+    --sp-toast-bg: color-mix(in srgb, var(--sp-card-2) 95%, transparent);
+    --sp-toast-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    --sp-hero-bg:
+      radial-gradient(closest-side at 22% 35%, color-mix(in srgb, var(--zenon-green) 16%, transparent), transparent),
+      radial-gradient(closest-side at 78% 65%, color-mix(in srgb, var(--zenon-blue) 16%, transparent), transparent),
+      var(--sp-card);
+    --sp-orb-bg: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--zenon-pink) 82%, transparent) 0%,
+      color-mix(in srgb, var(--zenon-blue) 50%, transparent) 54%,
+      transparent 74%
+    );
+    --sp-shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.2);
+  }
+</style>

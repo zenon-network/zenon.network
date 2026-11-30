@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InteroperabilitySection from '../components/sections/InteroperabilitySection.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Bitcoin & Zeno L2 | Zenon"
+  description="What if Bitcoin worked like feeless peer-to-peer cash? Explore how Zenon L1, Zeno L2, and Bitcoin interoperability fit together—and what is live today versus in R&D."
+>
+  <InteroperabilitySection isPage={true} />
+  <PagePager
+    prev={{
+      label: 'Architecture',
+      href: '/architecture/',
+      description: 'Proof-First overview & Dual-Ledger specification',
+    }}
+    next={{
+      label: 'Economy & Plasma',
+      href: '/economy/',
+      description: 'ZNN/QSR dual-coin model, Plasma calculator & participation',
+    }}
+  />
+</BaseLayout>

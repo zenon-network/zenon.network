@@ -1,0 +1,124 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../data/links';
+
+const quickRoutes = [
+  {
+    label: 'Home',
+    path: '/',
+    href: withBase('/'),
+    description: 'Live mainnet telemetry, overview & interactive sandbox',
+  },
+  {
+    label: 'Architecture',
+    path: '/architecture/',
+    href: withBase('/architecture/'),
+    description: 'Block-Lattice, Momentum Meta-DAG & Proof-First design',
+  },
+  {
+    label: 'BTC & Zeno',
+    path: '/btc-zeno/',
+    href: withBase('/btc-zeno/'),
+    description: 'Bitcoin interoperability, zBTC RFC & Zeno L2',
+  },
+  {
+    label: 'Economy',
+    path: '/economy/',
+    href: withBase('/economy/'),
+    description: 'Dual-coin ZNN / QSR tokenomics & Plasma calculator',
+  },
+  {
+    label: 'Syrius',
+    path: '/syrius/',
+    href: withBase('/syrius/'),
+    description: 'Desktop wallet preview, downloads & community wallets',
+  },
+  {
+    label: 'Roadmap',
+    path: '/roadmap/',
+    href: withBase('/roadmap/'),
+    description: 'Phase 1 milestones, sporks & protocol evolution',
+  },
+  {
+    label: 'Build',
+    path: '/build/',
+    href: withBase('/build/'),
+    description: 'Multi-language SDKs, JSON-RPC & Accelerator-Z grants',
+  },
+  {
+    label: 'Ecosystem',
+    path: '/ecosystem/',
+    href: withBase('/ecosystem/'),
+    description: 'Explorers, bridges, swaps, wallets & community tools',
+  },
+] as const;
+---
+
+<BaseLayout
+  title="404 — Page Not Found | Zenon"
+  description="The requested route could not be found on zenon.network. Jump directly to Architecture, Economy, Syrius, Roadmap, Build, or Ecosystem."
+  noindex={true}
+>
+  <section class="ambient-field relative overflow-hidden py-16 sm:py-24">
+    <div class="dot-matrix-bg pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div class="surface-card p-6 sm:p-10 lg:p-12">
+        <div class="flex flex-wrap items-center gap-2.5 mb-5">
+          <span class="chip chip-znn font-mono">HTTP 404</span>
+          <span class="text-ledger">Unanchored Route · Network of Momentum</span>
+        </div>
+
+        <h1 class="heading-display max-w-2xl">404 — Page not found</h1>
+
+        <p class="text-lead mt-4 max-w-2xl">
+          This URL doesn’t match any route on zenon.network. It may have moved during the
+          multi-page refresh, or the path may contain a typo.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a href={withBase('/')} class="btn-primary">Return Home</a>
+          <button
+            type="button"
+            id="not-found-quickjump"
+            class="btn-secondary"
+            aria-label="Open QuickJump command palette (Command or Control K)"
+          >
+            <span>Open QuickJump</span>
+            <kbd class="kbd-hint">⌘K</kbd>
+          </button>
+        </div>
+
+        <div class="mt-10 pt-8 border-t border-[var(--border-subtle)]">
+          <p class="text-ledger mb-4">Jump to Main Routes</p>
+          <nav aria-label="Main routes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {quickRoutes.map((route) => (
+              <a
+                href={route.href}
+                class="surface-card surface-card-interactive group flex min-h-[44px] flex-col justify-between gap-2 p-4 no-underline"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-[var(--fg-primary)] group-hover:text-[var(--znn-ink)] transition-colors">
+                    {route.label}
+                  </span>
+                  <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">
+                    {route.path}
+                  </span>
+                </div>
+                <p class="text-xs leading-relaxed text-[var(--fg-secondary)]">
+                  {route.description}
+                </p>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    document.getElementById('not-found-quickjump')?.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('zenon:open-quickjump'));
+    });
+  </script>
+</BaseLayout>

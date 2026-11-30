@@ -1,0 +1,496 @@
+---
+import { LINKS, withBase } from '../../data/links';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+
+const LIVE_DUAL_LEDGER = [
+  {
+    code: '01 · Block-Lattice',
+    title: 'Parallel Per-Account Chains',
+    status: 'Live Mainnet',
+    chipClass: 'chip-znn',
+    body: 'Every Zenon address maintains its own asynchronous chain, splitting transfers into separate Send and Receive blocks so users transact in parallel without a shared mempool queue.',
+  },
+  {
+    code: '02 · Momentum Meta-DAG',
+    title: '10-Second Canonical Ordering',
+    status: 'Live Mainnet',
+    chipClass: 'chip-znn',
+    body: 'Bonded ZNN Pillars anchor account-chain tips into lightweight Momentums every ~10 seconds, establishing global order across accounts without re-executing arbitrary smart contracts on L1.',
+  },
+  {
+    code: '03 · Plasma Resource Model',
+    title: 'Reversible QSR Fusion, $0 Gas',
+    status: 'Live Mainnet',
+    chipClass: 'chip-znn',
+    body: 'Lock refundable QSR to generate regenerating Plasma throughput—or fall back to lightweight client-side PoW—preventing spam with zero gas fees and zero coin burn.',
+  },
+] as const;
+
+const ARCHITECTURE_PILLARS = [
+  {
+    step: '01 · Consensus Orders',
+    title: 'Minimal, Feeless Canonical Ordering',
+    accent: 'text-[var(--znn-ink)]',
+    body: 'Layer 1 focuses on one job: ordering feeless Block-Lattice inputs into ~10-second Momentums. Fixing input order on L1 prevents executor MEV and preserves native force-inclusion without global VM re-execution.',
+  },
+  {
+    step: '02 · Executors Compute',
+    title: 'Runtime-Agnostic Off-Chain Domains',
+    accent: 'text-[var(--qsr-ink)]',
+    body: 'Smart-contract execution runs off Layer 1 in deterministic domains—starting with Zeno L2 WASM (devnet live; Phase 2 direct-to-ZK planned for mainnet) and leaving room for future EVM and Move runtimes without L1 validator bloat.',
+  },
+  {
+    step: '03 · Settlement Anchors',
+    title: 'Compact Roots & Bitcoin Genesis Lineage',
+    accent: 'text-[var(--teal-ink)]',
+    body: 'Instead of storing full application state on L1, the proof-first target anchors compact commitments (<= 15 KiB roots and aggregate custody bounds) atop a chain whose 2021 genesis permanently timestamps Bitcoin block #710,968.',
+  },
+] as const;
+
+const ROADMAP_PRIMITIVES = [
+  {
+    name: 'Dual-Ledger NoM + Plasma',
+    status: 'Live Mainnet',
+    chipClass: 'chip-znn',
+    dotClass: 'bg-[var(--zenon-green)]',
+    summary:
+      'Asynchronous Block-Lattice accounts, 10s Momentum Meta-DAG, refundable QSR Plasma, Pillars, Sentinels, and ZTS tokens running in production today.',
+  },
+  {
+    name: 'Momentum v3 StateRoot (~1–1.4 KB SMT)',
+    status: 'In Progress · Spork-Gated',
+    chipClass: 'chip-warning',
+    dotClass: 'bg-[var(--warning)]',
+    summary:
+      'Full-depth-256 SHA3-256 Sparse Merkle Tree state roots committed in Momentum headers so light clients can verify inclusion and non-inclusion proofs once activated by Pillar vote.',
+  },
+  {
+    name: 'Zeno L2 Phase 1 WASM + Verified Reads',
+    status: 'Devnet Live',
+    chipClass: 'chip-qsr',
+    dotClass: 'bg-[var(--zenon-blue)]',
+    summary:
+      'Deterministic off-chain WASM execution with local SMT verifyProofByPath reads running on devnet; mainnet deployment is gated on Phase 2 direct-to-ZK validity proofs.',
+  },
+  {
+    name: 'Phone / Edge Verifiers',
+    status: 'Horizon',
+    chipClass: '',
+    dotClass: 'bg-[var(--fg-muted)]',
+    summary:
+      'Zero-RPC-trust mobile and browser light clients checking compact StateRoot proofs, GALV lineage rules, and eventual ZK chain sync directly on device.',
+  },
+] as const;
+
+const QUADRANT_ROWS = [
+  {
+    dimension: 'Base-Layer Role',
+    execFirst: 'Every validator re-executes global VM state transitions',
+    bitcoin: 'PoW timestamp clock & minimal UTXO settlement',
+    zenon: 'Orders feeless inputs (live) & anchors compact roots (in progress)',
+  },
+  {
+    dimension: 'Transaction Cost',
+    execFirst: 'Variable gas auctions & fee volatility',
+    bitcoin: 'sat/vB blockspace fee market',
+    zenon: '$0 gas via refundable QSR Plasma or client PoW (live)',
+  },
+  {
+    dimension: 'Edge Verification',
+    execFirst: 'Most wallets trust centralized RPC gateways',
+    bitcoin: '~80 B PoW headers + SPV Merkle proofs',
+    zenon: 'Target: ~1–1.4 KB SHA3-256 SMT proofs + compact headers (spork-gated / horizon)',
+  },
+  {
+    dimension: 'Execution Scaling',
+    execFirst: 'Contends for shared single-VM L1 state',
+    bitcoin: 'Off-chain payment channels & external layers',
+    zenon: 'Off-chain domains: Zeno WASM devnet → Phase 2 ZK (future EVM / Move)',
+  },
+  {
+    dimension: 'Genesis & Lineage',
+    execFirst: 'Self-referential validator genesis state',
+    bitcoin: 'Proof-of-Work chain anchored from Block #0',
+    zenon: 'Genesis timestamped at BTC #710,968 (live) · GALV draft spec',
+  },
+] as const;
+
+const REFERENCE_LINKS = [
+  {
+    label: 'zenon-developer-commons',
+    tag: 'Primary Specs',
+    href: LINKS.developerCommons,
+  },
+  {
+    label: 'The Empty Quadrant',
+    tag: 'Essay',
+    href: 'https://github.com/TminusZ/zenon-developer-commons/blob/main/essays/THE_EMPTY_QUADRANT.md',
+  },
+  {
+    label: 'Merkle State Guide',
+    tag: 'SHA3-256 SMT',
+    href: 'https://github.com/TminusZ/zenon-developer-commons/blob/main/Project%20Zeno/merkle-state/MERKLE_STATE_GUIDE.md',
+  },
+  {
+    label: 'GALV Spec Draft',
+    tag: 'BTC #710,968',
+    href: 'https://github.com/TminusZ/zenon-developer-commons/blob/main/docs/specs/GALV_spec_draft.md',
+  },
+  {
+    label: 'Loupe Visualizer',
+    tag: 'loupe.zenon.network',
+    href: LINKS.loupe,
+  },
+] as const;
+---
+
+<section
+  id="proof-first"
+  aria-labelledby="proof-first-heading"
+  class:list={[
+    'bg-[var(--bg-canvas)]',
+    isPage
+      ? 'pt-10 pb-20 md:pt-14 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
+  ]}
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <!-- Section / Page Header -->
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+      <div class="max-w-4xl">
+        {isPage && <PageBreadcrumb current="Architecture" />}
+        <p class="text-ledger mb-3">
+          Proof-First Architecture · Dual-Ledger Specification
+        </p>
+        {isPage ? (
+          <h1 id="proof-first-heading" class="heading-display max-w-[22ch]">
+            Consensus orders. Executors compute. Settlement anchors.
+          </h1>
+        ) : (
+          <h2 id="proof-first-heading" class="heading-section">
+            Consensus orders. Executors compute. Settlement anchors.
+          </h2>
+        )}
+        <p class="text-lead mt-4 max-w-[66ch]">
+          Today, Zenon runs a live feeless Dual-Ledger that separates parallel Block-Lattice account
+          chains from 10-second Momentum ordering. On top of that foundation, the protocol is
+          migrating toward a{' '}
+          <span class="text-[var(--fg-primary)] font-medium">verification-first Layer-1</span> where
+          off-chain domains handle heavy computation and light clients can check compact proofs
+          locally.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <a
+          href={withBase('/#architecture')}
+          class="btn-primary btn-primary-sm"
+        >
+          <span>Try Dual-Ledger Lab</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a
+          href={withBase('/btc-zeno/')}
+          class="btn-secondary btn-secondary-sm"
+        >
+          <span>BTC &amp; Zeno L2</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Today's Live Dual-Ledger Foundation -->
+    <div class="mt-10 sm:mt-12">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <p class="text-ledger !text-[var(--znn-ink)]">Live Mainnet Foundation</p>
+          <h2 class="mt-1 text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
+            How Zenon’s Dual-Ledger decouples account state from global ordering
+          </h2>
+        </div>
+        <span class="chip chip-znn">Running on Mainnet Today</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        {LIVE_DUAL_LEDGER.map((item) => (
+          <article class="surface-card p-6 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-ledger">{item.code}</span>
+                <span class={`chip ${item.chipClass}`}>{item.status}</span>
+              </div>
+              <h3 class="heading-card">{item.title}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
+                {item.body}
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+
+    <!-- Governing Invariant: 3 Architectural Separation Cards -->
+    <div class="mt-12">
+      <div class="max-w-3xl mb-4">
+        <p class="text-ledger !text-[var(--qsr-ink)]">Governing Invariant</p>
+        <h2 class="mt-1 text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
+          Why Zenon separates ordering, execution, and settlement
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        {ARCHITECTURE_PILLARS.map((pillar) => (
+          <article class="surface-card p-6 flex flex-col justify-between">
+            <div>
+              <p class={`text-ledger mb-2 ${pillar.accent}`}>{pillar.step}</p>
+              <h3 class="heading-card">{pillar.title}</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+                {pillar.body}
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+
+    <!-- Honest Status-Tagged Architecture Primitives (aligned with /roadmap/) -->
+    <div class="mt-12 surface-card overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 px-5 py-4 sm:px-6">
+        <div>
+          <p class="text-ledger">Implementation Honesty · Aligned with /roadmap/</p>
+          <h2 class="mt-0.5 text-base sm:text-lg font-semibold text-[var(--fg-primary)]">
+            What is live today vs. in progress, devnet, and horizon
+          </h2>
+        </div>
+        <a
+          href={withBase('/roadmap/')}
+          class="font-mono text-xs text-[var(--qsr-ink)] hover:underline underline-offset-4 shrink-0"
+        >
+          Full 4-track roadmap →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:grid-rows-2">
+        {ROADMAP_PRIMITIVES.map((prim, idx) => (
+          <div
+            class:list={[
+              'p-5 sm:p-6 flex flex-col justify-between gap-2.5',
+              idx < 2 ? 'md:border-b md:border-[var(--border-subtle)]' : '',
+              idx % 2 === 0 ? 'md:border-r md:border-[var(--border-subtle)]' : '',
+            ]}
+          >
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <h3 class="text-[0.9375rem] font-semibold tracking-[-0.01em] text-[var(--fg-primary)] flex items-center gap-2">
+                <span class={`inline-block h-2 w-2 rounded-full shrink-0 ${prim.dotClass}`} aria-hidden="true" />
+                <span>{prim.name}</span>
+              </h3>
+              <span class={`chip ${prim.chipClass}`}>{prim.status}</span>
+            </div>
+            <p class="text-sm leading-relaxed text-[var(--fg-secondary)]">
+              {prim.summary}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- The Empty Quadrant Comparison Table -->
+    <div class="mt-8 surface-card overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 px-5 py-4 sm:px-6">
+        <div>
+          <p class="text-ledger">Architectural Positioning</p>
+          <h2 class="mt-0.5 text-base sm:text-lg font-semibold text-[var(--fg-primary)]">
+            The Empty Quadrant: Execution-First vs. Bitcoin vs. Zenon Verification-First
+          </h2>
+        </div>
+        <a
+          href="https://github.com/TminusZ/zenon-developer-commons/blob/main/essays/THE_EMPTY_QUADRANT.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono text-xs text-[var(--qsr-ink)] hover:underline underline-offset-4 shrink-0"
+        >
+          THE_EMPTY_QUADRANT.md ↗
+        </a>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="data-table min-w-[680px]">
+          <thead>
+            <tr>
+              <th class="w-[18%]">Dimension</th>
+              <th class="w-[26%]">Execution-First L1s</th>
+              <th class="w-[26%]">Bitcoin (Settlement)</th>
+              <th class="w-[30%] !text-[var(--znn-ink)]">Zenon (Verification-First)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {QUADRANT_ROWS.map((row) => (
+              <tr>
+                <td class="font-medium text-[var(--fg-primary)] whitespace-nowrap">
+                  {row.dimension}
+                </td>
+                <td class="text-[var(--fg-secondary)]">{row.execFirst}</td>
+                <td class="text-[var(--fg-secondary)]">{row.bitcoin}</td>
+                <td class="font-medium text-[var(--fg-primary)] bg-[var(--zenon-green)]/[0.04]">
+                  {row.zenon}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Technical Deep-Dive Pair: SMT Proofs + BTC Genesis Timestamp & GALV Draft -->
+    <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- ~1–1.4 KB SHA3-256 SMT Proofs -->
+      <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-ledger !text-[var(--qsr-ink)]">Edge Verification Target</span>
+            <span class="chip chip-qsr font-mono">Spork-Gated · Zeno Devnet Live</span>
+          </div>
+          <h3 class="heading-card mt-3">~1–1.4 KB SHA3-256 Sparse Merkle Proofs</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Momentum v3 <code class="text-xs text-[var(--fg-primary)]">StateRoot</code> (in
+            progress, spork-gated on L1) and Zeno L2 (devnet live) share one full-depth-256
+            SHA3-256 Sparse Merkle Tree (<code class="text-xs text-[var(--fg-primary)]">common/trie</code>).
+            Once active, browsers and future phone light clients can run zero-DB{' '}
+            <code class="text-xs text-[var(--fg-primary)]">verifyProofByPath</code> checks locally
+            against signed headers—proving account inclusion and non-inclusion without trusting
+            remote RPCs.
+          </p>
+        </div>
+
+        <div class="pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--fg-muted)]">
+          <span>SHA3-256 SMT · ~1–1.4 KB target proof size</span>
+          <a
+            href="https://github.com/TminusZ/zenon-developer-commons/blob/main/docs/notes/browser-light-client-architecture.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--qsr-ink)] hover:underline underline-offset-4"
+          >
+            Light Client Architecture ↗
+          </a>
+        </div>
+      </article>
+
+      <!-- BTC #710,968 Genesis Timestamp & GALV Draft -->
+      <article class="surface-card surface-card-interactive p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-ledger arch-btc-label">Genesis Timestamp &amp; GALV Spec</span>
+            <span class="chip arch-btc-chip font-mono">BTC #710,968 Live · GALV Draft</span>
+          </div>
+          <h3 class="heading-card mt-3">Bitcoin Block #710,968 Genesis Timestamp</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Embedding Bitcoin block{' '}
+            <span class="font-metric text-[var(--fg-primary)]">#710,968</span> inside Zenon’s 2021
+            mainnet Genesis Momentum permanently timestamps Zenon’s launch in Bitcoin’s
+            Proof-of-Work chain. Building on that live genesis timestamp, the draft GALV
+            specification explores lineage verification protocols alongside compact Momentum headers
+            and future ZK chain sync.
+          </p>
+        </div>
+
+        <div class="pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--fg-muted)]">
+          <span>Genesis Timestamp · BTC #710,968</span>
+          <a
+            href="https://github.com/TminusZ/zenon-developer-commons/blob/main/docs/specs/GALV_spec_draft.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="arch-btc-link hover:underline underline-offset-4"
+          >
+            GALV Spec Draft ↗
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <!-- Interactive Dual-Ledger Lab Callout Card -->
+    <div class="mt-8 rounded-[var(--radius-lg)] border border-[var(--border-accent)] bg-[var(--bg-surface)] p-6 sm:p-7 shadow-[var(--shadow-sm)]">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="max-w-3xl">
+          <p class="text-ledger !text-[var(--znn-ink)]">Hands-On Visualizer · Live Mainnet &amp; Lab</p>
+          <h2 class="heading-card mt-1.5">Try the Live Dual-Ledger Lab</h2>
+          <p class="mt-2 text-sm sm:text-[0.9375rem] leading-relaxed text-[var(--fg-secondary)]">
+            Watch asynchronous Send/Receive account blocks, fuse QSR into Plasma, and switch
+            between an interactive simulation and live mainnet Momentums directly on the home page—or
+            explore the original community visualizer and protocol specs below.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a
+            href={withBase('/#architecture')}
+            class="btn-primary btn-primary-sm"
+          >
+            <span>Open Dual-Ledger Lab</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            href={withBase('/btc-zeno/')}
+            class="btn-secondary btn-secondary-sm"
+          >
+            <span>BTC &amp; Zeno L2</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary Specs & Visualizer Reference Strip -->
+    <div class="mt-8 border-t border-[var(--border-subtle)] pt-6">
+      <p class="text-ledger mb-3">Primary Specs &amp; Architecture Visualizers</p>
+      <div class="flex flex-wrap gap-2">
+        {REFERENCE_LINKS.map((ref) => (
+          <a
+            href={ref.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--fg-primary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
+          >
+            <span>{ref.label}</span>
+            <span class="font-mono text-[0.6875rem] text-[var(--fg-muted)]">{ref.tag}</span>
+            <span aria-hidden="true" class="text-[var(--fg-muted)]">↗</span>
+          </a>
+        ))}
+        <a
+          href={LINKS.whitepaperLocal}
+          class="inline-flex items-center gap-2 rounded-full border border-[var(--border-accent)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--znn-ink)] hover:brightness-110 transition"
+        >
+          <span>Whitepaper (PDF)</span>
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  #proof-first {
+    --arch-btc-bg: rgba(247, 147, 26, 0.13);
+    --arch-btc-ink: #ffab40;
+  }
+
+  :global([data-theme='light']) #proof-first {
+    --arch-btc-bg: rgba(184, 92, 0, 0.11);
+    --arch-btc-ink: #9a4a00;
+  }
+
+  .arch-btc-chip {
+    background: var(--arch-btc-bg);
+    color: var(--arch-btc-ink);
+  }
+
+  .arch-btc-label,
+  .arch-btc-link {
+    color: var(--arch-btc-ink);
+  }
+</style>

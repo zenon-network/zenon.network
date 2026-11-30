@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SyriusSection from '../components/sections/SyriusSection.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Syrius Wallet — Self-Custodial Desktop, Extension & Web | Zenon"
+  description="Explore the interactive Syrius Wallet desktop preview, download verified macOS, Windows, and Linux releases with SHA-256 checksums, and access community web and browser extension wallets."
+>
+  <SyriusSection isPage={true} />
+  <PagePager
+    prev={{
+      label: 'Economy & Plasma',
+      href: '/economy/',
+      description: 'Dual-coin ZNN/QSR, Plasma simulator & participation',
+    }}
+    next={{
+      label: 'Community Roadmap',
+      href: '/roadmap/',
+      description: 'Phase 1 milestones, spork status & Proof-First evolution',
+    }}
+  />
+</BaseLayout>

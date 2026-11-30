@@ -1,0 +1,485 @@
+---
+import { LINKS, RPC_ENDPOINTS } from '../../data/links';
+import { SDK_SNIPPETS } from '../../data/sdk-snippets';
+import AzGlyph from '../../assets/brand/glyphs/az.svg';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+
+const ZENO_CONTRACT_SNIPPET = `#![no_std]
+use zeno_contract::prelude::*;
+
+#[contract]
+mod counter {
+    #[storage(0x01)]
+    const COUNT: Item<u64> = Item::new();
+
+    #[method(returns(count))]
+    pub fn increment(ctx: &mut Ctx) -> Result<u64, CounterError> {
+        let next = COUNT.may_load(ctx).unwrap_or(0)
+            .checked_add(1).ok_or(CounterError::Overflow)?;
+        COUNT.save(ctx, &next);
+        Ok(next)
+    }
+}`;
+
+const ZENO_DEVNET_CMD =
+  'git clone https://github.com/Zeno-L2/zeno-devnet && cd zeno-devnet && scripts/devnet.sh up';
+
+const CORE_DOCS = [
+  { title: 'RPC API Reference (zenon.org)', href: LINKS.rpcDocs, external: true },
+  { title: 'go-zenon RPC Source', href: LINKS.goZenonRpcApi, external: true },
+  { title: 'Node Deployer TUI (HyperCore)', href: LINKS.nodeDeployerRepo, external: true },
+  { title: 'go-zenon Build from Source', href: LINKS.goZenonBuild, external: true },
+  { title: 'Zenon Developer Commons', href: LINKS.developerCommons, external: true },
+  { title: 'Zeno L2 Specs', href: 'https://github.com/Zeno-L2/zeno-docs', external: true },
+  { title: 'Zenon Whitepaper (PDF)', href: LINKS.whitepaperLocal, external: false },
+  { title: 'HyperCore Developer Forum', href: LINKS.forumDev, external: true },
+] as const;
+---
+
+<section
+  id="developers"
+  class:list={[
+    'bg-[var(--bg-canvas)]',
+    isPage
+      ? 'pt-10 pb-16 md:pt-16 sm:pb-20'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
+  ]}
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Band 1: Clean 3-Second Hero -->
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Build & GitHub Pulse" />}
+      <p class="text-ledger mb-4">Build on Zenon</p>
+
+      {isPage ? (
+        <h1 class="heading-display">Build feeless apps. Zero API keys.</h1>
+      ) : (
+        <h2 class="heading-section">Build feeless apps. Zero API keys.</h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        Query live mainnet RPC in five languages, build Rust WASM contracts on Zeno L2, or apply
+        for on-chain Accelerator-Z grants.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        {isPage && (
+          <a href="#github" class="btn-secondary">
+            <span>Live GitHub Activity</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        )}
+        <a
+          href={LINKS.developerCommons}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary"
+        >
+          <span>Developer Commons</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          href={LINKS.goZenon}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary"
+        >
+          <span>go-zenon Source</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Band 2: Compact 1-Click Public Mainnet RPC Bar -->
+    <div class="mt-10 surface-card p-4 sm:p-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
+          <div class="min-w-0">
+            <span class="text-ledger flex items-center gap-1.5">
+              <span class="pulse-dot !h-1.5 !w-1.5" aria-hidden="true"></span>
+              Public Mainnet WSS
+            </span>
+            <code class="block truncate text-xs text-[var(--fg-primary)] mt-0.5">
+              {RPC_ENDPOINTS.primaryWss}
+            </code>
+          </div>
+          <button
+            type="button"
+            data-copy-text={RPC_ENDPOINTS.primaryWss}
+            class="dev-copy-btn shrink-0 inline-flex min-h-[36px] items-center rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 font-mono text-xs text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+            aria-label={`Copy ${RPC_ENDPOINTS.primaryWss}`}
+          >
+            <span data-copy-label>Copy</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
+          <div class="min-w-0">
+            <span class="text-ledger block">Public Mainnet HTTPS</span>
+            <code class="block truncate text-xs text-[var(--fg-primary)] mt-0.5">
+              {RPC_ENDPOINTS.primaryHttp}
+            </code>
+          </div>
+          <button
+            type="button"
+            data-copy-text={RPC_ENDPOINTS.primaryHttp}
+            class="dev-copy-btn shrink-0 inline-flex min-h-[36px] items-center rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 font-mono text-xs text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+            aria-label={`Copy ${RPC_ENDPOINTS.primaryHttp}`}
+          >
+            <span data-copy-label>Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3 pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[var(--fg-muted)]">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.6875rem]">
+          <span class="text-[var(--fg-secondary)]">Community Failover RPCs:</span>
+          <span>{RPC_ENDPOINTS.wss[1].url}</span>
+          <span aria-hidden="true">·</span>
+          <span>{RPC_ENDPOINTS.http[1].url}</span>
+          <span aria-hidden="true">·</span>
+          <span>{RPC_ENDPOINTS.http[2].url}</span>
+        </div>
+        <a
+          href={LINKS.rpcDocs}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono text-xs text-[var(--qsr-ink)] hover:underline underline-offset-4 shrink-0"
+        >
+          RPC API Reference ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Band 3: Single Spacious Quickstart Workspace (5 L1 SDKs + Zeno L2 WASM) -->
+    <div class="mt-6 surface-card overflow-hidden">
+      <div class="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3.5 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="text-ledger">Quickstart</p>
+          <h2 class="mt-0.5 text-base font-semibold text-[var(--fg-primary)]">
+            Connect to Mainnet or Zeno L2
+          </h2>
+        </div>
+
+        <div
+          class="seg overflow-x-auto max-w-full"
+          role="tablist"
+          aria-label="SDK language or Zeno L2"
+          data-sdk-tablist
+        >
+          {SDK_SNIPPETS.map((snippet, index) => (
+            <button
+              type="button"
+              role="tab"
+              id={`sdk-tab-${snippet.id}`}
+              aria-selected={index === 0 ? 'true' : 'false'}
+              aria-controls={`sdk-panel-${snippet.id}`}
+              tabindex={index === 0 ? 0 : '-1'}
+              data-sdk-tab={snippet.id}
+              class="seg-btn !min-h-[36px] sm:!min-h-[32px] !px-3.5"
+            >
+              {snippet.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            role="tab"
+            id="sdk-tab-zeno-l2"
+            aria-selected="false"
+            aria-controls="sdk-panel-zeno-l2"
+            tabindex="-1"
+            data-sdk-tab="zeno-l2"
+            class="seg-btn !min-h-[36px] sm:!min-h-[32px] !px-3.5"
+          >
+            Zeno L2 (WASM)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6">
+        {SDK_SNIPPETS.map((snippet, index) => (
+          <div
+            id={`sdk-panel-${snippet.id}`}
+            role="tabpanel"
+            aria-labelledby={`sdk-tab-${snippet.id}`}
+            data-sdk-panel={snippet.id}
+            class={index === 0 ? 'space-y-4' : 'hidden space-y-4'}
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono text-xs text-[var(--znn-ink)] select-none">$</span>
+                <code class="truncate text-xs text-[var(--fg-primary)]">{snippet.installCmd}</code>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class:list={['chip', snippet.origin === 'Official' ? 'chip-znn' : 'chip-qsr']}>
+                  {snippet.badge}
+                </span>
+                <button
+                  type="button"
+                  data-copy-text={snippet.installCmd}
+                  class="dev-copy-btn inline-flex min-h-[34px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 font-mono text-xs text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                  aria-label={`Copy install command for ${snippet.label}`}
+                >
+                  <span data-copy-label>Copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] overflow-hidden">
+              <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-4 py-2">
+                <span class="font-mono text-xs text-[var(--fg-muted)]">{snippet.filename}</span>
+                <button
+                  type="button"
+                  data-copy-text={snippet.code}
+                  class="dev-copy-btn inline-flex min-h-[34px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 font-mono text-xs text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                  aria-label={`Copy ${snippet.label} code example`}
+                >
+                  <span data-copy-label>Copy</span>
+                </button>
+              </div>
+              <pre class="overflow-x-auto p-4 text-[0.8125rem] leading-[1.6] text-[var(--fg-primary)]"><code>{snippet.code}</code></pre>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <a
+                href={snippet.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono text-[var(--znn-ink)] hover:underline underline-offset-4"
+              >
+                {snippet.repoName} ↗
+              </a>
+              <span class="text-[var(--fg-muted)]">
+                {snippet.origin === 'Official'
+                  ? 'Maintained under github.com/zenon-network'
+                  : 'Community-maintained open-source SDK'}
+              </span>
+            </div>
+          </div>
+        ))}
+
+        <!-- Zeno L2 WASM Tab Panel -->
+        <div
+          id="sdk-panel-zeno-l2"
+          role="tabpanel"
+          aria-labelledby="sdk-tab-zeno-l2"
+          data-sdk-panel="zeno-l2"
+          class="hidden space-y-4"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono text-xs text-[var(--qsr-ink)] select-none">$</span>
+              <code class="truncate text-xs text-[var(--fg-primary)]">{ZENO_DEVNET_CMD}</code>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="chip chip-qsr">Devnet Live</span>
+              <button
+                type="button"
+                data-copy-text={ZENO_DEVNET_CMD}
+                class="dev-copy-btn inline-flex min-h-[34px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 font-mono text-xs text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                aria-label="Copy Zeno L2 devnet boot command"
+              >
+                <span data-copy-label>Copy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)] overflow-hidden">
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-4 py-2">
+              <span class="font-mono text-xs text-[var(--fg-muted)]">
+                zeno-contract-sdk-rs · counter/src/lib.rs
+              </span>
+              <button
+                type="button"
+                data-copy-text={ZENO_CONTRACT_SNIPPET}
+                class="dev-copy-btn inline-flex min-h-[34px] items-center rounded-[var(--radius-xs)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 font-mono text-xs text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                aria-label="Copy Zeno L2 Rust contract example"
+              >
+                <span data-copy-label>Copy</span>
+              </button>
+            </div>
+            <pre class="overflow-x-auto p-4 text-[0.8125rem] leading-[1.6] text-[var(--fg-primary)]"><code>{ZENO_CONTRACT_SNIPPET}</code></pre>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-[var(--fg-secondary)]">
+              Local WASM contracts with client-side SMT proof verification (<code class="text-[var(--fg-primary)]">verifyProofByPath</code>).
+            </span>
+            <div class="flex flex-wrap items-center gap-3 font-mono">
+              <a href={LINKS.zenoL2Org} target="_blank" rel="noopener noreferrer" class="text-[var(--qsr-ink)] hover:underline">Zeno-L2 ↗</a>
+              <a href="https://github.com/Zeno-L2/zeno-devnet" target="_blank" rel="noopener noreferrer" class="text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]">zeno-devnet ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Additional Community SDKs & CLI Footer (rendered once, outside tabs) -->
+        <div class="mt-4 pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+          <span>Additional community SDKs &amp; CLI:</span>
+          <div class="flex flex-wrap items-center gap-3 font-mono">
+            <a href={LINKS.sdks.python} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Python ↗</a>
+            <a href={LINKS.sdks.java} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Java ↗</a>
+            <a href={LINKS.sdks.kotlin} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">Kotlin ↗</a>
+            <a href={LINKS.nomctlRepo} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--fg-primary)]">nomctl CLI ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Band 4: Grants + Core Specs (Compact 2-Column Bento) -->
+    <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <article class="lg:col-span-6 surface-card p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="icon-well text-[var(--znn-ink)]" aria-hidden="true">
+                <AzGlyph class="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p class="text-ledger">On-Chain Grants</p>
+                <h3 class="heading-card">Accelerator-Z</h3>
+              </div>
+            </div>
+            <span class="chip chip-znn">Zero VC Gatekeepers</span>
+          </div>
+
+          <p class="mt-3.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Submit open-source milestones and receive protocol-funded{' '}
+            <span class="font-mono text-[var(--znn-ink)]">ZNN</span> and{' '}
+            <span class="font-mono text-[var(--qsr-ink)]">QSR</span> directly from the on-chain
+            treasury via Pillar votes.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-3.5 border-t border-[var(--border-subtle)]">
+          <a
+            href={LINKS.fundingProcess}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary btn-primary-sm"
+          >
+            Apply for Funding ↗
+          </a>
+          <a
+            href="https://az.zenon.foo/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary btn-secondary-sm"
+          >
+            View Proposals ↗
+          </a>
+        </div>
+      </article>
+
+      <article class="lg:col-span-6 surface-card p-6 flex flex-col justify-between">
+        <div>
+          <p class="text-ledger">Essential References</p>
+          <h3 class="heading-card mt-0.5">Specs, Papers &amp; Node Docs</h3>
+
+          <ul class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-4 divide-y sm:divide-y-0 border-t border-[var(--border-subtle)] pt-2">
+            {CORE_DOCS.map((doc) => (
+              <li>
+                <a
+                  href={doc.href}
+                  target={doc.external ? '_blank' : undefined}
+                  rel={doc.external ? 'noopener noreferrer' : undefined}
+                  class="group flex min-h-[40px] items-center justify-between gap-2 py-2 text-sm text-[var(--fg-primary)] hover:text-[var(--info)] transition-colors"
+                >
+                  <span class="truncate">{doc.title}</span>
+                  <span aria-hidden="true" class="font-mono text-xs text-[var(--fg-muted)] group-hover:text-[var(--info)] shrink-0">
+                    {doc.external ? '↗' : '↓'}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    const section = document.getElementById('developers');
+    if (section) {
+      const tablist = section.querySelector('[data-sdk-tablist]');
+      const tabs = tablist
+        ? Array.from(tablist.querySelectorAll<HTMLButtonElement>('[data-sdk-tab]'))
+        : [];
+      const panels = Array.from(section.querySelectorAll<HTMLElement>('[data-sdk-panel]'));
+
+      function activateTab(langId: string, moveFocus: boolean) {
+        tabs.forEach((tab) => {
+          const isSelected = tab.dataset.sdkTab === langId;
+          tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+          if (isSelected && moveFocus) tab.focus();
+        });
+
+        panels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.dataset.sdkPanel !== langId);
+        });
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => {
+          const id = tab.dataset.sdkTab;
+          if (id) activateTab(id, false);
+        });
+
+        tab.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            const next = tabs[(index + 1) % tabs.length].dataset.sdkTab;
+            if (next) activateTab(next, true);
+          } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const prev = tabs[(index - 1 + tabs.length) % tabs.length].dataset.sdkTab;
+            if (prev) activateTab(prev, true);
+          } else if (event.key === 'Home') {
+            event.preventDefault();
+            const first = tabs[0]?.dataset.sdkTab;
+            if (first) activateTab(first, true);
+          } else if (event.key === 'End') {
+            event.preventDefault();
+            const last = tabs[tabs.length - 1]?.dataset.sdkTab;
+            if (last) activateTab(last, true);
+          }
+        });
+      });
+
+      section.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((btn) => {
+        let resetTimer: number | null = null;
+        btn.addEventListener('click', () => {
+          const text = btn.dataset.copyText || '';
+          const labelEl = btn.querySelector<HTMLElement>('[data-copy-label]');
+
+          const markCopied = () => {
+            if (labelEl) labelEl.textContent = 'Copied';
+            btn.classList.add('is-copied');
+            if (resetTimer !== null) window.clearTimeout(resetTimer);
+            resetTimer = window.setTimeout(() => {
+              if (labelEl) labelEl.textContent = 'Copy';
+              btn.classList.remove('is-copied');
+            }, 1800);
+          };
+
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied).catch(() => {});
+          }
+        });
+      });
+    }
+  </script>
+</section>
+
+<style>
+  .dev-copy-btn.is-copied {
+    border-color: var(--border-accent);
+    color: var(--znn-ink);
+  }
+</style>

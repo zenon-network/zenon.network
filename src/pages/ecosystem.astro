@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EcosystemSection from '../components/sections/EcosystemSection.astro';
+import CommunityStrip from '../components/sections/CommunityStrip.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Ecosystem Directory — Curated Zenon Projects & Tools | Zenon"
+  description="Browse curated, link-checked Zenon wallets, explorers, trustless BTC/ZNN atomic swaps, multichain bridges, Zeno L2 engineering, and open community hubs."
+>
+  <EcosystemSection isPage={true} />
+  <CommunityStrip tone="subtle" />
+  <PagePager
+    prev={{
+      label: 'Build & GitHub Pulse',
+      href: '/build/',
+      description: 'Multi-language SDKs, Zeno L2 Rust & live velocity',
+    }}
+    next={{
+      label: 'Home',
+      href: '/',
+      description: 'Live mainnet telemetry & Dual-Ledger sandbox',
+    }}
+  />
+</BaseLayout>

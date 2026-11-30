@@ -1,0 +1,324 @@
+---
+import NetworkTelemetry from '../islands/NetworkTelemetry';
+import { LINKS, withBase } from '../../data/links';
+
+// Lightweight Syrius-inspired dot-matrix world map (56 x 22 grid)
+// '#' = continental dot, 'P' = softly pulsing Pillar node highlight, '.' = ocean
+const WORLD_GRID = [
+  '...............###......................................',
+  '.............######.......................###...........',
+  '....#####..#########.......##........############.......',
+  '..##################.....#####...#####################..',
+  '.######P#############...####P#########################..',
+  '..##################...###############################..',
+  '...################....############P#################...',
+  '....##############......##########..################....',
+  '.....############.......#########....#############......',
+  '......########..........########......##########........',
+  '........####...........##########.......#######.........',
+  '..........##...........###########........####..........',
+  '..........####.........####P######.........##.##........',
+  '.........######.........#########...........####........',
+  '.........#######........########.............#..........',
+  '..........######.........#######..............####......',
+  '..........#####...........#####..............#######....',
+  '..........####............####..............########....',
+  '..........###................................###P##.....',
+  '..........##........................................##..',
+  '..........#..........................................P..',
+] as const;
+
+interface MapDot {
+  x: number;
+  y: number;
+  isPillar: boolean;
+  delay: number;
+}
+
+const MAP_DOTS: MapDot[] = [];
+let pillarIndex = 0;
+
+WORLD_GRID.forEach((row, rowIdx) => {
+  for (let colIdx = 0; colIdx < row.length; colIdx += 1) {
+    const ch = row[colIdx];
+    if (ch === '#' || ch === 'P') {
+      const isPillar = ch === 'P';
+      MAP_DOTS.push({
+        x: 24 + colIdx * 20,
+        y: 28 + rowIdx * 20,
+        isPillar,
+        delay: isPillar ? (pillarIndex++ * 0.55) % 3.2 : 0,
+      });
+    }
+  }
+});
+
+const HERO_PILLS = [
+  {
+    label: '$0 Gas via Plasma · Live',
+    variant: 'chip-znn',
+    icon: 'zap',
+  },
+  {
+    label: 'Proof-First Migration · In Progress',
+    variant: 'chip-qsr',
+    icon: 'shield',
+  },
+  {
+    label: 'BTC Genesis #710,968',
+    variant: 'hero-chip-btc',
+    icon: 'anchor',
+  },
+  {
+    label: 'Fair Launch · Zero VC',
+    variant: '',
+    icon: 'scale',
+  },
+] as const;
+---
+
+<section
+  id="hero"
+  class="ambient-field relative overflow-hidden pt-16 pb-14 sm:pt-24 sm:pb-20 lg:pt-28 lg:pb-24"
+>
+  <!-- Subtle architectural dot-matrix backdrop -->
+  <div class="dot-matrix-bg pointer-events-none absolute inset-0 z-0" aria-hidden="true"></div>
+
+  <!-- Syrius-inspired decorative dot-matrix world map with softly pulsing Pillar nodes -->
+  <div
+    class="hero-world-map pointer-events-none absolute inset-x-0 top-1/2 -translate-y-[54%] z-0 flex justify-center overflow-hidden"
+    aria-hidden="true"
+  >
+    <svg
+      viewBox="0 0 1160 460"
+      class="w-full max-w-[1160px] h-auto opacity-85 select-none"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <radialGradient id="hero-map-fade" cx="50%" cy="48%" r="55%">
+          <stop offset="0%" stop-color="white" stop-opacity="1" />
+          <stop offset="72%" stop-color="white" stop-opacity="0.72" />
+          <stop offset="100%" stop-color="white" stop-opacity="0" />
+        </radialGradient>
+        <mask id="hero-map-mask">
+          <rect width="1160" height="460" fill="url(#hero-map-fade)" />
+        </mask>
+      </defs>
+
+      <g mask="url(#hero-map-mask)">
+        {MAP_DOTS.filter((d) => !d.isPillar).map((dot) => (
+          <circle
+            cx={dot.x}
+            cy={dot.y}
+            r="3.2"
+            class="hero-map-dot"
+          />
+        ))}
+
+        {MAP_DOTS.filter((d) => d.isPillar).map((node) => (
+          <g>
+            <circle
+              cx={node.x}
+              cy={node.y}
+              r="11"
+              class="hero-pillar-halo"
+              style={`animation-delay: ${node.delay}s`}
+            />
+            <circle
+              cx={node.x}
+              cy={node.y}
+              r="4.2"
+              class="hero-pillar-core"
+            />
+          </g>
+        ))}
+      </g>
+    </svg>
+  </div>
+
+  <!-- Hero Foreground Content -->
+  <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl">
+      <!-- Eyebrow -->
+      <div class="mb-5 inline-flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-glass)] px-3 py-1 backdrop-blur-md">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="text-ledger !text-[var(--fg-secondary)]">
+            Network of Momentum · Live Mainnet
+          </span>
+        </span>
+      </div>
+
+      <!-- H1 Display Headline (Sentence case, max 2 lines) -->
+      <h1 class="heading-display max-w-[20ch]">
+        The feeless dual-ledger Layer-1.
+      </h1>
+
+      <!-- Lead Subcopy -->
+      <p class="text-lead mt-6 max-w-[64ch]">
+        Send and receive with zero gas via refundable Plasma, stake or delegate ZNN, and run the Syrius desktop wallet or a full node on a fair-launch Layer-1 live today. From that foundation, Zenon is migrating toward a{' '}
+        <span class="text-[var(--fg-primary)] font-medium">
+          proof-first network where the base chain orders compact commitments
+        </span>{' '}
+        so light clients and phones can verify state locally—built for Bitcoin interoperability.
+      </p>
+
+      <!-- Primary & Secondary CTAs + Whitepaper Link -->
+      <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+        <a href={withBase('/syrius/')} class="btn-primary">
+          <span>Get Syrius Wallet</span>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+
+        <a href="#architecture" class="btn-secondary">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+          <span>Watch Dual Ledger</span>
+        </a>
+
+        <a
+          href={LINKS.whitepaperLocal}
+          class="inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+            <path d="M10 9H8" />
+            <path d="M16 13H8" />
+            <path d="M16 17H8" />
+          </svg>
+          <span>Read Whitepaper</span>
+        </a>
+      </div>
+
+      <!-- Compact Proof-First Signal Pills -->
+      <div class="mt-7 flex flex-wrap items-center gap-2" aria-label="Protocol highlights">
+        {HERO_PILLS.map((pill) => (
+          <span class={`chip ${pill.variant}`}>
+            {pill.icon === 'zap' && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+              </svg>
+            )}
+            {pill.icon === 'shield' && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            )}
+            {pill.icon === 'anchor' && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22V8" />
+                <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
+                <circle cx="12" cy="5" r="3" />
+              </svg>
+            )}
+            {pill.icon === 'scale' && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v18" />
+                <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" />
+                <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" />
+                <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" />
+                <path d="M7 21h10" />
+              </svg>
+            )}
+            <span>{pill.label}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+
+    <!-- Bottom Live Network Telemetry Strip -->
+    <div class="mt-12 sm:mt-16">
+      <NetworkTelemetry client:visible />
+    </div>
+  </div>
+</section>
+
+<style>
+  #hero {
+    --hero-btc-bg: rgba(247, 147, 26, 0.13);
+    --hero-btc-ink: #ffab40;
+    --hero-map-dot-fill: rgba(241, 244, 241, 0.11);
+  }
+
+  :global([data-theme='light']) #hero {
+    --hero-btc-bg: rgba(184, 92, 0, 0.11);
+    --hero-btc-ink: #9a4a00;
+    --hero-map-dot-fill: rgba(20, 22, 20, 0.11);
+  }
+
+  .hero-chip-btc {
+    background: var(--hero-btc-bg);
+    color: var(--hero-btc-ink);
+  }
+
+  .hero-map-dot {
+    fill: var(--hero-map-dot-fill);
+  }
+
+  .hero-pillar-core {
+    fill: #00d557;
+  }
+
+  .hero-pillar-halo {
+    fill: rgba(0, 213, 87, 0.24);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hero-pillar-pulse 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes hero-pillar-pulse {
+    0%,
+    100% {
+      opacity: 0.22;
+      transform: scale(0.85);
+    }
+    50% {
+      opacity: 0.7;
+      transform: scale(1.28);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-pillar-halo {
+      animation: none;
+      opacity: 0.35;
+    }
+  }
+</style>

@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProofFirstOverview from '../components/sections/ProofFirstOverview.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Proof-First Architecture & Dual-Ledger Specification | Zenon"
+  description="Deep dive into Zenon's live Dual-Ledger Network of Momentum (Block-Lattice + 10s Momentum Meta-DAG + reversible QSR Plasma) and its proof-first migration: The Empty Quadrant, Momentum v3 StateRoot, Zeno L2, and BTC #710,968 genesis lineage."
+>
+  <ProofFirstOverview isPage={true} />
+  <PagePager
+    prev={{
+      label: 'Home',
+      href: '/',
+      description: 'Live mainnet telemetry & Interactive Dual-Ledger Lab',
+    }}
+    next={{
+      label: 'BTC & Zeno L2',
+      href: '/btc-zeno/',
+      description: 'Bitcoin interoperability, zBTC RFC & Zeno L2 sidechain',
+    }}
+  />
+</BaseLayout>

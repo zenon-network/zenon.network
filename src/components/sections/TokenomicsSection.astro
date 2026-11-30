@@ -1,0 +1,416 @@
+---
+import PlasmaCalculator from '../islands/PlasmaCalculator';
+import { LINKS, PROTOCOL_CONSTANTS, TOKEN_CONTRACTS, withBase } from '../../data/links';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+import znnLogoSvg from '../../assets/brand/znn-logo.svg?raw';
+import qsrLogoSvg from '../../assets/brand/qsr-logo.svg?raw';
+import bridgeGlyphSvg from '../../assets/brand/glyphs/bridge.svg?raw';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+
+const marketVenues = [
+  {
+    name: 'Uniswap',
+    subtitle: 'Ethereum DEX',
+    href: LINKS.uniswapWznn,
+    logo: withBase('/img/uniswap-card.svg'),
+    logoAlt: 'Uniswap logo',
+    pairLinks: [
+      { label: 'wZNN', href: LINKS.uniswapWznn },
+      { label: 'wQSR', href: LINKS.uniswapWqsr },
+    ],
+  },
+  {
+    name: '1inch',
+    subtitle: 'ETH Aggregator',
+    href: LINKS.oneInchWznn,
+    logo: withBase('/img/1inch-card.svg'),
+    logoAlt: '1inch logo',
+    pairLinks: [
+      { label: 'wZNN', href: LINKS.oneInchWznn },
+      { label: 'wQSR', href: LINKS.oneInchWqsr },
+    ],
+  },
+  {
+    name: 'THORSwap',
+    subtitle: 'Cross-chain DEX',
+    href: LINKS.thorSwapWznn,
+    logo: withBase('/img/thorswap.svg'),
+    logoAlt: 'THORSwap logo',
+    pairLinks: [{ label: 'wZNN', href: LINKS.thorSwapWznn }],
+  },
+  {
+    name: 'Zenon Bridge',
+    subtitle: 'NoM ↔ Ethereum',
+    href: LINKS.bridge,
+    glyph: bridgeGlyphSvg,
+  },
+  {
+    name: 'Ferry Swaps',
+    subtitle: 'BTC ↔ ZNN · Community',
+    href: 'https://ferry.zenon.foo',
+    isSwapIcon: true,
+    communityUnaudited: true,
+  },
+] as const;
+
+function truncateAddress(addr: string): string {
+  return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+}
+---
+
+<section
+  id="tokenomics"
+  class:list={[
+    'bg-[var(--bg-canvas)]',
+    isPage
+      ? 'pt-10 pb-16 md:pt-16 sm:pb-20'
+      : 'border-t border-[var(--border-subtle)] py-16 sm:py-24',
+  ]}
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Band 1: Clean 3-Second Hero -->
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Economy & Plasma" />}
+      <p class="text-ledger mb-4">Economy &amp; Plasma</p>
+
+      {isPage ? (
+        <h1 class="heading-display">
+          Zero gas fees. Two purpose&#8209;built coins.
+        </h1>
+      ) : (
+        <h2 class="heading-section">
+          Zero gas fees. Two purpose&#8209;built coins.
+        </h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        <strong class="font-semibold text-[var(--fg-primary)]">ZNN</strong> secures the network.{' '}
+        <strong class="font-semibold text-[var(--fg-primary)]">QSR</strong> fuses into refundable{' '}
+        <strong class="font-semibold text-[var(--fg-primary)]">Plasma</strong>—so everyday transfers settle at{' '}
+        <span class="font-metric text-[var(--fg-primary)]">$0.00</span> without burning coins.
+      </p>
+
+      {isPage && (
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a href="#participation" class="btn-secondary">
+            <span>Ways to Earn</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+          <a href={withBase('/syrius/')} class="btn-primary">
+            <span>Get Syrius Wallet</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      )}
+    </header>
+
+    <!-- Band 2: Two Coins Side-by-Side (Instant Mental Model) -->
+    <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- ZNN -->
+      <article class="surface-card p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="icon-well">
+                <span class="inline-flex h-6 w-6 items-center justify-center [&>svg]:h-5 [&>svg]:w-auto">
+                  <Fragment set:html={znnLogoSvg} />
+                </span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
+                    ZNN
+                  </h2>
+                  <span class="chip chip-znn">Security &amp; Governance</span>
+                </div>
+                <p class="text-xs text-[var(--fg-muted)] mt-0.5">Zenon coin</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-ledger">Emission</div>
+              <div class="font-metric text-sm font-semibold text-[var(--fg-primary)] mt-0.5">
+                {PROTOCOL_CONSTANTS.dailyEmissionZnn.toLocaleString('en-US')}{' '}
+                <span class="text-[var(--znn-ink)]">/ day</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-4 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Delegate ZNN with zero lockup to earn daily ZNN, stake it to mint QSR fuel, or bond it
+            to operate Pillars and govern protocol grants.
+          </p>
+        </div>
+
+        <div class="pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <a
+            href={LINKS.zenonToolsCalculator}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-[var(--znn-ink)] hover:underline underline-offset-4"
+          >
+            Yield calculator ↗
+          </a>
+          <a
+            href={TOKEN_CONTRACTS.wznn.etherscanUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-[var(--fg-muted)] hover:text-[var(--info)] transition-colors"
+          >
+            wZNN on Etherscan ↗
+          </a>
+        </div>
+      </article>
+
+      <!-- QSR -->
+      <article class="surface-card p-6 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="icon-well">
+                <span class="inline-flex h-6 w-6 items-center justify-center [&>svg]:h-5 [&>svg]:w-5">
+                  <Fragment set:html={qsrLogoSvg} />
+                </span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-lg font-semibold tracking-[-0.015em] text-[var(--fg-primary)]">
+                    QSR
+                  </h2>
+                  <span class="chip chip-qsr">Feeless Fuel</span>
+                </div>
+                <p class="text-xs text-[var(--fg-muted)] mt-0.5">Quasar resource coin</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-ledger">Emission</div>
+              <div class="font-metric text-sm font-semibold text-[var(--fg-primary)] mt-0.5">
+                {PROTOCOL_CONSTANTS.dailyEmissionQsr.toLocaleString('en-US')}{' '}
+                <span class="text-[var(--qsr-ink)]">/ day</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-4 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            Lock QSR temporarily to generate regenerating Plasma for instant, gas-free sends—or
+            pair it with ZNN for Pillars and Sentinels. Never burned.
+          </p>
+        </div>
+
+        <div class="pt-3.5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <a
+            href={LINKS.uniswapWqsr}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-[var(--qsr-ink)] hover:underline underline-offset-4"
+          >
+            Swap wQSR on Uniswap ↗
+          </a>
+          <a
+            href={TOKEN_CONTRACTS.wqsr.etherscanUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-[var(--fg-muted)] hover:text-[var(--info)] transition-colors"
+          >
+            wQSR on Etherscan ↗
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <!-- Band 3: Focused Interactive Plasma Calculator -->
+    <div class="mt-10">
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p class="text-ledger">Interactive Plasma Simulator</p>
+          <h2 class="heading-card mt-1">See how much feeless capacity your QSR unlocks.</h2>
+        </div>
+        <span class="font-mono text-xs text-[var(--fg-muted)]">
+          10 QSR min · 100% refundable after 10h
+        </span>
+      </div>
+
+      <PlasmaCalculator client:visible />
+    </div>
+
+    <!-- Band 4: Where to Acquire + ERC-20 Contracts -->
+    <div class="mt-10 surface-card overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-[var(--border-subtle)]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <p class="text-ledger">Where to Swap &amp; Bridge</p>
+          <div class="flex items-center gap-3 text-xs text-[var(--fg-muted)]">
+            <a
+              href={LINKS.coinGecko}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 hover:text-[var(--fg-primary)] transition-colors"
+            >
+              <img src={withBase('/img/CG.svg')} alt="" width="14" height="14" class="h-3.5 w-3.5 object-contain" loading="lazy" />
+              CoinGecko
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={LINKS.coinMarketCap}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 hover:text-[var(--fg-primary)] transition-colors"
+            >
+              <img src={withBase('/img/CMC.svg')} alt="" width="14" height="14" class="h-3.5 w-3.5 object-contain" loading="lazy" />
+              CoinMarketCap
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {marketVenues.map((venue) => (
+            <div class="flex flex-col justify-between gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-elevated)]/65 px-3.5 py-3 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] transition-colors">
+              <a
+                href={venue.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-center gap-3 min-w-0"
+              >
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                  {'logo' in venue ? (
+                    <img
+                      src={venue.logo}
+                      alt={venue.logoAlt}
+                      width="18"
+                      height="18"
+                      class="h-4.5 w-4.5 object-contain"
+                      loading="lazy"
+                    />
+                  ) : 'glyph' in venue ? (
+                    <span class="inline-flex h-4.5 w-4.5 items-center justify-center text-[var(--znn-ink)] [&>svg]:h-4.5 [&>svg]:w-4.5">
+                      <Fragment set:html={venue.glyph} />
+                    </span>
+                  ) : (
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="text-[var(--qsr-ink)]"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 3 4 7l4 4" />
+                      <path d="M4 7h16" />
+                      <path d="m16 21 4-4-4-4" />
+                      <path d="M20 17H4" />
+                    </svg>
+                  )}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center justify-between gap-1 text-sm font-medium text-[var(--fg-primary)]">
+                    <span class="truncate">{venue.name}</span>
+                    <span class="text-xs text-[var(--fg-muted)] group-hover:text-[var(--fg-primary)]" aria-hidden="true">↗</span>
+                  </span>
+                  <span class="block truncate text-xs text-[var(--fg-muted)]">{venue.subtitle}</span>
+                </span>
+              </a>
+              {'pairLinks' in venue && (
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                  {venue.pairLinks.map((pair) => (
+                    <a
+                      href={pair.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[0.6875rem] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] transition-colors"
+                    >
+                      <span>{pair.label}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+              {'communityUnaudited' in venue && venue.communityUnaudited && (
+                <div class="pt-2 border-t border-[var(--border-subtle)]">
+                  <span class="font-mono text-[0.6875rem] text-[var(--warning)]">
+                    Unaudited community app
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <p class="mt-3 text-xs text-[var(--fg-muted)]">
+          Third-party DEX pools for wZNN/wQSR can have thin liquidity—check pool depth, slippage,
+          and contract addresses before swapping (or use the official{' '}
+          <a
+            href={LINKS.bridge}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--fg-secondary)] underline underline-offset-4 hover:text-[var(--fg-primary)]"
+          >
+            Zenon Bridge
+          </a>
+          ). Community-built swap frontends (such as Ferry) are independent and unaudited.
+        </p>
+      </div>
+
+      <div class="bg-[var(--bg-elevated)]/35 px-5 py-3.5 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <span class="text-ledger shrink-0">Ethereum ERC-20 Contracts</span>
+        <div class="flex flex-wrap items-center gap-2.5">
+          {[TOKEN_CONTRACTS.wznn, TOKEN_CONTRACTS.wqsr].map((contract) => (
+            <div class="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1 text-xs">
+              <span
+                class={`font-mono font-semibold ${
+                  contract.symbol === 'wZNN' ? 'text-[var(--znn-ink)]' : 'text-[var(--qsr-ink)]'
+                }`}
+              >
+                {contract.symbol}
+              </span>
+              <a
+                href={contract.etherscanUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={contract.address}
+                class="font-mono text-[var(--fg-secondary)] hover:text-[var(--info)] hover:underline underline-offset-4"
+              >
+                {truncateAddress(contract.address)}
+              </a>
+              <button
+                type="button"
+                data-copy-address={contract.address}
+                class="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 font-mono text-[11px] text-[var(--fg-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--fg-primary)] transition-colors cursor-pointer"
+                aria-label={`Copy ${contract.symbol} Ethereum contract address`}
+              >
+                <span data-copy-label>Copy</span>
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-address]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const address = btn.dataset.copyAddress;
+      const label = btn.querySelector<HTMLElement>('[data-copy-label]');
+      if (!address || !label) return;
+      try {
+        await navigator.clipboard.writeText(address);
+        label.textContent = 'Copied';
+        btn.classList.add('text-[var(--znn-ink)]');
+        window.setTimeout(() => {
+          label.textContent = 'Copy';
+          btn.classList.remove('text-[var(--znn-ink)]');
+        }, 1600);
+      } catch {
+        label.textContent = 'Select';
+      }
+    });
+  });
+</script>

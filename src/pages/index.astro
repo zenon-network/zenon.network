@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroSection from '../components/sections/HeroSection.astro';
+import DualLedgerSection from '../components/sections/DualLedgerSection.astro';
+import HomeGatewaySection from '../components/sections/HomeGatewaySection.astro';
+import CommunityStrip from '../components/sections/CommunityStrip.astro';
+---
+
+<BaseLayout
+  title="Zenon — Feeless Dual-Ledger Layer-1 | Network of Momentum"
+  description="Send and receive feelessly with refundable Plasma, stake or delegate ZNN, and explore Zenon's live Dual-Ledger migrating toward a proof-first Layer-1 for Zeno L2 execution and Bitcoin interoperability."
+>
+  <HeroSection />
+  <DualLedgerSection isPage={false} />
+  <HomeGatewaySection />
+  <CommunityStrip tone="canvas" compactTop={true} />
+
+  <!-- Preserve legacy single-page hash links from the previous zenon.network site -->
+  <script>
+    const hash = (window.location.hash || '').toLowerCase();
+    const routes: Record<string, string> = {
+      '#downloads': '/syrius/',
+      '#earn': '/economy/#participation',
+      '#exchange': '/economy/',
+      '#build': '/build/',
+      '#protocol': '/architecture/',
+      '#timeline': '/roadmap/',
+    };
+    const dest = routes[hash];
+    if (dest) {
+      const basePrefix = document.documentElement.dataset.basePrefix || '';
+      window.location.replace(`${basePrefix}${dest}`);
+    }
+  </script>
+</BaseLayout>

@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DeveloperHubSection from '../components/sections/DeveloperHubSection.astro';
+import GitHubSection from '../components/sections/GitHubSection.astro';
+import PagePager from '../components/ui/PagePager.astro';
+---
+
+<BaseLayout
+  title="Build on Zenon — SDKs, Zeno L2, Grants & GitHub Pulse | Zenon"
+  description="Query live mainnet RPC across five SDKs, scaffold Zeno L2 Rust WASM contracts, explore Accelerator-Z on-chain grants, and inspect live GitHub commits, PRs, and releases."
+>
+  <DeveloperHubSection isPage={true} />
+  <GitHubSection />
+  <PagePager
+    prev={{
+      label: 'Community Roadmap',
+      href: '/roadmap/',
+      description: 'Four-track Phase 1 & Proof-First milestones',
+    }}
+    next={{
+      label: 'Ecosystem Directory',
+      href: '/ecosystem/',
+      description: 'Link-checked wallets, explorers, atomic swaps, bridges & tools',
+    }}
+  />
+</BaseLayout>

@@ -1,0 +1,255 @@
+---
+import { LINKS, PROTOCOL_CONSTANTS, withBase } from '../../data/links';
+import pillarGlyph from '../../assets/brand/glyphs/pillar.svg?raw';
+import sentinelGlyph from '../../assets/brand/glyphs/sentinel.svg?raw';
+
+const delegateGlyph = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+const stakeGlyph = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>`;
+
+const ROLES = [
+  {
+    name: 'Delegate',
+    glyph: delegateGlyph,
+    accent: 'znn' as const,
+    rewardBadge: 'Earns ZNN',
+    rewardTone: 'znn' as const,
+    minimum: '≥ 1 ZNN',
+    lockup: 'No lockup · 100% liquid',
+    description:
+      'Back any active Pillar from Syrius to earn daily ZNN while keeping full self-custody and instant liquidity.',
+    href: withBase('/syrius/'),
+    cta: 'Delegate in Syrius →',
+    external: false,
+  },
+  {
+    name: 'Stake',
+    glyph: stakeGlyph,
+    accent: 'qsr' as const,
+    rewardBadge: 'Earns QSR',
+    rewardTone: 'qsr' as const,
+    minimum: '≥ 1 ZNN',
+    lockup: '1–12 month lock',
+    description:
+      'Time-lock ZNN to mint QSR fuel for feeless Plasma. Longer durations earn higher weight; principal unlocks cleanly.',
+    href: withBase('/syrius/'),
+    cta: 'Stake in Syrius →',
+    external: false,
+  },
+  {
+    name: 'Sentinel',
+    glyph: sentinelGlyph,
+    accent: 'qsr' as const,
+    rewardBadge: 'ZNN + QSR',
+    rewardTone: 'znn' as const,
+    minimum: '5,000 ZNN + 50,000 QSR',
+    lockup: 'Revocable full node',
+    description:
+      'Run an auxiliary full node reinforcing peer resilience and future relay services while earning both ZNN and QSR.',
+    href: LINKS.goZenonBuild,
+    cta: 'Run a node ↗',
+    external: true,
+  },
+  {
+    name: 'Pillar',
+    glyph: pillarGlyph,
+    accent: 'znn' as const,
+    rewardBadge: 'Earns ZNN',
+    rewardTone: 'znn' as const,
+    minimum: '15,000 ZNN + QSR',
+    lockup: 'Validator node · 24/7',
+    description:
+      'Produce 10-second Momentums, share rewards with delegators, and vote on Accelerator-Z protocol grants.',
+    href: LINKS.zenonHubPillars,
+    cta: 'View active Pillars ↗',
+    external: true,
+  },
+] as const;
+
+const EMBEDDED_CONTRACTS = [
+  { name: 'Pillar', address: PROTOCOL_CONSTANTS.embeddedContracts.pillar },
+  { name: 'Stake', address: PROTOCOL_CONSTANTS.embeddedContracts.stake },
+  { name: 'Plasma', address: PROTOCOL_CONSTANTS.embeddedContracts.plasma },
+  { name: 'Sentinel', address: PROTOCOL_CONSTANTS.embeddedContracts.sentinel },
+  { name: 'Accelerator-Z', address: PROTOCOL_CONSTANTS.embeddedContracts.accelerator },
+] as const;
+---
+
+<section
+  id="participation"
+  class="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-16 sm:py-20"
+  aria-labelledby="participation-heading"
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Clean Header + Live UTC Payout Bar -->
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+      <div class="max-w-xl">
+        <p class="text-ledger mb-3">Earn &amp; Participate</p>
+        <h2 id="participation-heading" class="heading-section">
+          Four ways to earn protocol emissions.
+        </h2>
+        <p class="text-lead mt-3">
+          Start with as little as 1 ZNN—no slashing, self-custodial from Syrius.
+        </p>
+      </div>
+
+      <!-- Compact Live Payout Countdown Pill -->
+      <div class="surface-card px-5 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-2 shrink-0">
+        <div>
+          <div class="text-ledger">Next Payout (12:00 UTC)</div>
+          <div
+            id="participation-utc-countdown"
+            class="font-metric text-lg font-semibold text-[var(--fg-primary)] mt-0.5"
+            aria-live="off"
+          >
+            --:--:--
+          </div>
+        </div>
+        <div class="h-8 w-px bg-[var(--border-subtle)] hidden sm:block" aria-hidden="true"></div>
+        <div class="text-xs text-[var(--fg-secondary)]">
+          <div class="font-metric text-[var(--fg-primary)]">
+            {PROTOCOL_CONSTANTS.dailyEmissionZnn.toLocaleString('en-US')}{' '}
+            <span class="text-[var(--znn-ink)]">ZNN</span>
+            {' · '}
+            {PROTOCOL_CONSTANTS.dailyEmissionQsr.toLocaleString('en-US')}{' '}
+            <span class="text-[var(--qsr-ink)]">QSR</span>
+          </div>
+          <a
+            href={LINKS.zenonToolsCalculator}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[var(--qsr-ink)] hover:underline underline-offset-4"
+          >
+            Estimate live yields ↗
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Self-Contained Role Cards (Accessible User Roles First!) -->
+    <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {ROLES.map((role) => (
+        <article class="surface-card p-6 flex flex-col justify-between gap-5">
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <span
+                class:list={[
+                  'icon-well [&_svg]:h-5 [&_svg]:w-5',
+                  role.accent === 'znn' ? 'text-[var(--znn-ink)]' : 'text-[var(--qsr-ink)]',
+                ]}
+                aria-hidden="true"
+              >
+                <Fragment set:html={role.glyph} />
+              </span>
+              <span class:list={['chip', role.rewardTone === 'znn' ? 'chip-znn' : 'chip-qsr']}>
+                {role.rewardBadge}
+              </span>
+            </div>
+
+            <h3 class="heading-card mt-4">{role.name}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
+              {role.description}
+            </p>
+          </div>
+
+          <div class="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
+            <div>
+              <div class="font-metric text-sm font-semibold text-[var(--fg-primary)]">
+                {role.minimum}
+              </div>
+              <div class="text-xs text-[var(--fg-muted)] mt-0.5">{role.lockup}</div>
+            </div>
+
+            <a
+              href={role.href}
+              target={role.external ? '_blank' : undefined}
+              rel={role.external ? 'noopener noreferrer' : undefined}
+              class="inline-flex items-center text-xs font-medium text-[var(--fg-primary)] hover:text-[var(--info)] transition-colors"
+            >
+              {role.cta}
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <!-- Compact Links + Collapsible Embedded Contracts Drawer -->
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-6 text-xs">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <a
+          href={LINKS.rolesGuide}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+        >
+          Full roles guide ↗
+        </a>
+        <a
+          href={LINKS.fundingProcess}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+        >
+          Accelerator-Z builder grants ↗
+        </a>
+        <a
+          href={LINKS.zenonHubAz}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
+        >
+          Active AZ proposals ↗
+        </a>
+      </div>
+
+      <details class="w-full sm:w-auto">
+        <summary class="cursor-pointer font-mono text-[var(--fg-muted)] hover:text-[var(--fg-primary)] transition-colors">
+          Native embedded contract addresses
+        </summary>
+        <div class="mt-3 rounded-[var(--radius-sm)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {EMBEDDED_CONTRACTS.map((c) => (
+            <div>
+              <div class="text-ledger">{c.name}</div>
+              <code class="mt-0.5 block text-[11px] text-[var(--fg-secondary)] break-all">
+                {c.address}
+              </code>
+            </div>
+          ))}
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function initUtcCountdown() {
+    const countdownEl = document.getElementById('participation-utc-countdown');
+    if (!countdownEl) return;
+
+    const DAY_MS = 86_400_000;
+    const pad2 = (n: number) => (n < 10 ? `0${n}` : String(n));
+
+    function tick() {
+      if (!countdownEl) return;
+      const now = new Date();
+      const nowMs = now.getTime();
+      const todayNoon = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        12,
+        0,
+        0,
+        0
+      );
+      const nextMs = nowMs < todayNoon ? todayNoon : todayNoon + DAY_MS;
+      const secs = Math.floor(Math.max(0, nextMs - nowMs) / 1000);
+      const h = Math.floor(secs / 3600);
+      const m = Math.floor((secs % 3600) / 60);
+      const s = secs % 60;
+      countdownEl.textContent = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+    }
+
+    tick();
+    window.setInterval(tick, 1000);
+  })();
+</script>

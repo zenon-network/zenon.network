@@ -1,0 +1,21 @@
+{
+  "name": "Zenon — Network of Momentum",
+  "short_name": "Zenon",
+  "description": "Proof-first, feeless Dual-Ledger Layer-1 built for phone-verified proofs, Zeno L2 execution, and Bitcoin interoperability.",
+  "start_url": "./",
+  "icons": [
+    {
+      "src": "./android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#0c0e0d",
+  "background_color": "#0c0e0d",
+  "display": "standalone"
+}

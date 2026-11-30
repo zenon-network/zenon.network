@@ -1,0 +1,103 @@
+---
+import EcosystemDirectory from '../islands/EcosystemDirectory';
+import { CANONICAL_DOMAINS } from '../../data/links';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+---
+
+<section
+  id="ecosystem"
+  class:list={[
+    'bg-[var(--bg-canvas)]',
+    isPage
+      ? 'pt-10 pb-16 md:pt-16 sm:pb-20'
+      : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
+  ]}
+  aria-labelledby="ecosystem-heading"
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="Ecosystem" />}
+      <p class="text-ledger mb-4">Ecosystem Directory</p>
+
+      {isPage ? (
+        <h1 id="ecosystem-heading" class="heading-display">
+          Wallets, explorers, and tools built by the community.
+        </h1>
+      ) : (
+        <h2 id="ecosystem-heading" class="heading-section">
+          Wallets, explorers, and tools built by the community.
+        </h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        Link-checked apps, atomic swaps, bridges, and open-source tools across Zenon and{' '}
+        <a
+          href="https://www.zenon.foo/projects/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[var(--fg-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--info)]"
+        >
+          zenon.foo
+        </a>
+        .
+      </p>
+    </header>
+
+    <EcosystemDirectory client:visible />
+
+    <!-- Canonical Domain Ownership Registry (Anti-Phishing Reference) -->
+    <div id="domains" class="mt-12 scroll-mt-24 surface-card overflow-hidden">
+      <div class="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/55 px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <p class="text-ledger">Domain Verification · Anti-Phishing</p>
+          <h2 class="mt-0.5 text-base sm:text-lg font-semibold text-[var(--fg-primary)]">
+            Official vs. Community-Run Domains
+          </h2>
+        </div>
+        <span class="font-mono text-xs text-[var(--fg-muted)]">
+          Every outbound domain linked on zenon.network
+        </span>
+      </div>
+
+      <div class="divide-y divide-[var(--border-subtle)]">
+        {CANONICAL_DOMAINS.map((entry) => (
+          <div class="px-5 py-3.5 sm:px-6 flex flex-col md:flex-row md:items-start md:justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs sm:text-[0.8125rem] font-semibold text-[var(--fg-primary)] break-all">
+                  {entry.domain}
+                </span>
+                <span
+                  class:list={[
+                    'chip !h-5 !px-2 !text-[0.6875rem]',
+                    entry.ownership === 'Official'
+                      ? 'chip-znn'
+                      : entry.ownership === 'Community-run'
+                        ? 'chip-qsr'
+                        : '',
+                  ]}
+                >
+                  {entry.ownership}
+                </span>
+              </div>
+              {entry.subdomains && (
+                <p class="mt-1 font-mono text-[0.6875rem] text-[var(--fg-muted)] break-words">
+                  {entry.subdomains}
+                </p>
+              )}
+              <p class="mt-1 text-xs leading-relaxed text-[var(--fg-secondary)]">
+                {entry.purpose}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

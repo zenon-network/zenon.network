@@ -1,0 +1,213 @@
+---
+import BtcProofStack from '../islands/BtcProofStack';
+import PageBreadcrumb from '../ui/PageBreadcrumb.astro';
+
+interface Props {
+  isPage?: boolean;
+}
+
+const { isPage = false } = Astro.props;
+
+const KEY_REASONS = [
+  {
+    eyebrow: '01 · ZERO FEE FLOORS',
+    title: 'Payments down to a single sat',
+    body: 'Per-transaction fees kill micro-payments, streams, and AI-agent payouts. Refundable Plasma removes gas so small transfers make sense.',
+    tag: 'Live Core · zBTC RFC',
+    tone: 'btc' as const,
+  },
+  {
+    eyebrow: '02 · OFFLINE RECEIVE',
+    title: 'No channels or inbound liquidity',
+    body: 'Every address writes its own chain. Send anytime—the recipient receives whenever they open their wallet, with no always-online node.',
+    tag: 'Live on Zenon L1',
+    tone: 'znn' as const,
+  },
+  {
+    eyebrow: '03 · LIVE TODAY',
+    title: 'Swaps & bridges already running',
+    body: 'Swap BTC↔ZNN peer-to-peer on Ferry or bridge wZNN/wQSR on Ethereum today, while Zeno L2 and zBTC specs advance in the open.',
+    tag: 'Ferry · ETH Bridge',
+    tone: 'qsr' as const,
+  },
+] as const;
+
+const PRIMARY_SOURCES = [
+  { label: 'Vision Essay (bigidea)', href: 'https://btc-moonshot.github.io/bigidea/' },
+  { label: 'zBTC v1 Spec (RFC)', href: 'https://btc-moonshot.github.io/spec/' },
+  { label: 'Zeno L2 (GitHub)', href: 'https://github.com/Zeno-L2' },
+  { label: 'Developer Commons', href: 'https://github.com/TminusZ/zenon-developer-commons' },
+  { label: 'Ferry BTC Swaps', href: 'https://ferry.zenon.foo' },
+  { label: 'Ethereum Bridge', href: 'https://bridge.zenon.network' },
+  { label: 'Spiral Discussion', href: 'https://github.com/spiralxyz/bitcoin-payments/discussions/1' },
+] as const;
+---
+
+<section
+  id="interoperability"
+  class:list={[
+    'bg-[var(--bg-subtle)]',
+    isPage
+      ? 'pt-10 pb-20 md:pt-16 sm:pb-24'
+      : 'border-t border-[var(--border-subtle)] py-20 sm:py-28',
+  ]}
+>
+  <span id="bitcoin" class="sr-only" aria-hidden="true"></span>
+
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <!-- Band 1: Big Slogan Hero (3-Second Clarity) -->
+    <header class="max-w-3xl">
+      {isPage && <PageBreadcrumb current="BTC & Zeno L2" />}
+
+      <p class="text-ledger mb-4">Bitcoin &amp; Zeno L2</p>
+
+      {isPage ? (
+        <h1 class="heading-display">
+          What if Bitcoin worked like feeless peer&#8209;to&#8209;peer cash?
+        </h1>
+      ) : (
+        <h2 class="heading-section">
+          What if Bitcoin worked like feeless peer&#8209;to&#8209;peer cash?
+        </h2>
+      )}
+
+      <p class="text-lead mt-5 max-w-2xl">
+        Bitcoin holds the value. Zenon adds feeless 10&#8209;second settlement, and Zeno L2 runs
+        smart contracts off&#8209;chain—keeping both base layers lean.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a
+          href="https://btc-moonshot.github.io/bigidea/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-primary"
+        >
+          <span>Read the Vision Essay</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a
+          href="https://github.com/Zeno-L2"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary"
+        >
+          <span>Explore Zeno L2</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Band 2: Clean Visual 3-Tier Stack -->
+    <div class="mt-14 sm:mt-16">
+      <BtcProofStack client:visible />
+    </div>
+
+    <!-- Band 3: 3 Simple Takeaways -->
+    <div class="mt-16 sm:mt-20 border-t border-[var(--border-subtle)] pt-12 sm:pt-14">
+      <div class="max-w-xl">
+        <p class="text-ledger">Why Build This</p>
+        <h2 class="heading-section mt-2">
+          Built for everyday payments, not fee auctions.
+        </h2>
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
+        {KEY_REASONS.map((item) => (
+          <article class="surface-card p-6 flex flex-col justify-between gap-5">
+            <div>
+              <p class="text-ledger">{item.eyebrow}</p>
+              <h3 class="heading-card mt-3">{item.title}</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+                {item.body}
+              </p>
+            </div>
+            <div>
+              <span
+                class:list={[
+                  'chip',
+                  item.tone === 'znn'
+                    ? 'chip-znn'
+                    : item.tone === 'qsr'
+                      ? 'chip-qsr'
+                      : 'btc-chip',
+                ]}
+              >
+                {item.tag}
+              </span>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+
+    <!-- Band 4: Primary Links + Optional Collapsible Engineering Specs -->
+    <div class="mt-14 sm:mt-16 border-t border-[var(--border-subtle)] pt-10">
+      <p class="text-ledger mb-3.5">Open Specs &amp; Live Links</p>
+      <div class="flex flex-wrap gap-2.5">
+        {PRIMARY_SOURCES.map((source) => (
+          <a
+            href={source.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-medium text-[var(--fg-primary)] hover:border-[var(--border-strong)] hover:text-[var(--info)] transition-colors"
+          >
+            <span>{source.label}</span>
+            <span aria-hidden="true" class="text-[var(--fg-muted)]">↗</span>
+          </a>
+        ))}
+      </div>
+
+      <p class="mt-3 text-xs text-[var(--fg-muted)]">
+        Community-operated swap and bridge apps (such as Ferry) are independent and unaudited—verify
+        source code and URLs before moving funds.
+      </p>
+
+      <!-- Optional Deep-Dive Drawer for Engineers (keeps page scannable!) -->
+      <details class="mt-6 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] group">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--fg-primary)] hover:bg-[var(--bg-elevated)]/60 transition-colors rounded-[var(--radius-md)]">
+          <span>Engineering notes &amp; custody boundaries (zBTC v1 RFC &amp; Zeno L2)</span>
+          <span class="font-mono text-xs text-[var(--fg-muted)] shrink-0">
+            <span class="group-open:hidden">Expand +</span>
+            <span class="hidden group-open:inline">Close −</span>
+          </span>
+        </summary>
+        <div class="border-t border-[var(--border-subtle)] px-5 py-5 grid grid-cols-1 md:grid-cols-2 gap-5 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          <div>
+            <p class="text-ledger text-[var(--btc-ink)] mb-1.5">zBTC v1 RFC &amp; v2 Research</p>
+            <p>
+              Only Zenon’s genesis timestamp (<code class="text-[var(--fg-primary)]">BTC #710,968</code>) and Ferry HTLC swaps are live on mainnet today (native Taproot PTLC <code class="text-[var(--fg-primary)]">go-zenon#138</code> is merged, awaiting spork activation). The pre-implementation <code class="text-[var(--fg-primary)]">zBTC v1</code> RFC proposes direct-on-L1 trimmed Bitcoin SPV (<code class="text-[var(--fg-primary)]">K = 14</code>) paired transparently with a capped <code class="text-[var(--fg-primary)]">7-of-10</code> Tapscript HSM pilot (<code class="text-[var(--fg-primary)]">5.0 BTC</code> limit, 6h Proof-of-Reserves, user refund leaf). Ongoing checkpoint anchoring, BitVM, and native covenants remain on the <code class="text-[var(--fg-primary)]">v2</code> research track.
+            </p>
+          </div>
+          <div>
+            <p class="text-ledger text-[var(--qsr-ink)] mb-1.5">Zeno L2 &amp; Proof-First Status</p>
+            <p>
+              <code class="text-[var(--fg-primary)]">Zeno-L2</code> Phase 1 runs deterministic WASM contracts on local devnet today (feeless user calls; 30% ZNN burn / 70% Pillar deploy &amp; storage fees; local ~1–1.4 KB SHA3-256 SMT read verification) using a testnet-only attested Pillar executor. Mainnet release targets Phase 2 direct-to-ZK SNARK validity proofs on L1 with no optimistic challenge window. Momentum v3 <code class="text-[var(--fg-primary)]">StateRoot</code> is spork-gated.
+            </p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<style>
+  #interoperability {
+    --btc-amber: #f7931a;
+    --btc-ink: #ffab40;
+    --btc-tint: rgba(247, 147, 26, 0.1);
+    --btc-border: rgba(247, 147, 26, 0.36);
+  }
+
+  :global([data-theme='light']) #interoperability {
+    --btc-amber: #b85c00;
+    --btc-ink: #9a4a00;
+    --btc-tint: rgba(184, 92, 0, 0.08);
+    --btc-border: rgba(184, 92, 0, 0.32);
+  }
+
+  #interoperability :global(.btc-chip) {
+    background: var(--btc-tint);
+    color: var(--btc-ink);
+  }
+</style>

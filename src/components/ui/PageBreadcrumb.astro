@@ -1,0 +1,26 @@
+---
+import { withBase } from '../../data/links';
+
+interface Props {
+  current: string;
+}
+
+const { current } = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class="mb-4">
+  <ol class="flex flex-wrap items-center gap-1.5 font-mono text-xs text-[var(--fg-muted)]">
+    <li>
+      <a
+        href={withBase('/')}
+        class="hover:text-[var(--fg-primary)] transition-colors"
+      >
+        Home
+      </a>
+    </li>
+    <li aria-hidden="true" class="text-[var(--fg-muted)]/60">/</li>
+    <li aria-current="page" class="text-[var(--fg-secondary)]">
+      {current}
+    </li>
+  </ol>
+</nav>

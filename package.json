@@ -1,0 +1,29 @@
+{
+  "name": "zenon.network",
+  "type": "module",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Zenon — Network of Momentum (NoM): Feeless dual-ledger Layer-1 website",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "fetch:github": "node scripts/fetch-github.mjs"
+  },
+  "dependencies": {
+    "@astrojs/preact": "^6.1.6",
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13",
+    "lucide-preact": "^1.83.0",
+    "preact": "^11.2.0",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6.0.3"
+  }
+}

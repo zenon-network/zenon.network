@@ -1,0 +1,95 @@
+---
+import { LINKS } from '../../data/links';
+
+interface Props {
+  tone?: 'canvas' | 'subtle';
+  compactTop?: boolean;
+}
+
+const { tone = 'subtle', compactTop = false } = Astro.props;
+
+const COMMUNITY_CHANNELS = [
+  { label: 'Forum', href: LINKS.forumCommunity, meta: 'forum.zenon.org' },
+  { label: 'Dev Forum', href: LINKS.forumDev, meta: 'forum.hypercore.one' },
+  { label: 'Telegram', href: LINKS.telegram, meta: 't.me/zenonnetwork' },
+  { label: 'Discord', href: LINKS.discord, meta: 'Builder Chat' },
+  { label: 'X', href: LINKS.twitter, meta: '@Zenon_Network' },
+  { label: 'GitHub', href: LINKS.githubOrg, meta: 'zenon-network' },
+  { label: 'BitcoinTalk', href: LINKS.bitcointalk, meta: '2019 Heritage' },
+  { label: 'YouTube', href: LINKS.youtube, meta: 'Talks & Demos' },
+] as const;
+---
+
+<section
+  id="community"
+  aria-labelledby="community-strip-heading"
+  class:list={[
+    tone === 'subtle'
+      ? 'border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]'
+      : 'bg-[var(--bg-canvas)]',
+    compactTop ? 'pt-4 pb-16 sm:pb-24' : 'py-14 sm:py-20',
+  ]}
+>
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="ambient-field relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-[var(--shadow-md)]">
+      <div
+        class="dot-matrix-bg pointer-events-none absolute inset-0 opacity-75"
+        aria-hidden="true"
+      ></div>
+
+      <div class="relative z-10 flex flex-col gap-7">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 mb-3">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <p class="text-ledger">Fair-Launch Ethos · Open Community</p>
+          </div>
+          <h2
+            id="community-strip-heading"
+            class="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[var(--fg-primary)] leading-tight"
+          >
+            No VC. No pre-mine. Community-driven.
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-[var(--fg-secondary)] leading-relaxed">
+            Born from Bitcoin’s cypherpunk ethos with zero venture allocation or corporate
+            gatekeepers. Every protocol upgrade, wallet, explorer, bridge, and L2 specification is
+            built openly by independent contributors and funded transparently through Accelerator-Z.
+          </p>
+        </div>
+
+        <div
+          class="flex flex-wrap items-center gap-2.5"
+          aria-label="Official Zenon community channels"
+        >
+          {COMMUNITY_CHANNELS.map((channel) => (
+            <a
+              href={channel.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)]/90 px-4 py-2 text-sm font-medium text-[var(--fg-primary)] hover:border-[var(--border-accent)] hover:bg-[var(--bg-hover)] transition-colors"
+            >
+              <span>{channel.label}</span>
+              <span class="hidden sm:inline font-mono text-[0.6875rem] text-[var(--fg-muted)] group-hover:text-[var(--fg-secondary)] transition-colors">
+                {channel.meta}
+              </span>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="text-[var(--fg-muted)] group-hover:text-[var(--znn-ink)] transition-colors"
+                aria-hidden="true"
+              >
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
